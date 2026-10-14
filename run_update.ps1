@@ -95,7 +95,14 @@ if (Test-Path $saFile) {
 }
 
 # --- 先同步遠端，避免 push 衝突 ---
+# git 的結束碼也記進執行結果：pull/push 失敗原本完全靜默（日誌有 4 次 pull 失敗、1 次 401），
+# 現在交給 run_summary.py 發 Telegram。
+$sw = [Diagnostics.Stopwatch]::StartNew()
 git pull --rebase 2>&1 | ForEach-Object { Write-Log "git: $_" }
+$pullExit = $LASTEXITCODE
+$sw.Stop()
+if ($pullExit -ne 0) { Write-Log "  !! git pull --rebase 以 exit=$pullExit 結束" }
+$results = @([pscustomobject]@{ script = "git pull"; exit = $pullExit; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) })
 
 # --- 依序執行所有更新腳本（單支失敗不中斷整體）---
 # weekly_digest.py 自我守門：「本週最後一個交易日」（通常週五，週五休市則週四）發本週週報；
@@ -134,7 +141,6 @@ $scripts = @(
 )
 # 單檔「📊 持股更新」通知改為先暫存、整輪跑完再依規模排序發送（見 notify.send_update_notification）
 $env:ETF_QUEUE_NOTIFY = "1"
-$results = @()
 foreach ($s in $scripts) {
     Write-Log "--- 執行 $s ---"
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -151,9 +157,6 @@ foreach ($s in $scripts) {
     if ($code -ne 0) { Write-Log "  !! $s 以 exit=$code 結束" }
     $results += [pscustomobject]@{ script = $s; exit = $code; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
 }
-# 供 run_summary.py 產生每日執行摘要（某支腳本失敗時原本是靜默的）
-$results | ConvertTo-Json -Compress | Set-Content -Path (Join-Path $logDir "last_run_results.json") -Encoding UTF8
-
 # --- 提交並推送（有變動才做）---
 git add data_*.json holdings/ data_index.json 2>&1 | Out-Null
 if (Test-Path "history.json")   { git add history.json   2>&1 | Out-Null }
@@ -173,10 +176,29 @@ git diff --staged --quiet; $staged = $LASTEXITCODE
 if ($unstaged -ne 0 -or $staged -ne 0) {
     $msg = "Auto-update ETF holdings {0} (local)" -f (Get-Date -Format "yyyy-MM-dd")
     git commit -m $msg 2>&1 | ForEach-Object { Write-Log "git: $_" }
+    $commitExit = $LASTEXITCODE
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     git push 2>&1 | ForEach-Object { Write-Log "git: $_" }
-    Write-Log "已提交並推送"
+    $pushExit = $LASTEXITCODE
+    $sw.Stop()
+    if ($commitExit -ne 0) {
+        $results += [pscustomobject]@{ script = "git commit"; exit = $commitExit; sec = 0 }
+    }
+    $results += [pscustomobject]@{ script = "git push"; exit = $pushExit; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
+    if ($pushExit -eq 0) {
+        Write-Log "已提交並推送"
+    } else {
+        Write-Log "  !! git push 以 exit=$pushExit 結束（網站不會更新）"
+    }
 } else {
     Write-Log "無變動，略過提交"
 }
+
+# --- 回報：有腳本或 git 失敗就發 Telegram（同一天同一組失敗只發一次）---
+# 結果檔由 PowerShell 以 UTF-8（含 BOM）寫出，run_summary.py 以 utf-8-sig 讀取
+$results | ConvertTo-Json -Compress | Set-Content -Path (Join-Path $logDir "last_run_results.json") -Encoding UTF8
+Write-Log "--- 執行 run_summary.py ---"
+$out = & python "run_summary.py" 2>&1
+$out | ForEach-Object { Write-Log "  $_" }
 
 Write-Log "===== run_update done ====="
