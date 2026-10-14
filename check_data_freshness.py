@@ -66,6 +66,15 @@ def main():
     except BaseException as e:      # find_gaps 讀不到 manifest 時會 SystemExit
         print(f"[freshness] 試算表對帳略過：{e}")
 
+    # 跨年前 30 天：次年休市日還沒涵蓋就提醒（證交所公布後 sync_tw_holidays.py 會自動匯入）
+    from tw_calendar import uncovered_year_ahead
+    year_gap = uncovered_year_ahead(horizon_days=30)
+    if year_gap:
+        cal_note = (f"📅 {year_gap} 年台股休市日尚未匯入：證交所公布後排程會自動匯入"
+                    f"（sync_tw_holidays.py）；若已公布仍未匯入，請手動執行 "
+                    f"python sync_tw_holidays.py --force 或補進 tw_calendar.py。")
+        gaps_text = (gaps_text + "\n\n" if gaps_text else "") + cal_note
+
     if not tw_stale and not ov_stale and not gaps_text and not force:
         print(f"[freshness] OK — 台股皆已更新至最後交易日 {ltd_s}；最近 30 天試算表無缺漏")
         return 0
