@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yfinance as yf
 
+from etf_core import prior_year_close
+
 # 新發行 ETF 的 YTD 應以 IPO 掛牌價為基準（yfinance 在上市初期回傳的「年內第一筆」
 # 不見得是 IPO 價，會造成 YTD 失真）。掛牌當年沿用此設定，跨年後自然失效。
 IPO_BASELINE = etf_registry.ipo_baseline()   # code: (ipo_date YYYY-MM-DD, ipo_price)，來自 etfs.json
@@ -59,7 +61,9 @@ def fetch_ytd_price(ticker_symbol, code=None):
                 _, ipo_price = baseline
                 ytd = f"{((float(last) - ipo_price) / ipo_price) * 100:.2f}"
             else:
-                first = hist["Close"].iloc[0]
+                # 基準是去年最後一個交易日的收盤；去年還沒掛牌才退回今年第一根
+                first, _ = prior_year_close(ticker_symbol, datetime.now(timezone(timedelta(hours=8))).year)
+                first = first or hist["Close"].iloc[0]
                 ytd = f"{((float(last) - float(first)) / float(first)) * 100:.2f}"
             return ytd, price
     except Exception as e:

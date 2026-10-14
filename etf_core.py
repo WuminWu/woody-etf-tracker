@@ -66,7 +66,8 @@ class FundConfig:
     ipo_date/ipo_price
                   有設定時：掛牌當年度的 YTD 以發行價為基準。period="ytd" 的第一根
                   是掛牌日收盤、不是發行價，對年中掛牌的基金會低估漲幅。
-                  未設定時改用 etfs.json 的 ipo；兩邊都沒有則沿用「YTD 第一根收盤」。
+                  未設定時改用 etfs.json 的 ipo；兩邊都沒有則以去年最後一個交易日的收盤為基準
+                  （prior_year_close）。
     units_are_zhang
                   True 表示呼叫端給的 units 已經是「張」（中信／安聯），否則是「股」。
     aum_yf_fallback
@@ -425,44 +426,99 @@ def format_trade_line(wrapper):
 # ETF 本身的報價 / YTD
 # ============================================================================
 
-def _etf_hist(code, pinned=None):
-    """ETF 自己的 YTD 歷史。有 pinned（cfg.yf_suffix）就只用它；否則先試 .TW 再試 .TWO。
-    上櫃掛牌的基金在 .TW 查無資料，若不處理，股價與 YTD 會整欄變 0（00411A 曾因此顯示 0 元）。"""
+def prior_year_close(symbol, year):
+    """(收盤價, 日期) — year 前一年最後一個交易日的收盤，也就是 YTD 的基準；抓不到回 (None, None)。
+
+    YTD＝最新收盤 ÷ 去年最後一個收盤 − 1。原本三處（etf_quote、check_and_update_index、
+    update_prices）都拿 period="ytd" 的第一根（今年第一個交易日的收盤）當基準，
+    漏掉第一個交易日的漲跌：2026/1/2 大盤 +1.33%，10/13 網站顯示大盤 YTD 64.71%，正確是 66.90%；
+    每年第一個交易日也因為只有一根 K 棒而顯示 0%。
+    """
+    try:
+        hist = _drop_nan(yf.Ticker(symbol).history(start=f"{year - 1}-12-01", end=f"{year}-01-01", timeout=10))
+        if not hist.empty:
+            return float(hist["Close"].iloc[-1]), hist.index[-1].strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return None, None
+
+
+def _etf_hist(code, pinned=None, as_of=None):
+    """(今年的日線, 代號)。有 pinned（cfg.yf_suffix）就只用它；否則先試 .TW 再試 .TWO。
+    上櫃掛牌的基金在 .TW 查無資料，若不處理，股價與 YTD 會整欄變 0（00411A 曾因此顯示 0 元）。
+    as_of 早於今天（backfill_day 補抓）時只取到 as_of 為止，股價與 YTD 才是那一天的。"""
     for suffix in ((pinned,) if pinned else (".TW", ".TWO")):
-        # 掛牌頭幾天 Yahoo 只接受 1d/5d（period='ytd' 回錯誤、空表），股價會變 0 → 退回 5d（00416A）
-        for period in ("ytd", "5d"):
+        sym = f"{code}{suffix}"
+        if as_of is None or as_of >= today_tw():
+            # 掛牌頭幾天 Yahoo 只接受 1d/5d（period='ytd' 回錯誤、空表），股價會變 0 → 退回 5d（00416A）
+            queries = ({"period": "ytd"}, {"period": "5d"})
+        else:
+            queries = ({"start": f"{as_of.year}-01-01", "end": (as_of + timedelta(days=1)).isoformat()},)
+        for q in queries:
             try:
-                hist = _drop_nan(yf.Ticker(f"{code}{suffix}").history(period=period, timeout=10))
+                hist = _drop_nan(yf.Ticker(sym).history(timeout=10, **q))
                 if not hist.empty:
-                    return hist
+                    return hist, sym
             except Exception:
                 pass
-    return None
+    return None, None
 
 
-def etf_quote(cfg):
-    """回傳 (ytd_str, etf_price, price_change_pct, prev_price)；任何失敗都回預設值。"""
-    ytd_val, etf_price, price_change, prev_price = "0.00", 0.0, 0.0, 0.0
+def etf_quote(cfg, as_of=None, known_prev=None):
+    """ETF 自己的報價與 YTD。回傳 dict：ytd（字串）、etfPrice、priceChange、prevPrice、
+    priceDate（etfPrice 是哪一天的收盤）。任何失敗都回預設值。
+    as_of 預設為今天（補抓時 today_tw() 會被 backfill_day 換成補抓日）。
+
+    known_prev＝(日期, 收盤)：上一份 data JSON 記下的股價。Yahoo 偶爾整天缺資料
+    （2026-10-13 所有 .TW 的 ETF 都缺，大盤卻有），這時倒數第二根其實是兩天前，
+    漲跌會變成兩天的變化（10/14 的 00981A 顯示 −3.44%，實際 +0.42%）→ 改用 known_prev。
+    """
+    q = {"ytd": "0.00", "etfPrice": 0.0, "priceChange": 0.0, "prevPrice": 0.0, "priceDate": None}
+    as_of = as_of or today_tw()
     try:
-        hist = _etf_hist(cfg.code, cfg.yf_suffix)
+        hist, sym = _etf_hist(cfg.code, cfg.yf_suffix, as_of)
         if hist is not None and len(hist) >= 1:
-            last = float(hist["Close"].iloc[-1])
-            etf_price = round(last, 2)
-            if len(hist) >= 2:
-                prev = float(hist["Close"].iloc[-2])
-                prev_price = round(prev, 2)
-                price_change = round((last - prev) / prev * 100, 2)
+            closes = hist["Close"]
+            last = float(closes.iloc[-1])
+            last_date = hist.index[-1].date()
+            q["etfPrice"] = round(last, 2)
+            q["priceDate"] = last_date.isoformat()
             base = None
-            if cfg.ipo_date and cfg.ipo_price and datetime.now(TPE).year == int(cfg.ipo_date[:4]):
+            if cfg.ipo_date and cfg.ipo_price and as_of.year == int(cfg.ipo_date[:4]):
                 base = float(cfg.ipo_price)      # 掛牌當年度以發行價為基準
-            elif len(hist) >= 2:
-                base = float(hist["Close"].iloc[0])
+            prior = None
+            if base is None or len(hist) < 2:    # 年度第一個交易日也要用去年底收盤當「昨收」
+                prior, _ = prior_year_close(sym, as_of.year)
+            if base is None:
+                # 去年底收盤；去年還沒掛牌（又沒設發行價）才退回今年第一根
+                base = prior or (float(closes.iloc[0]) if len(hist) >= 2 else None)
+            want = prev_trading_day(last_date)
+            if len(hist) >= 2 and hist.index[-2].date() == want:
+                prev = float(closes.iloc[-2])
+            elif known_prev and known_prev[0] == want.isoformat() and known_prev[1]:
+                prev = float(known_prev[1])
+                log.info(f"Yahoo 缺 {want} 的日線，昨收改用上一份資料記下的 {prev}")
+            else:
+                prev = float(closes.iloc[-2]) if len(hist) >= 2 else prior
+            if prev:
+                q["prevPrice"] = round(prev, 2)
+                q["priceChange"] = round((last - prev) / prev * 100, 2)
             if base:
-                ytd_val = f"{(last - base) / base * 100:.2f}"
-            log.info(f"ETF Price: {etf_price}, YTD: {ytd_val}% (base {base})")
+                q["ytd"] = f"{(last - base) / base * 100:.2f}"
+            log.info(f"ETF Price: {q['etfPrice']} ({q['priceDate']}), YTD: {q['ytd']}% (base {base})")
     except Exception as e:
         log.warning(f"ETF price/YTD fetch failed: {e}")
-    return ytd_val, etf_price, price_change, prev_price
+    return q
+
+
+def _price_date_of(meta):
+    """上一份 data JSON 的 etfPrice 是哪一天的收盤。新檔有 priceDate；舊檔只有在
+    lastUpdate 與 dataDate 同一天（台股組當天抓到當天收盤）時才確定是 dataDate。"""
+    if meta.get("priceDate"):
+        return meta["priceDate"]
+    if meta.get("dataDate") and str(meta.get("lastUpdate", ""))[:10] == meta["dataDate"]:
+        return meta["dataDate"]
+    return None
 
 
 # ============================================================================
@@ -491,16 +547,20 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
     price_of = price_fn or get_price
     prev_dict = {h["code"]: h for h in prev_holdings}
 
-    # 前一次的收盤價：網頁要顯示昨收，而查價當下拿不到歷史價，只能沿用上一份 JSON。
-    prev_prices_map = {}
+    # 上一份 data JSON（寫出新檔前讀一次）：昨收、前一交易日規模、ETF 昨收備援都從這裡來
+    prev_file = {}
     if os.path.exists(cfg.data_file):
         try:
             with open(cfg.data_file, "r", encoding="utf-8") as f:
-                for ph in json.load(f).get("holdings", []):
-                    if ph.get("price", 0) > 0:
-                        prev_prices_map[ph["code"]] = ph["price"]
+                prev_file = json.load(f)
         except Exception:
-            pass
+            prev_file = {}
+
+    # 前一次的收盤價：網頁要顯示昨收，而查價當下拿不到歷史價，只能沿用上一份 JSON。
+    prev_prices_map = {}
+    for ph in prev_file.get("holdings", []):
+        if ph.get("price", 0) > 0:
+            prev_prices_map[ph["code"]] = ph["price"]
 
     def _price(code, is_futures):
         # 期貨（如安聯的 TX 台指期）yfinance 查不到 → 一律 0，且不可混進個股統計。
@@ -557,7 +617,9 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
     for idx, item in enumerate(final_output):
         item["rank"] = idx + 1
 
-    ytd_val, etf_price, price_change, prev_price = etf_quote(cfg)
+    prev_meta = prev_file.get("meta", {})
+    q = etf_quote(cfg, known_prev=(_price_date_of(prev_meta), prev_meta.get("etfPrice")))
+    ytd_val, etf_price, price_change, prev_price = q["ytd"], q["etfPrice"], q["priceChange"], q["prevPrice"]
 
     # ---- 基金規模 ----
     total_market_cap = round(aum_ntd / 1e8, 2) if aum_ntd > 0 else 0.0
@@ -583,10 +645,8 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
 
     # 只跟前一個交易日比，避免腳本跳日造成跨多天誤差
     prev_total_shares, prev_total_market_cap = 0, 0.0
-    if os.path.exists(cfg.data_file):
+    if prev_meta:
         try:
-            with open(cfg.data_file, "r", encoding="utf-8") as f:
-                prev_meta = json.load(f).get("meta", {})
             ptd = prev_trading_day(datetime.strptime(data_date_str, "%Y-%m-%d").date()).strftime("%Y-%m-%d")
             if prev_meta.get("dataDate", "") == ptd:
                 prev_total_shares = prev_meta.get("totalShares", 0)
@@ -613,6 +673,7 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
         "manager": manager or cfg.manager,
         "ytd": ytd_val, "etfPrice": etf_price,
         "priceChange": price_change, "prevPrice": prev_price,
+        "priceDate": q["priceDate"],
         "dataDate": data_date_str,
         "lastUpdate": datetime.now(TPE).strftime("%Y-%m-%d %H:%M"),
         "totalShares": total_shares_zhang,

@@ -12,6 +12,9 @@
 
 reference_snapshot.json 是重構前 19 支各自 generate_data_json 的輸出（輸入為 tests/fixtures），
 之後改 etf_core 只要比對這份快照，就知道有沒有不小心動到數字。
+刻意改變輸出時，先確認差異只出現在預期的欄位，再用新輸出覆蓋快照，並記在下面：
+  - 2026-10-14 YTD 基準改為去年最後一個收盤：只有 12 檔非掛牌當年基金的 meta.ytd 改變。
+  - 2026-10-14 meta 新增 priceDate（ETF 股價的日期），其餘欄位不變。
 輸入固定在 tests/fixtures，不隨每日新資料變動，所以任何時候跑都應該相同。
 --mode old 只在重構前可用（那些函式已被刪除）。
 """
@@ -96,13 +99,26 @@ def _seed(sym):
 class _FakeTicker:
     def __init__(self, sym):
         self.sym = sym
-    def history(self, period="1d", timeout=10, **kw):
+    def history(self, period=None, timeout=10, start=None, end=None, **kw):
         s = _seed(self.sym)
-        n = 1 if period == "1d" else 40
         base = 10 + (s % 90000) / 1000.0
-        closes = [round(base * (1 + ((s >> (i % 16)) % 100 - 50) / 5000.0), 4) for i in range(n)]
-        return pd.DataFrame({"Close": closes},
-                            index=pd.date_range("2026-01-02", periods=n, freq="D"))
+        close = lambda i: round(base * (1 + ((s >> (i % 16)) % 100 - 50) / 5000.0), 4)
+        if start is None and end is None:
+            # period 模式：與建立 reference_snapshot.json 時完全相同（"1d" 一根，其餘 40 根）
+            n = 1 if (period or "1d") == "1d" else 40
+            return pd.DataFrame({"Close": [close(i) for i in range(n)]},
+                                index=pd.date_range("2026-01-02", periods=n, freq="D"))
+        # start/end 模式（查指定日期的價格、去年底收盤）：
+        # 去年 12/22–12/31 另一組價格；今年前 40 天與 period 模式同值；之後持平在第 0 根，
+        # 所以「查某一天的收盤」和原本 period="1d" 拿到的價格相同。
+        rows = {}
+        for j, d in enumerate(pd.date_range("2025-12-22", "2025-12-31", freq="D")):
+            rows[d] = round(base * (1 + ((s >> (16 + j)) % 100 - 50) / 5000.0), 4)
+        for i, d in enumerate(pd.date_range("2026-01-02", "2026-12-31", freq="D")):
+            rows[d] = close(i) if i < 40 else close(0)
+        idx = [d for d in sorted(rows)
+               if (start is None or d >= pd.Timestamp(start)) and (end is None or d < pd.Timestamp(end))]
+        return pd.DataFrame({"Close": [rows[d] for d in idx]}, index=pd.DatetimeIndex(idx))
     @property
     def info(self):
         return {"totalAssets": float(_seed(self.sym) % 900) * 1e8 / 9}
