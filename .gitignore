@@ -10,3 +10,6 @@ test_info.html
 logs/
 google_sa.json
 .claude/
+
+# Cloudflare Pages 建置輸出（build_site.py 產生，不進 git）
+dist/
