@@ -476,7 +476,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     const priceStr = meta.etfPrice
                         ? ` &nbsp;|&nbsp; <i class="fa-solid fa-dollar-sign"></i> 股價：<span style="color:#60a5fa;font-weight:bold;">${Number(meta.etfPrice).toFixed(2)}</span>${priceChangeStr}${priceDateStr}`
                         : '';
-                    elSubtitle.innerHTML = `<i class="fa-solid fa-user-tie"></i> 經理人：${meta.manager}${priceStr} &nbsp;|&nbsp; <i class="fa-solid fa-chart-line"></i> 今年以來(YTD)績效：<span style="color:${meta.ytd >= 0 ? '#ff4d4d' : '#4ade80'};font-weight:bold;">${meta.ytd > 0 ? '+' : ''}${meta.ytd}%</span>`;
+                    // 淨值≈規模÷受益權單位（來源給的才算）；折溢價＝持股資料日收盤÷淨值−1，偏離 1% 以上標橘色
+                    let navStr = '';
+                    if (meta.nav && meta.premium != null) {
+                        const p = Number(meta.premium);
+                        const big = Math.abs(p) >= 1;
+                        const tip = `淨值＝規模÷受益權單位數（${meta.dataDate}）；${p >= 0 ? '溢價' : '折價'}＝當天收盤÷淨值−1`;
+                        navStr = ` &nbsp;|&nbsp; <span title="${esc(tip)}">淨值 ${Number(meta.nav).toFixed(2)}（${p >= 0 ? '溢價' : '折價'} `
+                            + `<span style="color:${big ? '#f59e0b' : 'inherit'};font-weight:${big ? 700 : 600};">${Math.abs(p).toFixed(2)}%</span>）</span>`;
+                    }
+                    elSubtitle.innerHTML = `<i class="fa-solid fa-user-tie"></i> 經理人：${esc(meta.manager)}${priceStr}${navStr} &nbsp;|&nbsp; <i class="fa-solid fa-chart-line"></i> 今年以來(YTD)績效：<span style="color:${meta.ytd >= 0 ? '#ff4d4d' : '#4ade80'};font-weight:bold;">${meta.ytd > 0 ? '+' : ''}${esc(meta.ytd)}%</span>`;
                 }
                 // badge removed
                 const elLastUpdate = document.getElementById('last-update-time');

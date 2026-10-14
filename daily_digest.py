@@ -47,6 +47,7 @@ from etf_registry import SITE_URL, site_link   # noqa: E402,F401  （SITE_URL �
 from market_utils import is_stock_code   # 排除期貨等非股票部位
 
 PROVENANCE = "報告來源: 854-Woody (狼群專用未經同意請勿轉傳，若數據有誤請通知我)"
+PREMIUM_ALERT = 1.0   # 市價與淨值差幾 % 以上要在日報提醒（meta.premium，見 etf_core 的淨值與折溢價）
 
 # 台股 ETF（純台股）與海外／台美混合 ETF：清單一律來自 etfs.json（group = tw / overseas）。
 # 週報、看門狗、執行摘要都從這裡 import，新增 ETF 只要改 etfs.json。
@@ -387,6 +388,7 @@ def render_digest(today_str, etf_data, updated, prev_snap,
     new_pos, cleared = [], []
     total_buy, total_sell = 0.0, 0.0   # 全市場毛買超 / 毛賣超（賣為負）
     fund_flows = []   # (code, pct) ETF 當日規模(受益權單位)顯著變動 → 申購(+)/贖回(-)
+    premiums = []     # (code, pct) 市價相對淨值的折溢價 ≥ PREMIUM_ALERT
 
     for code in list(updated) + [c for c in contributors if c in etf_data]:
         holdings = etf_data.get(code, {}).get("holdings", [])
@@ -402,6 +404,10 @@ def render_digest(today_str, etf_data, updated, prev_snap,
             ts, pts = meta.get("totalShares", 0), meta.get("prevTotalShares", 0)
             if pts and ts and abs(ts - pts) / pts >= 0.03:
                 fund_flows.append((code, (ts - pts) / pts * 100))
+            # 市價與淨值差 1% 以上：追高買到溢價、或折價時賣在低點，都比持股本身的漲跌更直接
+            prem = meta.get("premium")
+            if prem is not None and abs(prem) >= PREMIUM_ALERT:
+                premiums.append((code, prem))
 
         for h in holdings:
             ds = h.get("diffShares", 0)
@@ -495,6 +501,10 @@ def render_digest(today_str, etf_data, updated, prev_snap,
             ff = "、".join(f"{c}{'申購' if p > 0 else '贖回'}{abs(p):.0f}%" for c, p in
                           sorted(fund_flows, key=lambda x: -abs(x[1]))[:4])
             lines.append(f"　⚙️ 規模顯著變動（持股增減部分為被動、非選股）：{ff}")
+        if premiums:
+            pp = "、".join(f"{c} {'溢價' if p > 0 else '折價'} {abs(p):.1f}%" for c, p in
+                          sorted(premiums, key=lambda x: (-abs(x[1]), x[0])))
+            lines.append(f"　💱 市價偏離淨值 {PREMIUM_ALERT:.0f}% 以上：{pp}")
         lines.append("")
 
     # 每檔的權重訊號：主動加碼=股數↑且權重↑；股數↑權重未升則偏被動（規模驅動）
