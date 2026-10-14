@@ -2,6 +2,30 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
+    // ── HTML 跳脫：股名、經理人等都來自外部網站，一律跳脫後才放進 innerHTML ──
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
+        c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    // ── ETF 清單：全部來自 etfs.json（與 Python 排程、日報、試算表共用同一份）──
+    // 原本這裡有 ALL_ETFS、ETF_LIST 兩份一模一樣的清單，加上 GLOBAL_ETFS、ETF_DIST、
+    // index.html 的下拉選項，每加一檔 ETF 要改 5 處。
+    let ETF_LIST = [];      // [{ id, name, fullName, group, tPlus1, managerCard }]
+    let ETF_BY_ID = {};
+    let ETF_DIST = {};      // { code: { distFreq, distMonths, distDay } }
+    const registryReady = fetch('etfs.json', { cache: 'no-cache' })
+        .then(r => { if (!r.ok) throw new Error(`etfs.json HTTP ${r.status}`); return r.json(); })
+        .then(reg => {
+            ETF_LIST = reg.etfs.map(e => ({
+                id: e.code, name: e.name, fullName: e.fullName || e.name,
+                group: e.group, tPlus1: !!e.tPlus1, managerCard: e.managerCard || null,
+            }));
+            ETF_BY_ID = Object.fromEntries(ETF_LIST.map(e => [e.id, e]));
+            ETF_DIST = Object.fromEntries(reg.etfs.filter(e => e.dist).map(e => [e.code, {
+                distFreq: e.dist.freq, distMonths: e.dist.months || [], distDay: e.dist.day || 0,
+            }]));
+            return ETF_LIST;
+        });
+
     // ── Tab switching ──────────────────────────────────────────
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabHoldings = document.getElementById('tab-holdings');
@@ -37,19 +61,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 tabCross.style.display = '';
                 appHeader.style.display = 'none';
                 if (ytdRankingBar) ytdRankingBar.style.display = '';
-                loadCrossData(true);   // 強制重抓最新持股
+                registryReady.then(() => loadCrossData(true));   // 強制重抓最新持股（清單到手後）
             } else if (activeTab === 'search') {
                 hideAll();
                 tabSearch.style.display = '';
                 appHeader.style.display = 'none';
                 if (ytdRankingBar) ytdRankingBar.style.display = '';
-                loadCrossData(true);   // 強制重抓最新持股
+                registryReady.then(() => loadCrossData(true));   // 強制重抓最新持股（清單到手後）
             } else if (activeTab === 'common') {
                 hideAll();
                 tabCommon.style.display = '';
                 appHeader.style.display = 'none';
                 if (ytdRankingBar) ytdRankingBar.style.display = '';
-                loadCommonActions(true);   // 每次切換到此 tab 都強制重新抓
+                registryReady.then(() => loadCommonActions(true));   // 每次切換到此 tab 都強制重新抓
             } else if (activeTab === 'digest') {
                 hideAll();
                 tabDigest.style.display = '';
@@ -62,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── Holdings tab ───────────────────────────────────────────
     const tbody       = document.getElementById('holdings-body');
+    const HOLDINGS_COLS = 10;   // 持股表欄數（載入中／錯誤訊息列要跨滿整列）
     const updateBadge = document.getElementById('update-date');
     const thDiffAmount  = document.getElementById('th-diff-amount');
     const thStatus      = document.getElementById('th-status');
@@ -293,55 +318,8 @@ document.addEventListener('DOMContentLoaded', () => {
         applySortAndRender();
     });
 
-    // ── ETF 配息設定（依各基金公開說明書）──────────────────────
+    // ── ETF 配息設定：etfs.json 的 dist 欄位（依各基金公開說明書；各檔依據寫在 note）──
     // distMonths: 除息月份陣列  distDay: 預計除息日（超過月底自動取月底）
-    const ETF_DIST = {
-        // 季配息：2/5/8/11月，除息日約18日（依歷史紀錄）
-        '00980A': { distFreq: '季配息', distMonths: [2,5,8,11], distDay: 18 },
-        // 季配息：3/6/9/12月，除息日約17日（依歷史紀錄）
-        '00981A': { distFreq: '季配息', distMonths: [3,6,9,12], distDay: 17 },
-        // 月配息（上市2026/04/09，除息日約17日，待官方公告確認）
-        '00400A': { distFreq: '月配息', distMonths: [1,2,3,4,5,6,7,8,9,10,11,12], distDay: 17 },
-        // 季配息：3/6/9/12月（上市2026/05/11，首次配息待確認；暫參考同系列00981A規則）
-        '00403A': { distFreq: '季配息', distMonths: [3,6,9,12], distDay: 17 },
-        // 季配息：首次配息預計2026/09中旬（上市2026/06/09，除息月份待官方公告）
-        // 季配息：2/5/8/11月，除息日約18日（依歷史紀錄）
-        '00982A': { distFreq: '季配息', distMonths: [2,5,8,11], distDay: 18 },
-        // 年配息：每年12月底評價（上市2025/07/01，首次配息2026/12）
-        '00985A': { distFreq: '年配息', distMonths: [12], distDay: 31 },
-        // 年配息：每年10/31後35個營業日內（約12月中旬）（上市2025/12/03）
-        '00987A': { distFreq: '年配息', distMonths: [12], distDay: 20 },
-        // 年配息：每年9月（上市2025/10，首次配息2026/09）
-        '00988A': { distFreq: '年配息', distMonths: [9],  distDay: 30 },
-        // 半年配：6/12月底評價、次月除息（復華官網配息行事曆）；除息日約21日（2026/07/21除息，依歷史紀錄）
-        '00991A': { distFreq: '半年配', distMonths: [1,7], distDay: 21 },
-        // 季配息：1/4/7/10月（上市2025/12/30，首次配息約2026/04）
-        '00992A': { distFreq: '季配息', distMonths: [1,4,7,10], distDay: 25 },
-        // 年配息：每年12月底評價（上市2026/02/03，首次配息2026/12）
-        '00993A': { distFreq: '年配息', distMonths: [12], distDay: 31 },
-        // 季配息：1/4/7/10月（上市2026/01/22，首次評價2026/09）
-        '00995A': { distFreq: '季配息', distMonths: [1,4,7,10], distDay: 31 },
-        // 季配息（兆豐官網標示季配息；除息月份與日期待官方公告確認）
-        '00996A': { distFreq: '季配息', distMonths: [1,4,7,10], distDay: 25 },
-        // 季配息（富邦官網標示季配息，含收益平準金；除息月份與日期待官方公告確認）
-        '00405A': { distFreq: '季配息', distMonths: [1,4,7,10], distDay: 25 },
-        // 季配息：1/4/7/10 月（群益美國增長，成立滿45日後起算；除息日待官方公告）
-        '00997A': { distFreq: '季配息', distMonths: [1,4,7,10], distDay: 25 },
-        // 不配息（累積型，安聯官網「配息頻率：不配」；上市2026/10/13）
-        '00412A': { distFreq: '不配息', distMonths: [], distDay: 0 },
-        // 不配息（凱基官網基本資料「收益分配：不分配」；上市2026/06/24）
-        '00407A': { distFreq: '不配息', distMonths: [], distDay: 0 },
-        // 年配息：10月底評價（復華官網「年配 / 基金成立日起屆滿60日後，預計以10月底為評價日」；上市2026/09/02）
-        // 除息日待官方公告，暫參考同公司00991A（6月底評價→7/21除息），預估11月約20日
-        '00409A': { distFreq: '年配息', distMonths: [11], distDay: 20 },
-        // 年配息：3月底評價、4月除息（統一ezmoney官網「首次除息預計時間為2027年4月」；上市2026/08/26）
-        // 除息日待官方公告，暫參考同系列00981A約17日
-        '00411A': { distFreq: '年配息', distMonths: [4],  distDay: 17 },
-        // 不配息（元大官網基本資料「收益分配：否」；上市2025/12/22）
-        '00990A': { distFreq: '不配息', distMonths: [], distDay: 0 },
-        // 年配息（安聯官網「收益分配頻率：年配」，尚未配息；評價/除息月份待官方公告，暫不顯示下次配息日；上市2026/06/09）
-        '00402A': { distFreq: '年配息', distMonths: [], distDay: 0 },
-    };
 
     // 計算下一次配息日（distMonths 需已排序）
     const getNextDivDate = (months, day) => {
@@ -394,7 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentDate = date;
         sortMode = 'weight';
         resetHeaderIcons();
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${HOLDINGS_COLS}" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>`;
 
         fetch(`snapshots/${date}.json`)
             .then(r => { if (!r.ok) throw new Error('no snapshot'); return r.json(); })
@@ -470,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentDate = 'latest';
         sortMode = 'weight';
         resetHeaderIcons();
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${HOLDINGS_COLS}" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>`;
         fetch(`data_${etfId}.json?t=${Date.now()}`, { cache: 'no-store' })
             .then(r => { if (!r.ok) throw new Error('無資料檔'); return r.json(); })
             .then(data => {
@@ -506,10 +484,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? `<span style="font-weight:600;color:var(--text-primary);">持股資料日期：${meta.dataDate}</span>　`
                         : '';
                     const lastUpdateStr = meta.lastUpdate ? `最後更新：${meta.lastUpdate}` : '';
-                    // Special note for ETFs with inherent 1-day delay (海外 ETF 因美股盤後資料隔日才公布)
-                    const GLOBAL_ETFS = ['00988A', '00997A', '00990A', '00411A', '00409A', '00402A'];
+                    // 持股固定晚一個交易日的 ETF（海外 ETF 因美股盤後資料隔日才公布）：etfs.json 的 tPlus1
                     let delayNote = '';
-                    if (GLOBAL_ETFS.includes(etfId)) {
+                    if (ETF_BY_ID[etfId]?.tPlus1) {
                         delayNote = '　<span style="color:#6b7280;font-size:0.78em;">（海外ETF，資料比台灣ETF晚1個交易日）</span>';
                     }
                     elLastUpdate.innerHTML = dataDateStr + lastUpdateStr + delayNote;
@@ -584,10 +561,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (elAA) {
                     elAA.style.display = 'none';
                 }
-                // 00981A 專屬經理人卡片圖
+                // 經理人卡片圖（etfs.json 的 managerCard；目前只有 00981A）。
+                // 圖檔只在需要時才設定 src，選其他 ETF 時不必下載
                 const managerCardImg = document.getElementById('manager-card-img');
                 if (managerCardImg) {
-                    managerCardImg.style.display = etfId === '00981A' ? 'inline-block' : 'none';
+                    const card = ETF_BY_ID[etfId]?.managerCard;
+                    if (card) {
+                        if (managerCardImg.getAttribute('src') !== card) managerCardImg.src = card;
+                        const lbImg = document.getElementById('lightbox-img');
+                        if (lbImg && lbImg.getAttribute('src') !== card) lbImg.src = card;
+                        managerCardImg.alt = `${etfId} 經理人卡`;
+                    }
+                    managerCardImg.style.display = card ? 'inline-block' : 'none';
                     // 點擊放大 lightbox（只綁定一次）
                     if (!managerCardImg._lightboxBound) {
                         managerCardImg._lightboxBound = true;
@@ -635,7 +620,7 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .catch(err => {
                 console.error(err);
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#ef4444;padding:2rem;">無法載入 ${etfId} 的持股資料。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${HOLDINGS_COLS}" style="text-align:center;color:#ef4444;padding:2rem;">無法載入 ${esc(etfId)} 的持股資料。</td></tr>`;
             });
     };
 
@@ -660,35 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    loadData(etfSelector.value);
-    refreshDatePicker(etfSelector.value);
-
     // ── YTD Ranking ────────────────────────────────────────────
-    const ALL_ETFS = [
-        { id: '00981A', name: '統一台股增長' },
-        { id: '00400A', name: '國泰動能高息' },
-        { id: '00403A', name: '統一升級50' },
-        { id: '00988A', name: '統一全球創新' },
-        { id: '00980A', name: '野村智慧優選' },
-        { id: '00985A', name: '野村台灣50' },
-        { id: '00991A', name: '復華未來50' },
-        { id: '00992A', name: '群益科技創新' },
-        { id: '00982A', name: '群益台灣強棒' },
-        { id: '00987A', name: '台新台灣優勢成長' },
-        { id: '00993A', name: '主動安聯台灣' },
-        { id: '00995A', name: '主動中信台灣卓越' },
-        { id: '00996A', name: '主動兆豐台灣豐收' },
-        { id: '00405A', name: '主動富邦台灣龍耀' },
-        { id: '00997A', name: '主動群益美國增長' },
-        { id: '00990A', name: '主動元大全球AI新經濟' },
-        { id: '00411A', name: '主動統一前沿科技' },
-        { id: '00407A', name: '主動凱基台灣' },
-        { id: '00409A', name: '主動復華全球50' },
-        { id: '00412A', name: '主動安聯亞洲半導體' },
-        { id: '00402A', name: '主動安聯美國科技' },
-    ];
-
-    // ── TWII Amplitude Panel ───────────────────────────────────
     const loadYtdRanking = () => {
         fetch(`data_index.json?t=${Date.now()}`, { cache: 'no-store' })
             .then(r => r.ok ? r.json() : null)
@@ -704,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(() => {});
 
         const tBust = Date.now();
-        Promise.all(ALL_ETFS.map(etf =>
+        Promise.all(ETF_LIST.map(etf =>
             fetch(`data_${etf.id}.json?t=${tBust}`, { cache: 'no-store' })
                 .then(r => r.ok ? r.json() : null)
                 .then(data => data ? { id: etf.id, name: etf.name, ytd: parseFloat(data.meta.ytd), etfPrice: data.meta.etfPrice, aum: data.meta.totalMarketCap || 0 } : null)
@@ -761,33 +718,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    loadYtdRanking();
+    // ── 啟動：清單（etfs.json）到手後才建下拉選單、載入預設 ETF 與 YTD 排名 ──
+    registryReady.then(list => {
+        etfSelector.innerHTML = list.map(e =>
+            `<option value="${esc(e.id)}">${esc(e.id)} ${esc(e.fullName)}</option>`).join('');
+        const first = list[0]?.id;
+        etfSelector.value = first;
+        loadData(first);
+        refreshDatePicker(first);
+        loadYtdRanking();
+    }).catch(err => {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="${HOLDINGS_COLS}" style="text-align:center;color:#ef4444;padding:2rem;">無法載入 ETF 清單（etfs.json），請重新整理。</td></tr>`;
+    });
 
     // ── Cross-compare tab ──────────────────────────────────────
-    const ETF_LIST = [
-        { id: '00981A', name: '統一台股增長' },
-        { id: '00400A', name: '國泰動能高息' },
-        { id: '00403A', name: '統一升級50' },
-        { id: '00988A', name: '統一全球創新' },
-        { id: '00980A', name: '野村智慧優選' },
-        { id: '00985A', name: '野村台灣50' },
-        { id: '00991A', name: '復華未來50' },
-        { id: '00992A', name: '群益科技創新' },
-        { id: '00982A', name: '群益台灣強棒' },
-        { id: '00987A', name: '台新台灣優勢成長' },
-        { id: '00993A', name: '主動安聯台灣' },
-        { id: '00995A', name: '主動中信台灣卓越' },
-        { id: '00996A', name: '主動兆豐台灣豐收' },
-        { id: '00405A', name: '主動富邦台灣龍耀' },
-        { id: '00997A', name: '主動群益美國增長' },
-        { id: '00990A', name: '主動元大全球AI新經濟' },
-        { id: '00411A', name: '主動統一前沿科技' },
-        { id: '00407A', name: '主動凱基台灣' },
-        { id: '00409A', name: '主動復華全球50' },
-        { id: '00412A', name: '主動安聯亞洲半導體' },
-        { id: '00402A', name: '主動安聯美國科技' },
-    ];
-
     let crossSortAsc = false;
     let crossData = [];
     let crossLoaded = false;

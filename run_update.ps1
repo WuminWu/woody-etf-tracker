@@ -105,42 +105,24 @@ if ($pullExit -ne 0) { Write-Log "  !! git pull --rebase 以 exit=$pullExit 結�
 $results = @([pscustomobject]@{ script = "git pull"; exit = $pullExit; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) })
 
 # --- 依序執行所有更新腳本（單支失敗不中斷整體）---
-# weekly_digest.py 自我守門：「本週最後一個交易日」（通常週五，週五休市則週四）發本週週報；
-# 其他交易日若最近一週漏發（例如那天電腦沒開）則補發。手動補發：python weekly_digest.py --catchup
-$scripts = @(
-    "sync_tw_holidays.py",          # 證交所一公布次年休市日就自動匯入（每天只連線一次）
-    "check_and_update_00981A.py",
-    "check_and_update_00400A.py",
-    "check_and_update_00403A.py",
-    "check_and_update_00980A.py",
-    "check_and_update_00985A.py",
-    "check_and_update_00991A.py",
-    "check_and_update_00992A.py",
-    "check_and_update_00982A.py",
-    "check_and_update_00987A.py",
-    "check_and_update_00993A.py",
-    "check_and_update_00995A.py",
-    "check_and_update_00996A.py",
-    "check_and_update_00405A.py",
-    "check_and_update_00407A.py",   # 台股，凱基 J024 申購買回清單 xlsx（純 HTTP）
-    "check_and_update_00988A.py",   # 海外 T+1，一併在本機跑
-    "check_and_update_00997A.py",   # 海外（美股為主），capitalfund
-    "check_and_update_00990A.py",   # 海外（全球AI），元大 Nuxt __NUXT__
-    "check_and_update_00411A.py",   # 海外（全球科技），統一 ezmoney，T+1
-    "check_and_update_00409A.py",   # 海外（全球50），復華 API ETF26，T+1
-    "check_and_update_00412A.py",   # 海外（亞洲半導體），安聯 E0004 攔截 XHR，持股日＝公布當天
-    "check_and_update_00402A.py",   # 海外（美國科技），安聯 E0003 攔截 XHR，T+1
-    "send_queued_notifications.py", # 本輪暫存的單檔持股更新通知，依基金規模由大到小發送（排在日報之前）
-    "check_and_update_index.py",
-    "update_cost_basis.py",
-    "sheets_reconcile.py",          # 試算表對帳：寫入失敗的日子自動補寫（須在 export_snapshots 之前）
-    "record_common_actions.py",
-    "export_history.py",
-    "export_snapshots.py",
-    "daily_digest.py",
-    "weekly_digest.py",
-    "sanitize_data.py"   # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
-)
+# 執行清單全部來自 etfs.json：pipeline.before → 各 ETF 爬蟲（etfs 的順序）→ pipeline.after，
+# 雲端備援 workflow 讀同一份（原本兩邊各抄一份，備援只剩 14 支爬蟲）。各步驟用途見 etfs.json 的 note。
+# 新增 ETF 只要在 etfs.json 加一筆，這裡不用改。
+$scripts = @()
+try {
+    $registry = Get-Content (Join-Path $root "etfs.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $scripts = @($registry.pipeline.before | ForEach-Object { $_.script }) +
+               @($registry.etfs | ForEach-Object { $_.script }) +
+               @($registry.pipeline.after | ForEach-Object { $_.script })
+} catch {
+    Write-Log "ERROR: 讀取 etfs.json 失敗：$_"
+}
+if ($scripts.Count -lt 10) {
+    # 清單讀不到就什麼都不會跑；記成失敗讓 run_summary.py 發通知，而不是靜默結束
+    Write-Log "  !! etfs.json 只讀到 $($scripts.Count) 個步驟，本輪無法正常執行"
+    $results += [pscustomobject]@{ script = "etfs.json"; exit = 1; sec = 0 }
+}
+Write-Log ("本輪共 {0} 個步驟（{1} 檔 ETF）" -f $scripts.Count, @($registry.etfs).Count)
 # 單檔「📊 持股更新」通知改為先暫存、整輪跑完再依規模排序發送（見 notify.send_update_notification）
 $env:ETF_QUEUE_NOTIFY = "1"
 foreach ($s in $scripts) {

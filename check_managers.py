@@ -1,78 +1,87 @@
-import os
-import urllib.request
-import urllib.parse
+# -*- coding: utf-8 -*-
+"""
+check_managers.py — 每月檢查經理人是否異動（GitHub Actions check_managers.yml，每月 1 日）。
+
+做法：到 etfs.json 裡有 managerUrl 的官網頁面，看網站上目前顯示的經理人
+（data_{code}.json 的 meta.manager，也就是爬蟲寫進去、網頁顯示的那個名字）還在不在頁面上；
+找不到就發 Telegram 提醒手動更新爬蟲的 FundConfig。
+
+不檢查的：
+  - 經理人由 API 動態取得的（安聯、中信等，meta.manager 每天自動更新）→ 沒設 managerUrl
+  - meta.manager 只是投信名稱（如「統一投信」）→ 沒有可比對的人名
+原本這支自己抄一份 7 檔的清單，現在改讀 etfs.json；沒涵蓋的會列在輸出裡。
+"""
 import json
-from playwright.sync_api import sync_playwright
+import os
+import sys
 
-# Telegram config
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-# ETF, Manager, URL
-MANAGERS = [
-    ("00981A", "統一台股增長", "陳釧瑤", "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"),
-    ("00980A", "野村智慧優選", "游景德", "https://www.nomurafunds.com.tw/ETF/FundOverview?FundID=00980A"),
-    ("00985A", "野村台灣50", "林浩詳", "https://www.nomurafunds.com.tw/ETF/FundOverview?FundID=00985A"),
-    ("00991A", "復華未來50", "呂宏宇", "https://www.fhtrust.com.tw/ETF/etf_info/00991A"),
-    ("00992A", "群益科技創新", "陳朝政", "https://www.capitalfund.com.tw/etf/product/detail/500/overview"),
-    ("00982A", "群益台灣強棒", "陳沅易", "https://www.capitalfund.com.tw/etf/product/detail/399/overview"),
-    ("00987A", "台新台灣優勢成長", "魏永祥", "https://www.tsit.com.tw/ETF/Home/ETFSeriesDetail/00987A")
-]
+from dotenv import load_dotenv
+load_dotenv(".env")
 
-def send_telegram(message):
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-        print("Telegram not configured. Skipping notification.")
-        return
+from etf_registry import etfs   # noqa: E402
+from notify import send_telegram   # noqa: E402
+
+
+def expected_manager(code):
     try:
-        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-        payload = urllib.parse.urlencode({"chat_id": TELEGRAM_CHAT_ID, "text": message}).encode()
-        req = urllib.request.Request(url, data=payload, method="POST")
-        urllib.request.urlopen(req, timeout=10)
-    except Exception as e:
-        print(f"Telegram API error: {e}")
+        m = json.load(open(f"data_{code}.json", encoding="utf-8"))["meta"].get("manager", "")
+    except Exception:
+        return ""
+    return "" if (not m or m.endswith("投信")) else m
+
+
+def targets():
+    """回傳 ([(code, name, manager, url)], [未涵蓋說明])。"""
+    todo, skipped = [], []
+    for e in etfs():
+        mgr = expected_manager(e["code"])
+        if not e.get("managerUrl"):
+            skipped.append(f"{e['code']}（無 managerUrl）")
+        elif not mgr:
+            skipped.append(f"{e['code']}（meta.manager 不是人名）")
+        else:
+            todo.append((e["code"], e["name"], mgr, e["managerUrl"]))
+    return todo, skipped
+
 
 def main():
+    from playwright.sync_api import sync_playwright
+    todo, skipped = targets()
+    print(f"檢查 {len(todo)} 檔；略過：{'、'.join(skipped) or '無'}")
     alerts = []
-    
     with sync_playwright() as p:
-        # Use firefox or webkit if chromium is blocked, but chromium is usually fine
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            ignore_https_errors=True
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            ignore_https_errors=True,   # 野村偶有 SSL 問題
         )
-        
-        for code, name, manager, url in MANAGERS:
+        for code, name, manager, url in todo:
+            page = context.new_page()
             try:
-                page = context.new_page()
-                print(f"Checking {code} {name} ...")
-                
-                # Ignore HTTPS errors (Nomura has SSL issues sometimes)
-                response = page.goto(url, wait_until="networkidle", timeout=30000)
+                print(f"Checking {code} {name}（{manager}）...")
+                page.goto(url, wait_until="networkidle", timeout=45000)
                 page.wait_for_timeout(3000)
-                
-                html = page.content()
-                
-                # We simply check if the hardcoded manager name is still present ANYWHERE on the page
-                # If it's not present, it likely means the manager was changed.
-                if manager not in html:
-                    alerts.append(f"⚠️ {code} {name} 的網頁中找不到原經理人「{manager}」，可能已更換！\n🔗 檢查網址：{url}")
-                else:
+                if manager in page.content():
                     print(f"  [OK] Found {manager}")
-                
-                page.close()
+                else:
+                    alerts.append(f"⚠️ {code} {name} 的網頁中找不到原經理人「{manager}」，可能已更換！\n🔗 檢查網址：{url}")
             except Exception as e:
                 print(f"  [Error] {code}: {e}")
-                alerts.append(f"❌ {code} {name} 經理人檢查網頁讀取失敗：{e}")
-        
+                alerts.append(f"❌ {code} {name} 經理人檢查網頁讀取失敗：{str(e)[:150]}")
+            finally:
+                page.close()
         browser.close()
-        
+
     if alerts:
-        msg = "🔔 **ETF 經理人異動警告** 🔔\n\n" + "\n\n".join(alerts)
-        send_telegram(msg)
+        send_telegram("🔔 ETF 經理人異動警告 🔔\n\n" + "\n\n".join(alerts))
         print("Alerts sent.")
-    else:
-        print("All managers verified. No alerts needed.")
+        return 0   # 已發 Telegram；不讓 workflow 標成失敗（避免重複的失敗通知信）
+    print("All managers verified. No alerts needed.")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -20,11 +20,10 @@ import sys
 import traceback
 from datetime import datetime as _dt, date
 
-# 台股（當日揭露）ETF；海外檔為 T+1，日期語意不同，不納入預設批次
-TW_FUNDS = [
-    "00981A", "00400A", "00403A", "00980A", "00985A", "00991A", "00992A",
-    "00982A", "00987A", "00993A", "00995A", "00996A", "00405A", "00407A",
-]
+from etf_registry import codes as _registry_codes
+
+# 台股（當日揭露）ETF；海外檔為 T+1，日期語意不同，不納入預設批次（清單來自 etfs.json）
+TW_FUNDS = _registry_codes("tw")
 
 
 def _make_fake_datetime(target, hour=18, minute=1):

@@ -40,7 +40,7 @@ jobs:
         if: env.SKIP_RUN != 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'   # 與本機排程相同（requirements.txt 已鎖版本）
           cache: 'pip'
 
       - name: Install dependencies
@@ -50,42 +50,33 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Run ETF update scripts (台股，不含 00988A)
+      # 執行清單與本機 run_update.ps1 共用 etfs.json（pipeline.before → 各 ETF 爬蟲 → pipeline.after）。
+      # 原本這裡手抄一份，只剩 14 支爬蟲、少了 sanitize_data 等步驟；新增 ETF 也不用再改這裡。
+      - name: Run pipeline (all ETFs + post steps from etfs.json)
         if: env.SKIP_RUN != 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GOOGLE_SHEETS_CREDENTIALS: ${{ secrets.GOOGLE_SHEETS_CREDENTIALS }}
         run: |
-          python check_and_update_00981A.py || true
-          python check_and_update_00400A.py || true
-          python check_and_update_00403A.py || true
-          python check_and_update_00980A.py || true
-          python check_and_update_00985A.py || true
-          python check_and_update_00991A.py || true
-          python check_and_update_00992A.py || true
-          python check_and_update_00982A.py || true
-          python check_and_update_00987A.py || true
-          python check_and_update_00993A.py || true
-          python check_and_update_00995A.py || true
-          python check_and_update_00996A.py || true
-          python check_and_update_00405A.py || true
-          python check_and_update_00997A.py || true
-          python check_and_update_index.py || true
-          python update_cost_basis.py || true
-          python record_common_actions.py || true
-          python export_history.py || true
-          python export_snapshots.py || true
-          python daily_digest.py || true
-          python weekly_digest.py || true
+          python etf_registry.py scripts > "$RUNNER_TEMP/steps.txt"
+          echo "共 $(wc -l < "$RUNNER_TEMP/steps.txt") 個步驟"
+          while read -r s; do
+            echo "::group::$s"
+            python "$s" || echo "::warning::$s 以非零結束（不中斷其餘步驟）"
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/steps.txt"
 
       - name: Commit and push changes
         if: env.SKIP_RUN != 'true'
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add data_*.json holdings/
+          git add data_*.json holdings/ data_index.json
           [ -f history.json ] && git add history.json || echo "history.json not produced this run, skipping"
+          [ -f contrib_dates.json ] && git add contrib_dates.json || echo "no contrib_dates yet"
+          [ -f fund_scale.json ] && git add fund_scale.json || echo "no fund_scale yet"
+          git add tw_holidays_twse.json holidays.json || true
           [ -d snapshots ] && git add snapshots/ || echo "snapshots/ not produced this run, skipping"
           [ -f last_digest.txt ] && git add last_digest.txt || echo "no digest marker yet"
           [ -f last_digest_overseas.txt ] && git add last_digest_overseas.txt || echo "no overseas marker yet"
