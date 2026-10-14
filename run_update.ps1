@@ -9,11 +9,15 @@
 #   .env            -> TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID
 #   google_sa.json  -> Google 服務帳戶金鑰（整份 JSON，內容會塞進 GOOGLE_SHEETS_CREDENTIALS）
 # 兩者皆已在 .gitignore，不會被推上 GitHub。
+#
+# 卡住保護（2026-10-14）：每個步驟（含 git pull/push）都經 run_step.py 執行並有逾時；
+# 爬蟲階段有時間預算；上一輪卡住超過 40 分鐘就結束它；沒跑完的那一輪，下一輪與 22:30 看門狗都會通知。
 # ------------------------------------------------------------
 
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
+$runStart = Get-Date
 
 # --- 日誌 ---
 $logDir = Join-Path $root "logs"
@@ -48,7 +52,11 @@ if ($dow -eq "Saturday" -or $dow -eq "Sunday") {
 # --- 台股休市日守門：休市日整個跳過（不爬蟲、不發 Telegram、不 commit）---
 # 唯一來源為 tw_calendar.py（Python 端各爬蟲直接 import，這裡讀它匯出的 holidays.json），
 # 避免假日表在兩處各存一份、更新年度假日時漏改其中一邊。
-$TW_HOLIDAYS_2026 = @{}
+# Python 在 cp950 主控台印出 emoji 會丟 UnicodeEncodeError 當掉（run_summary、看門狗都是先印再發，
+# 警報就會在 print 那一步中斷）。:replace 只改「印不出來的字元換成 ?」，編碼維持不變、日誌中文照舊。
+if (-not $env:PYTHONIOENCODING) { $env:PYTHONIOENCODING = ":replace" }
+
+$TW_HOLIDAYS = @{}
 try {
     & python (Join-Path $root "tw_calendar.py") | Out-Null    # 重新匯出，確保與 Python 端一致
 } catch {
@@ -57,17 +65,66 @@ try {
 $holidayFile = Join-Path $root "holidays.json"
 if (Test-Path $holidayFile) {
     (Get-Content $holidayFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties |
-        ForEach-Object { $TW_HOLIDAYS_2026[$_.Name] = $_.Value }
-    Write-Log ("休市日表已載入 {0} 天（來源：tw_calendar.py）" -f $TW_HOLIDAYS_2026.Count)
+        ForEach-Object { $TW_HOLIDAYS[$_.Name] = $_.Value }
+    Write-Log ("休市日表已載入 {0} 天（來源：tw_calendar.py）" -f $TW_HOLIDAYS.Count)
 } else {
     Write-Log "WARNING: 找不到 holidays.json，本次略過休市日判斷"
 }
 $todayStr = Get-Date -Format "yyyy-MM-dd"
-if ($TW_HOLIDAYS_2026.ContainsKey($todayStr)) {
-    $reason = $TW_HOLIDAYS_2026[$todayStr]
+if ($TW_HOLIDAYS.ContainsKey($todayStr)) {
+    $reason = $TW_HOLIDAYS[$todayStr]
     Write-Log "今日 $todayStr 台股休市（$reason），跳過更新（不爬蟲、不發 Telegram、不 commit）。"
     Write-Log "===== run_update skipped (holiday: $reason) ====="
     exit 0
+}
+
+# --- 執行中標記：避免兩輪同時跑；上一輪卡住就結束它並通知 ---
+# 2026-10-08 21:00 那一輪的 git push 在等登入視窗（S4U 沒有桌面，永遠等不到），
+# 到 10/14 都還掛著：工作排程器的時間上限管不到它，失敗通知又排在最後一步，所以完全沒人知道。
+$results = @()
+$marker = Join-Path $logDir "run_in_progress.json"
+$staleMin = 40     # 正常一輪 15 分鐘內；超過 40 分鐘還在跑就當作卡住
+if (Test-Path $marker) {
+    $m = $null
+    try { $m = Get-Content $marker -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
+    $p = $null
+    if ($m -and $m.pid -and [int]$m.pid -ne $PID) {
+        try {
+            $cand = Get-Process -Id ([int]$m.pid) -ErrorAction Stop
+            # PID 可能被別的程式重用：要是 PowerShell，而且啟動時間吻合，才算同一輪
+            if ($cand.ProcessName -match '^(powershell|pwsh)$' -and
+                [math]::Abs(($cand.StartTime - [datetime]$m.start).TotalMinutes) -lt 2) { $p = $cand }
+        } catch {}
+    }
+    $since = if ($m -and $m.start) { $m.start } else { "不明時間" }
+    if ($p) {
+        $age = ((Get-Date) - $p.StartTime).TotalMinutes
+        if ($age -lt $staleMin) {
+            Write-Log "另一輪（PID $($p.Id)，$since 開始）還在執行，本輪跳過，避免兩輪同時寫入。"
+            Write-Log "===== run_update skipped (another run in progress) ====="
+            exit 0
+        }
+        taskkill /PID $p.Id /T /F 2>&1 | Out-Null      # 連同卡住的 git、Python、Chromium 一起結束
+        $note = "{0} 開始，卡住 {1:N0} 分鐘，已強制結束" -f $since, $age
+        Write-Log "  !! 上一輪（$note）"
+        $results += [pscustomobject]@{ script = "上一輪卡住"; exit = 1; sec = 0; note = $note }
+    } else {
+        Write-Log "  !! 上一輪（$since 開始）沒有跑完就中斷了"
+        $results += [pscustomobject]@{ script = "上一輪未完成"; exit = 1; sec = 0; note = "$since 開始的那一輪沒有跑完" }
+    }
+}
+@{ pid = $PID; start = $runStart.ToString("yyyy-MM-dd HH:mm:ss") } | ConvertTo-Json |
+    Set-Content -Path $marker -Encoding UTF8
+
+# --- 執行期間不讓電腦睡著 ---
+# 喚醒排程（WakeToRun）叫醒電腦後，沒人操作約 2 分鐘就會再睡回去；21:00 前後的一般睡眠
+# 也可能打斷正在 push 的這一輪。程序結束時 Windows 會自動解除。
+try {
+    Add-Type -Namespace EtfTracker -Name Power -ErrorAction Stop -MemberDefinition `
+        '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
+    [EtfTracker.Power]::SetThreadExecutionState([uint32]2147483649) | Out-Null   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+} catch {
+    Write-Log "WARNING: 無法設定執行期間防睡眠：$_"
 }
 
 # --- 載入 .env 到行程環境變數 ---
@@ -94,53 +151,106 @@ if (Test-Path $saFile) {
     Write-Log "WARNING: google_sa.json 不存在 — Sheets 寫入/匯出（共同加減碼、歷史、快照）會被跳過"
 }
 
+# --- 以逾時保護執行一個步驟（run_step.py：逾時就結束整個程序樹，結束碼 124）---
+function Invoke-Step([string[]]$cmd, [int]$timeout, [string]$label, [string]$prefix = "  ") {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $out = & python (Join-Path $root "run_step.py") --timeout $timeout -- @cmd 2>&1
+    $code = $LASTEXITCODE
+    $sw.Stop()
+    $out | ForEach-Object { Write-Log "$prefix$_" }
+    $note = $null
+    if ($code -eq 124) { $note = "逾時 $timeout 秒，已強制結束" }
+    if ($code -ne 0) {
+        $extra = if ($note) { "（$note）" } else { "" }
+        Write-Log "  !! $label 以 exit=$code 結束$extra"
+    }
+    return [pscustomobject]@{ script = $label; exit = $code; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1); note = $note }
+}
+
+# 直接呼叫 git（commit、rebase --abort）時，stderr 每一行都會變成 ErrorRecord，
+# 空行印出來是「System.Management.Automation.RemoteException」：轉成文字、略過空行
+function Write-GitLog($lines) {
+    foreach ($l in @($lines)) {
+        $t = if ($l -is [System.Management.Automation.ErrorRecord]) { $l.Exception.Message } else { "$l" }
+        if ($t -and $t.Trim() -and $t -ne "System.Management.Automation.RemoteException") { Write-Log "git: $t" }
+    }
+}
+
+# --- git：不跳出任何互動視窗（S4U 沒有桌面，等登入視窗只會卡到排程上限）---
+$env:GIT_TERMINAL_PROMPT = "0"
+$env:GCM_INTERACTIVE = "never"
+$gitNet = @("-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60")   # 傳輸停住 60 秒就放棄
+
+# 上一輪 git 被中途結束時會留下 index.lock，之後每一輪的 git add/commit 都會失敗
+$gitDir = (git rev-parse --git-dir 2>$null)
+if ($gitDir) {
+    $lock = Join-Path $gitDir "index.lock"
+    if ((Test-Path $lock) -and ((Get-Date) - (Get-Item $lock).LastWriteTime).TotalMinutes -gt 10) {
+        Remove-Item $lock -Force -ErrorAction SilentlyContinue
+        Write-Log "  已移除殘留的 .git/index.lock（上一輪的 git 被中途結束）"
+    }
+}
+
 # --- 先同步遠端，避免 push 衝突 ---
 # git 的結束碼也記進執行結果：pull/push 失敗原本完全靜默（日誌有 4 次 pull 失敗、1 次 401），
 # 現在交給 run_summary.py 發 Telegram。
-$sw = [Diagnostics.Stopwatch]::StartNew()
-git pull --rebase 2>&1 | ForEach-Object { Write-Log "git: $_" }
-$pullExit = $LASTEXITCODE
-$sw.Stop()
-if ($pullExit -ne 0) { Write-Log "  !! git pull --rebase 以 exit=$pullExit 結束" }
-$results = @([pscustomobject]@{ script = "git pull"; exit = $pullExit; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) })
+$r = Invoke-Step (@("git") + $gitNet + @("pull", "--rebase")) 120 "git pull" "git: "
+$results += $r
+if ($r.exit -ne 0 -and $gitDir -and
+    ((Test-Path (Join-Path $gitDir "rebase-merge")) -or (Test-Path (Join-Path $gitDir "rebase-apply")))) {
+    # rebase 停在一半會讓之後每一輪都失敗：先還原，下一輪再重新同步
+    Write-GitLog (git rebase --abort 2>&1)
+    Write-Log "  已執行 git rebase --abort，下一輪會重新同步"
+}
 
 # --- 依序執行所有更新腳本（單支失敗不中斷整體）---
 # 執行清單全部來自 etfs.json：pipeline.before → 各 ETF 爬蟲（etfs 的順序）→ pipeline.after，
 # 雲端備援 workflow 讀同一份（原本兩邊各抄一份，備援只剩 14 支爬蟲）。各步驟用途見 etfs.json 的 note。
 # 新增 ETF 只要在 etfs.json 加一筆，這裡不用改。
 $scripts = @()
+$scraperSet = @{}
 try {
     $registry = Get-Content (Join-Path $root "etfs.json") -Raw -Encoding UTF8 | ConvertFrom-Json
     $scripts = @($registry.pipeline.before | ForEach-Object { $_.script }) +
                @($registry.etfs | ForEach-Object { $_.script }) +
                @($registry.pipeline.after | ForEach-Object { $_.script })
+    $registry.etfs | ForEach-Object { $scraperSet[$_.script] = $true }
 } catch {
     Write-Log "ERROR: 讀取 etfs.json 失敗：$_"
 }
 if ($scripts.Count -lt 10) {
     # 清單讀不到就什麼都不會跑；記成失敗讓 run_summary.py 發通知，而不是靜默結束
     Write-Log "  !! etfs.json 只讀到 $($scripts.Count) 個步驟，本輪無法正常執行"
-    $results += [pscustomobject]@{ script = "etfs.json"; exit = 1; sec = 0 }
+    $results += [pscustomobject]@{ script = "etfs.json"; exit = 1; sec = 0; note = "讀不到執行清單" }
 }
-Write-Log ("本輪共 {0} 個步驟（{1} 檔 ETF）" -f $scripts.Count, @($registry.etfs).Count)
+
+# 逾時（秒）：歷史最長——爬蟲 97、送通知 146、週報 98。送通知被砍也安全（佇列每送一則就存檔）
+$stepTimeout = @{ "send_queued_notifications.py" = 480; "daily_digest.py" = 300; "weekly_digest.py" = 300 }
+$defaultTimeout = 240
+# 爬蟲階段的時間預算：開跑 18 分鐘後剩下的爬蟲留給下一輪（30 分鐘後），
+# 確保這一輪在下一次觸發前把已抓到的資料推上去並回報（後續步驟＋push 約 3–8 分鐘）。
+$scraperBudgetMin = 18
+Write-Log ("本輪共 {0} 個步驟（{1} 檔 ETF）；爬蟲階段預算 {2} 分鐘" -f
+    $scripts.Count, @($registry.etfs).Count, $scraperBudgetMin)
+
 # 單檔「📊 持股更新」通知改為先暫存、整輪跑完再依規模排序發送（見 notify.send_update_notification）
 $env:ETF_QUEUE_NOTIFY = "1"
+$skipped = @()
 foreach ($s in $scripts) {
-    Write-Log "--- 執行 $s ---"
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    $code = 0
-    try {
-        $out = & python $s 2>&1
-        $code = $LASTEXITCODE
-        $out | ForEach-Object { Write-Log "  $_" }
-    } catch {
-        Write-Log "  ERROR: $_"
-        $code = 1
+    if ($scraperSet.ContainsKey($s) -and ((Get-Date) - $runStart).TotalMinutes -gt $scraperBudgetMin) {
+        $skipped += $s
+        continue
     }
-    $sw.Stop()
-    if ($code -ne 0) { Write-Log "  !! $s 以 exit=$code 結束" }
-    $results += [pscustomobject]@{ script = $s; exit = $code; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
+    Write-Log "--- 執行 $s ---"
+    $t = if ($stepTimeout.ContainsKey($s)) { $stepTimeout[$s] } else { $defaultTimeout }
+    $results += Invoke-Step @($s) $t $s
 }
+if ($skipped.Count -gt 0) {
+    Write-Log "  !! 爬蟲階段超過 $scraperBudgetMin 分鐘，略過 $($skipped.Count) 支、留給下一輪：$($skipped -join ', ')"
+    $results += [pscustomobject]@{ script = "時間不足"; exit = 1; sec = 0;
+                                   note = "略過 $($skipped.Count) 支爬蟲，下一輪補跑" }
+}
+
 # --- 提交並推送（有變動才做）---
 git add data_*.json holdings/ data_index.json 2>&1 | Out-Null
 if (Test-Path "history.json")   { git add history.json   2>&1 | Out-Null }
@@ -159,32 +269,37 @@ git add tw_holidays_twse.json holidays.json 2>&1 | Out-Null
 
 git diff --quiet; $unstaged = $LASTEXITCODE
 git diff --staged --quiet; $staged = $LASTEXITCODE
+$commitExit = 0
 if ($unstaged -ne 0 -or $staged -ne 0) {
     $msg = "Auto-update ETF holdings {0} (local)" -f (Get-Date -Format "yyyy-MM-dd")
-    git commit -m $msg 2>&1 | ForEach-Object { Write-Log "git: $_" }
+    Write-GitLog (git commit -m $msg 2>&1)
     $commitExit = $LASTEXITCODE
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    git push 2>&1 | ForEach-Object { Write-Log "git: $_" }
-    $pushExit = $LASTEXITCODE
-    $sw.Stop()
     if ($commitExit -ne 0) {
-        $results += [pscustomobject]@{ script = "git commit"; exit = $commitExit; sec = 0 }
-    }
-    $results += [pscustomobject]@{ script = "git push"; exit = $pushExit; sec = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
-    if ($pushExit -eq 0) {
-        Write-Log "已提交並推送"
-    } else {
-        Write-Log "  !! git push 以 exit=$pushExit 結束（網站不會更新）"
+        Write-Log "  !! git commit 以 exit=$commitExit 結束，本輪不 push"
+        $results += [pscustomobject]@{ script = "git commit"; exit = $commitExit; sec = 0; note = $null }
     }
 } else {
     Write-Log "無變動，略過提交"
+}
+# 有還沒推上去的 commit 就推：包含本輪的，以及之前 push 失敗留下的
+# （原本只有「本輪有新變動」才 push，21:00 那輪 push 失敗就要等到下一個交易日）
+$ahead = 0
+try { $ahead = [int](git rev-list --count '@{u}..HEAD' 2>$null) } catch {}
+if ($commitExit -eq 0 -and $ahead -gt 0) {
+    $r = Invoke-Step (@("git") + $gitNet + @("push")) 180 "git push" "git: "
+    $results += $r
+    if ($r.exit -eq 0) {
+        Write-Log "已推送 $ahead 個 commit"
+    } else {
+        Write-Log "  !! git push 失敗（網站不會更新，下一輪會再推）"
+    }
 }
 
 # --- 回報：有腳本或 git 失敗就發 Telegram（同一天同一組失敗只發一次）---
 # 結果檔由 PowerShell 以 UTF-8（含 BOM）寫出，run_summary.py 以 utf-8-sig 讀取
 $results | ConvertTo-Json -Compress | Set-Content -Path (Join-Path $logDir "last_run_results.json") -Encoding UTF8
 Write-Log "--- 執行 run_summary.py ---"
-$out = & python "run_summary.py" 2>&1
-$out | ForEach-Object { Write-Log "  $_" }
+Invoke-Step @("run_summary.py") 120 "run_summary.py" | Out-Null
 
-Write-Log "===== run_update done ====="
+Remove-Item $marker -Force -ErrorAction SilentlyContinue
+Write-Log ("===== run_update done ({0:N1} 分鐘) =====" -f ((Get-Date) - $runStart).TotalMinutes)

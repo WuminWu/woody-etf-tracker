@@ -40,12 +40,18 @@ $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At 18:00 `
     -RepetitionInterval (New-TimeSpan -Minutes 30) `
     -RepetitionDuration (New-TimeSpan -Minutes 180)).Repetition
 
-# 設定：電腦使用電池時也執行；錯過排程時間（剛開機）盡快補跑
+# 設定：電腦使用電池時也執行；錯過排程時間（剛開機）盡快補跑；
+# WakeToRun：電腦睡眠時叫醒它來跑（2026-09-24 睡眠漏跑兩輪、W39 週報沒發）。
+#   還要在「電源選項 → 變更進階電源設定 → 睡眠 → 允許喚醒計時器」選「啟用」才有效。
+# 上限 40 分鐘：run_hidden.vbs 現在會等 run_update.ps1 跑完（原本不等，排程器 1 秒就認定結束，
+#   上限與 IgnoreNew 都管不到；2026-10-08 卡住的那一輪就這樣掛了好幾天）。
+#   真正的卡住保護在 run_update.ps1：每步逾時、爬蟲階段預算、上一輪卡住 40 分鐘就結束它。
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
-    -ExecutionTimeLimit (New-TimeSpan -Minutes 20) `
+    -WakeToRun `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 40) `
     -MultipleInstances IgnoreNew
 
 # 以目前使用者身分執行，但採 S4U：「不論使用者是否登入都執行」。
@@ -77,7 +83,7 @@ if (Test-Path $wdVbs) {
     $wdAction  = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$wdVbs`""
     $wdTrigger = New-ScheduledTaskTrigger -Daily -At 22:30
     $wdSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-        -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
+        -StartWhenAvailable -WakeToRun -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
     try {
         Register-ScheduledTask -TaskName $wdName `
             -Action $wdAction -Trigger $wdTrigger -Settings $wdSettings -Principal $principal `

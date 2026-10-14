@@ -30,6 +30,9 @@ if (Test-Path $envFile) {
     Write-Log "WARNING: .env 不存在，Telegram 警報會失效"
 }
 
+# Python 在 cp950 主控台印出 emoji 會丟 UnicodeEncodeError：警報訊息全是 emoji，以前一旦需要發警報，
+# 會在 print 那一步就當掉、警報發不出去（上線以來剛好沒觸發過）。:replace 只把印不出來的字換成 ?
+if (-not $env:PYTHONIOENCODING) { $env:PYTHONIOENCODING = ":replace" }
 $out = & python "check_data_freshness.py" 2>&1
 $out | ForEach-Object { Write-Log "  $_" }
 Write-Log "===== watchdog done (exit=$LASTEXITCODE) ====="

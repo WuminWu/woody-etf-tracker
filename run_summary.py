@@ -26,7 +26,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
-from notify import send_telegram          # noqa: E402
+from notify import send_telegram, safe_print   # noqa: E402
 from daily_digest import TW_ETFS, OVERSEAS_ETFS   # noqa: E402
 from tw_calendar import prev_trading_day   # noqa: E402
 
@@ -75,10 +75,33 @@ def _fund_status(today):
     return ok, late
 
 
+HINTS = {
+    "git push": "網站不會更新，請檢查 git 認證／網路",
+    "git pull": "多半是工作目錄有未提交的修改",
+    "上一輪未完成": "可能是電腦重開機、睡眠或程式當掉",
+    "上一輪卡住": "多半是 git push 在等登入視窗，或某支爬蟲卡住",
+    "時間不足": "爬蟲階段超過時間預算，剩下的留給下一輪",
+}
+
+
+def describe_failure(r):
+    """一筆失敗的說明：名稱、結束碼與秒數；逾時、上一輪未完成等附上原因。"""
+    what = r.get("script", "?")
+    if what.endswith(".py") or what.startswith("git "):
+        head = f"{what}（exit={r.get('exit')}，{r.get('sec', '?')}s）"
+    else:
+        head = what
+    hint = HINTS.get(what)
+    if what == "git pull" and r.get("exit") == 124:
+        hint = None          # 逾時多半是網路，不是工作目錄的問題
+    notes = [n for n in (r.get("note"), hint) if n]
+    return head + (f"：{'；'.join(notes)}" if notes else "")
+
+
 def build_message(results, now, failed):
     today = now.strftime("%Y-%m-%d")
     ok_funds, late_funds = _fund_status(today)
-    scripts = [r for r in results if not str(r.get("script", "")).startswith("git ")]
+    scripts = [r for r in results if str(r.get("script", "")).endswith(".py")]
     lines = [
         f"{'🛠️ ETF 更新執行異常' if failed else '✅ ETF 每日更新完成'}",
         f"📅 {today} {now.strftime('%H:%M')}",
@@ -88,13 +111,7 @@ def build_message(results, now, failed):
     if failed:
         lines.append("\n❌ 失敗：")
         for r in failed:
-            what = r["script"]
-            hint = ""
-            if what == "git push":
-                hint = "（網站不會更新，請檢查 git 認證／網路）"
-            elif what == "git pull":
-                hint = "（多半是工作目錄有未提交的修改）"
-            lines.append(f"  • {what}（exit={r.get('exit')}，{r.get('sec', '?')}s）{hint}")
+            lines.append("  • " + describe_failure(r))
         lines.append("下一輪排程會自動重試；細節見 logs/run_<日期>.log")
     if late_funds:
         lines.append("\n⏳ 尚未更新：")
@@ -127,8 +144,9 @@ def main(argv=None):
         return 0
 
     msg = build_message(results, now, failed)
-    print(msg)
-    if send_telegram(msg) and failed:
+    sent = send_telegram(msg)          # 先發送再印：印不出 emoji 也不會擋住通知
+    safe_print(msg)
+    if sent and failed:
         _write_marker(key)
     return 0
 
