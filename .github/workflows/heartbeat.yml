@@ -1,0 +1,29 @@
+name: Local Pipeline Heartbeat
+
+# 交易日 23:00（台灣）檢查本機排程今天有沒有推上 commit。
+# 本機看門狗和主排程在同一台電腦上，電腦整台停擺（斷電、當機、斷網、睡眠）時兩個會一起沉默，
+# 這個檢查跑在雲端，只讀 repo，不需要電腦開著。GitHub 排程延遲不影響（延到凌晨也算前一天）。
+on:
+  schedule:
+    - cron: '0 15 * * 1-5'    # 15:00 UTC = 23:00 台灣，週一至週五；休市日由 cloud_heartbeat.py 略過
+  workflow_dispatch:
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60          # 一天約 7 個 commit，要看得到今天與最後一次自動更新
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'   # 只用標準函式庫，不必安裝套件
+
+      - name: Check today's local pipeline commits
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONIOENCODING: utf-8
+        run: python cloud_heartbeat.py || echo "::warning::今天沒有本機排程的 commit（已發 Telegram）"
