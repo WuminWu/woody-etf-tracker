@@ -34,6 +34,7 @@ from datetime import datetime, timedelta, timezone
 import yfinance as yf
 
 from market_utils import yf_symbol, ccy_of, is_stock_code
+from sanity import validate_holdings, is_allowed, reject, HoldingsRejected   # noqa: F401（爬蟲可 import）
 # 休市日與交易日判斷只有 tw_calendar 一個來源（假日表曾在 17/19 支各存一份而漏更新）
 from tw_calendar import is_trading_day, prev_trading_day, next_trading_day
 
@@ -401,7 +402,19 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
     """比較今日與前一日持股、查價、寫出 data_{code}.json，回傳 wrapper dict。
 
     price_fn 只為測試保留；正式執行一律用本模組的 get_price。
+
+    一開始先做合理性檢查（sanity.validate_holdings）：沒通過就不寫任何檔、不查價，
+    當天持股檔移到 logs/rejected/、通知一次，並丟 HoldingsRejected 讓爬蟲以失敗結束
+    （原本只在寫試算表時檢查，網站與 Telegram 照樣送出錯的內容）。
     """
+    problems = validate_holdings(cfg.code, today_holdings, data_date_str, cfg.holdings_dir)
+    if problems:
+        if is_allowed(cfg.code, data_date_str):
+            log.warning(f"持股檢查未通過，但已手動放行：{'；'.join(problems)}")
+        else:
+            log.error(f"持股檢查未通過：{'；'.join(problems)}")
+            reject(cfg.code, data_date_str, problems, holdings_path(cfg, data_date_str))
+
     price_of = price_fn or get_price
     prev_dict = {h["code"]: h for h in prev_holdings}
 

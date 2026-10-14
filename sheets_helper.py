@@ -24,7 +24,7 @@ import os
 import logging
 import time
 
-from sanity import holdings_count_check
+from sanity import holdings_count_check, is_allowed as _sanity_allowed
 
 log = logging.getLogger(__name__)
 
@@ -321,7 +321,7 @@ def append_holdings_to_sheets(etf_code, data_date, holdings, meta=None):
     # 解析異常守門：持股檔數相對前一交易日驟降（來源版面變動的典型徵兆）就不寫入，
     # 避免壞資料污染試算表（快照、歷史、日報全由它衍生）。
     ok, why = holdings_count_check(etf_code, len(rows), data_date)
-    if not ok:
+    if not ok and not _sanity_allowed(etf_code, data_date):   # 已用 sanity.py --allow 放行的照寫
         log.error(f"Sheets: {etf_code} {data_date} 已擋下寫入 — {why}")
         blocked = _load_state(BLOCKED_FILE)
         if _key(etf_code, data_date) not in blocked:     # 同一天只警告一次（對帳每輪都會再檢查）
