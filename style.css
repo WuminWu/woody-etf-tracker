@@ -417,15 +417,15 @@ tbody tr:last-child td {
     padding: 1rem 1.5rem;
     margin-bottom: 1.5rem;
     display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
+    flex-direction: column;     /* 標題列在上、排名在下：排名用滿整個寬度 */
+    gap: 0.75rem;
 }
 
 .ytd-ranking-title-block {
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
 }
 
 .twii-ytd-text {
@@ -466,6 +466,8 @@ tbody tr:last-child td {
     cursor: pointer;
     transition: background 0.2s, border-color 0.2s, transform 0.15s;
     font-size: 0.82rem;
+    max-width: 100%;              /* 窄螢幕上名稱改省略，不撐破頁寬 */
+    min-width: 0;
 }
 
 .ytd-item:hover {
@@ -517,12 +519,66 @@ tbody tr:last-child td {
 
 .ytd-etf-name {
     color: var(--text-secondary);
+    white-space: nowrap;          /* 名稱太長時省略，不要被擠成一字一行 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.ytd-etf-id, .ytd-value, .ytd-label, .ytd-tag {
+    flex-shrink: 0;
 }
 
 .ytd-value {
     font-weight: 700;
     font-size: 0.85rem;
 }
+
+/* 超額報酬／報酬率切換、掛牌以來標籤 */
+.ytd-mode {
+    display: inline-flex;
+    border: 1px solid var(--glass-border);
+    border-radius: 2rem;
+    overflow: hidden;
+    width: fit-content;
+}
+
+.ytd-mode button {
+    padding: 0.2rem 0.75rem;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.ytd-mode button.active {
+    background: rgba(139, 92, 246, 0.25);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.ytd-mode-note {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+
+.ytd-tag {
+    font-size: 0.68rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 0.6rem;
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    white-space: nowrap;
+}
+
+.ytd-label {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
 
 /* 手機版「展開全部」按鈕（桌機不顯示，見 768px 媒體查詢） */
 .ytd-toggle {

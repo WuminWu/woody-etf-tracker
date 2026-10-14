@@ -1,5 +1,5 @@
 {
- "_doc": "ETF 清單與每日排程步驟（全專案單一來源）。新增 ETF：在 etfs 加一筆、寫好 scripts 指定的爬蟲即可；網頁（下拉、排名、交叉比對、共同加減碼、配息卡）、run_update.ps1、雲端備援 workflow、日報/週報、共同加減碼試算表、經理人檢查都讀這份。欄位：name＝網頁簡稱；fullName＝下拉選單全名；digestName＝日報用名（省略則同 name）；group＝tw（純台股）/overseas（海外/混合）；tPlus1＝持股比台股 ETF 晚一個交易日（網頁顯示註記）；ipo＝掛牌日/發行價（掛牌當年 YTD 以發行價為基準）；dist＝配息頻率/除息月份/預計除息日（day 超過月底取月底；months 空白＝不顯示下次配息日）；managerUrl＝每月經理人檢查要看的官網頁面；managerCard＝網頁顯示的經理人卡片圖。",
+ "_doc": "ETF 清單與每日排程步驟（全專案單一來源）。新增 ETF：在 etfs 加一筆、寫好 scripts 指定的爬蟲即可；網頁（下拉、排名、交叉比對、共同加減碼、配息卡）、run_update.ps1、雲端備援 workflow、日報/週報、共同加減碼試算表、經理人檢查都讀這份。欄位：name＝網頁簡稱；fullName＝下拉選單全名；digestName＝日報用名（省略則同 name）；group＝tw（純台股）/overseas（海外/混合）；tPlus1＝持股比台股 ETF 晚一個交易日（網頁顯示註記）；ipo＝掛牌日/發行價（掛牌當年 YTD 以發行價為基準）；dist＝配息頻率/除息月份/預計除息日（day 超過月底取月底；months 空白＝不顯示下次配息日）；managerUrl＝每月經理人檢查要看的官網頁面；managerCard＝網頁顯示的經理人卡片圖；benchmark＝YTD 排名的對照指數（見 benchmarks，省略用該組預設）。",
  "etfs": [
   {"code": "00981A", "name": "統一台股增長", "fullName": "主動統一台股增長", "group": "tw", "tPlus1": false,
    "script": "check_and_update_00981A.py", "ipo": null,
@@ -52,27 +52,38 @@
    "script": "check_and_update_00988A.py", "ipo": null,
    "dist": {"freq": "年配息", "months": [9], "day": 30, "note": "年配息：每年9月（上市2025/10，首次配息2026/09）"},
    "managerUrl": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=61YTW"},
-  {"code": "00997A", "name": "主動群益美國增長", "digestName": "群益美國增長", "fullName": "主動群益美國增長", "group": "overseas", "tPlus1": true,
+  {"code": "00997A", "name": "主動群益美國增長", "digestName": "群益美國增長", "fullName": "主動群益美國增長", "group": "overseas", "tPlus1": true, "benchmark": "^GSPC",
    "script": "check_and_update_00997A.py", "ipo": {"date": "2026-04-14", "price": 10.0},
    "dist": {"freq": "季配息", "months": [1, 4, 7, 10], "day": 25, "note": "季配息：1/4/7/10 月（群益美國增長，成立滿45日後起算；除息日待官方公告）"},
    "managerUrl": "https://www.capitalfund.com.tw/etf/product/detail/502/basic"},
-  {"code": "00990A", "name": "主動元大全球AI新經濟", "digestName": "元大全球AI新經濟", "fullName": "主動元大全球AI新經濟", "group": "overseas", "tPlus1": true,
+  {"code": "00990A", "name": "主動元大全球AI新經濟", "digestName": "元大全球AI新經濟", "fullName": "主動元大全球AI新經濟", "group": "overseas", "tPlus1": true, "benchmark": "^NDX",
    "script": "check_and_update_00990A.py", "ipo": {"date": "2025-12-22", "price": 10.0},
    "dist": {"freq": "不配息", "months": [], "day": 0, "note": "不配息（元大官網基本資料「收益分配：否」；上市2025/12/22）"}},
-  {"code": "00411A", "name": "主動統一前沿科技", "digestName": "統一前沿科技", "fullName": "主動統一前沿科技", "group": "overseas", "tPlus1": true,
+  {"code": "00411A", "name": "主動統一前沿科技", "digestName": "統一前沿科技", "fullName": "主動統一前沿科技", "group": "overseas", "tPlus1": true, "benchmark": "^NDX",
    "script": "check_and_update_00411A.py", "ipo": {"date": "2026-08-26", "price": 10.0},
    "dist": {"freq": "年配息", "months": [4], "day": 17, "note": "年配息：3月底評價、4月除息（統一ezmoney官網「首次除息預計時間為2027年4月」；上市2026/08/26）；除息日待官方公告，暫參考同系列00981A約17日"},
    "managerUrl": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=64YTW"},
   {"code": "00409A", "name": "主動復華全球50", "digestName": "復華全球50", "fullName": "主動復華全球50", "group": "overseas", "tPlus1": true,
    "script": "check_and_update_00409A.py", "ipo": {"date": "2026-09-02", "price": 10.0},
    "dist": {"freq": "年配息", "months": [11], "day": 20, "note": "年配息：10月底評價（復華官網「年配 / 基金成立日起屆滿60日後，預計以10月底為評價日」；上市2026/09/02）；除息日待官方公告，暫參考同公司00991A，預估11月約20日"}},
-  {"code": "00412A", "name": "主動安聯亞洲半導體", "digestName": "安聯亞洲半導體", "fullName": "主動安聯亞洲半導體", "group": "overseas", "tPlus1": false,
+  {"code": "00412A", "name": "主動安聯亞洲半導體", "digestName": "安聯亞洲半導體", "fullName": "主動安聯亞洲半導體", "group": "overseas", "tPlus1": false, "benchmark": "^SOX",
    "script": "check_and_update_00412A.py", "ipo": {"date": "2026-10-13", "price": 10.0},
    "dist": {"freq": "不配息", "months": [], "day": 0, "note": "不配息（累積型，安聯官網「配息頻率：不配」；上市2026/10/13）"}},
-  {"code": "00402A", "name": "主動安聯美國科技", "digestName": "安聯美國科技", "fullName": "主動安聯美國科技", "group": "overseas", "tPlus1": true,
+  {"code": "00402A", "name": "主動安聯美國科技", "digestName": "安聯美國科技", "fullName": "主動安聯美國科技", "group": "overseas", "tPlus1": true, "benchmark": "^NDX",
    "script": "check_and_update_00402A.py", "ipo": {"date": "2026-06-09", "price": 10.0},
    "dist": {"freq": "年配息", "months": [], "day": 0, "note": "年配息（安聯官網「收益分配頻率：年配」，尚未配息；評價/除息月份待官方公告，暫不顯示下次配息日；上市2026/06/09）"}}
  ],
+ "benchmarks": {
+  "_doc": "YTD 排名的對照指數（同期報酬）。etfs 裡沒寫 benchmark 的用 default；USD 計價的換算成台幣報酬（Yahoo 的 TWD=X）。今年掛牌的從掛牌前一個交易日起算，其他從去年最後一個交易日起算。",
+  "default": {"tw": "^TWII", "overseas": "ACWI"},
+  "symbols": {
+   "^TWII": {"name": "加權指數", "ccy": "TWD"},
+   "ACWI": {"name": "MSCI全球", "ccy": "USD"},
+   "^GSPC": {"name": "標普500", "ccy": "USD"},
+   "^NDX": {"name": "那斯達克100", "ccy": "USD"},
+   "^SOX": {"name": "費城半導體", "ccy": "USD"}
+  }
+ },
  "pipeline": {
   "_doc": "run_update.ps1（本機排程）與 .github/workflows/daily_update.yml（雲端備援）的執行順序：before → 各 ETF 爬蟲（etfs 的順序）→ after。",
   "before": [

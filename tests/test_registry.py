@@ -55,6 +55,15 @@ def test_every_scraper_registered_and_config_matches():
         os.chdir(cwd)
 
 
+def test_benchmarks_defined():
+    """YTD 排名的對照指數：每檔都要對得到 benchmarks.symbols 裡的定義（名稱、幣別）。"""
+    syms = reg.benchmark_symbols()
+    for e in reg.etfs():
+        b = reg.benchmark_of(e)
+        assert b in syms, f"{e['code']} 的對照指數 {b} 沒有定義在 benchmarks.symbols"
+        assert syms[b].get("name") and syms[b].get("ccy") in ("TWD", "USD"), b
+
+
 def test_pipeline_scripts_exist():
     for s in reg.pipeline_scripts():
         assert os.path.exists(os.path.join(ROOT, s)), f"排程步驟不存在：{s}"

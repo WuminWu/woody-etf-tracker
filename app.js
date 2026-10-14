@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ETF_LIST = reg.etfs.map(e => ({
                 id: e.code, name: e.name, fullName: e.fullName || e.name,
                 group: e.group, tPlus1: !!e.tPlus1, managerCard: e.managerCard || null,
+                ipoDate: e.ipo?.date || null,
             }));
             ETF_BY_ID = Object.fromEntries(ETF_LIST.map(e => [e.id, e]));
             ETF_DIST = Object.fromEntries(reg.etfs.filter(e => e.dist).map(e => [e.code, {
@@ -646,98 +647,139 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ── YTD Ranking ────────────────────────────────────────────
+    // 預設依「超額報酬」排名：與同一段期間的對照指數相比（data_index.json 的 relative，排程算好）。
+    // 原本直接比 YTD：今年才掛牌的基金只算掛牌以來，和全年度的放在一起比，
+    // 10/13 排名最後 8 名全是今年掛牌的，00412A 掛牌第一天就排倒數第 2。
     let ytdExpanded = false;   // 手機版排名是否展開全部
+    let ytdMode = 'excess';    // 'excess' 超額報酬 / 'raw' 報酬率
+    try { if (localStorage.getItem('ytdMode') === 'raw') ytdMode = 'raw'; } catch (e) {}
+    const fmtPct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+    const pctColor = (v) => v >= 0 ? '#ff4d4d' : '#4ade80';
+    const mmdd = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+    let ytdRows = [];
+
+    const renderYtdRanking = () => {
+        const useExcess = ytdMode === 'excess' && ytdRows.some(r => r.excess != null);
+        const key = (r) => useExcess ? (r.excess ?? -Infinity) : r.ytd;
+        const valid = [...ytdRows].sort((a, b) => key(b) - key(a));
+        document.querySelectorAll('#ytd-mode button').forEach(b =>
+            b.classList.toggle('active', b.dataset.mode === (useExcess ? 'excess' : 'raw')));
+        const note = document.getElementById('ytd-mode-note');
+        if (note) note.textContent = useExcess
+            ? '超額＝比同期對照指數多（少）的百分點；今年掛牌的從掛牌日起算'
+            : '今年掛牌的是掛牌以來報酬，和全年度的不是同一段期間';
+
+        const rankStyles = [
+            { bg: 'linear-gradient(135deg,#f59e0b,#d97706)', color: '#fff', shadow: '0 2px 8px rgba(245,158,11,0.5)' },
+            { bg: 'linear-gradient(135deg,#94a3b8,#64748b)', color: '#fff', shadow: '0 2px 8px rgba(148,163,184,0.4)' },
+            { bg: 'linear-gradient(135deg,#cd7c2f,#a16207)', color: '#fff', shadow: '0 2px 8px rgba(205,124,47,0.4)' },
+        ];
+        const list = document.getElementById('ytd-ranking-list');
+        list.innerHTML = valid.map((etf, i) => {
+            const rs = rankStyles[i];
+            const rankBadge = rs
+                ? `<span class="ytd-rank-badge" style="background:${rs.bg};color:${rs.color};box-shadow:${rs.shadow};">${i + 1}</span>`
+                : `<span class="ytd-rank-num">${i + 1}</span>`;
+            const isTop3 = i < 3 ? 'ytd-item-top3' : '';
+            const sinceIpo = etf.basis === 'ipo';
+            const tag = sinceIpo ? `<span class="ytd-tag">掛牌以來</span>` : '';
+            // 一顆只放一個數字（另一個在滑鼠提示裡），排名列才不會因為太寬而變成好幾十行
+            const main = useExcess && etf.excess != null
+                ? `<span class="ytd-label">超額</span><span class="ytd-value" style="color:${pctColor(etf.excess)}">${fmtPct(etf.excess)}</span>`
+                : `<span class="ytd-value" style="color:${pctColor(etf.ytd)}">${fmtPct(etf.ytd)}</span>`;
+            const tip = [
+                `${etf.id} ${etf.name}`,
+                `${sinceIpo ? `掛牌以來（${mmdd(etf.ipoDate)} 起）` : '今年以來'} ${fmtPct(etf.ytd)}`,
+                etf.bench ? `同期 ${etf.bench.benchName} ${fmtPct(etf.bench.benchRet)}（${etf.bench.from} 收盤起）` : '',
+                etf.excess != null ? `超額 ${fmtPct(etf.excess)}（百分點）` : '',
+            ].filter(Boolean).join('\n');
+            return `
+                <div class="ytd-item ${isTop3} ${etf.id === etfSelector.value ? 'ytd-item-active' : ''}" data-etf="${esc(etf.id)}" title="${esc(tip)}">
+                    ${rankBadge}
+                    <span class="ytd-etf-id">${esc(etf.id)}</span>
+                    <span class="ytd-etf-name">${esc(etf.name)}</span>
+                    ${tag}${main}
+                </div>`;
+        }).join('');
+
+        // 手機版預設只顯示前 5 名＋目前選取的那檔（收合的 CSS 只在 768px 以下生效）
+        list.classList.toggle('collapsed', !ytdExpanded);
+        let toggle = document.getElementById('ytd-toggle');
+        const renderToggle = () => {
+            toggle.innerHTML = ytdExpanded
+                ? '收合 <i class="fa-solid fa-chevron-up"></i>'
+                : `展開全部 ${valid.length} 檔 <i class="fa-solid fa-chevron-down"></i>`;
+        };
+        if (!toggle) {
+            toggle = document.createElement('button');
+            toggle.id = 'ytd-toggle';
+            toggle.type = 'button';
+            toggle.className = 'ytd-toggle';
+            list.after(toggle);
+            toggle.addEventListener('click', () => {
+                ytdExpanded = !ytdExpanded;
+                list.classList.toggle('collapsed', !ytdExpanded);
+                renderToggle();
+            });
+        }
+        renderToggle();
+
+        // Click to switch ETF
+        list.querySelectorAll('.ytd-item').forEach(el => {
+            el.addEventListener('click', () => {
+                const id = el.dataset.etf;
+                etfSelector.value = id;
+                loadData(id);
+                list.querySelectorAll('.ytd-item').forEach(e => e.classList.remove('ytd-item-active'));
+                el.classList.add('ytd-item-active');
+            });
+        });
+    };
+
+    document.querySelectorAll('#ytd-mode button').forEach(b => b.addEventListener('click', () => {
+        ytdMode = b.dataset.mode;
+        try { localStorage.setItem('ytdMode', ytdMode); } catch (e) {}
+        renderYtdRanking();
+    }));
+
     const loadYtdRanking = () => {
-        fetch(`data_index.json?t=${Date.now()}`, { cache: 'no-store' })
+        const indexPromise = fetch(`data_index.json?t=${Date.now()}`, { cache: 'no-store' })
             .then(r => r.ok ? r.json() : null)
             .then(idx => {
                 if (idx?.twii_ytd != null) {
                     const val = parseFloat(idx.twii_ytd);
-                    const sign = val >= 0 ? '+' : '';
-                    const color = val >= 0 ? '#ff4d4d' : '#4ade80';
                     document.getElementById('twii-ytd-display').innerHTML =
-                        `(加權指數績效 <span style="color:${color};font-weight:700">${sign}${val.toFixed(2)}%</span>)`;
+                        `(加權指數績效 <span style="color:${pctColor(val)};font-weight:700">${fmtPct(val)}</span>)`;
                 }
+                return idx;
             })
-            .catch(() => {});
+            .catch(() => null);
 
         const tBust = Date.now();
-        Promise.all(ETF_LIST.map(etf =>
+        Promise.all([indexPromise, ...ETF_LIST.map(etf =>
             fetch(`data_${etf.id}.json?t=${tBust}`, { cache: 'no-store' })
                 .then(r => r.ok ? r.json() : null)
-                .then(data => data ? { id: etf.id, name: etf.name, ytd: parseFloat(data.meta.ytd), etfPrice: data.meta.etfPrice, aum: data.meta.totalMarketCap || 0 } : null)
+                .then(data => data ? { id: etf.id, name: etf.name, ipoDate: etf.ipoDate, ytd: parseFloat(data.meta.ytd), etfPrice: data.meta.etfPrice, aum: data.meta.totalMarketCap || 0 } : null)
                 .catch(() => null)
-        )).then(results => {
+        )]).then(([idx, ...results]) => {
+            const rel = idx?.relative || {};
+            ytdRows = results.filter(Boolean).map(r => {
+                const bench = rel[r.id] || null;
+                const basis = bench?.basis || (r.ipoDate && +r.ipoDate.slice(0, 4) === new Date().getFullYear() ? 'ipo' : 'ytd');
+                return { ...r, bench, basis, excess: bench ? r.ytd - bench.benchRet : null };
+            });
+            renderYtdRanking();
+
             // ETF 下拉選單依基金規模（億）由大到小重排，保留原完整名稱與目前選取
             const sel = document.getElementById('etf-selector');
             if (sel) {
-                const aumMap = {};
-                results.filter(Boolean).forEach(r => { aumMap[r.id] = r.aum; });
+                const aumMap = Object.fromEntries(ytdRows.map(r => [r.id, r.aum]));
                 const cur = sel.value;
                 [...sel.options]
                     .sort((a, b) => (aumMap[b.value] || 0) - (aumMap[a.value] || 0))
                     .forEach(o => sel.appendChild(o));
                 sel.value = cur;
             }
-
-            const valid = results.filter(Boolean)
-                .sort((a, b) => b.ytd - a.ytd);
-
-            const rankStyles = [
-                { bg: 'linear-gradient(135deg,#f59e0b,#d97706)', color: '#fff', shadow: '0 2px 8px rgba(245,158,11,0.5)' },
-                { bg: 'linear-gradient(135deg,#94a3b8,#64748b)', color: '#fff', shadow: '0 2px 8px rgba(148,163,184,0.4)' },
-                { bg: 'linear-gradient(135deg,#cd7c2f,#a16207)', color: '#fff', shadow: '0 2px 8px rgba(205,124,47,0.4)' },
-            ];
-            const list = document.getElementById('ytd-ranking-list');
-            list.innerHTML = valid.map((etf, i) => {
-                const sign = etf.ytd >= 0 ? '+' : '';
-                const color = etf.ytd >= 0 ? '#ff4d4d' : '#4ade80';
-                const rs = rankStyles[i];
-                const rankBadge = rs
-                    ? `<span class="ytd-rank-badge" style="background:${rs.bg};color:${rs.color};box-shadow:${rs.shadow};">${i + 1}</span>`
-                    : `<span class="ytd-rank-num">${i + 1}</span>`;
-                const isTop3 = i < 3 ? 'ytd-item-top3' : '';
-                return `
-                    <div class="ytd-item ${isTop3} ${etf.id === etfSelector.value ? 'ytd-item-active' : ''}" data-etf="${etf.id}">
-                        ${rankBadge}
-                        <span class="ytd-etf-id">${etf.id}</span>
-                        <span class="ytd-etf-name">${etf.name}</span>
-                        <span class="ytd-value" style="color:${color}">${sign}${etf.ytd.toFixed(2)}%</span>
-                    </div>`;
-            }).join('');
-
-            // 手機版預設只顯示前 5 名＋目前選取的那檔（收合的 CSS 只在 768px 以下生效）
-            list.classList.toggle('collapsed', !ytdExpanded);
-            let toggle = document.getElementById('ytd-toggle');
-            const renderToggle = () => {
-                toggle.innerHTML = ytdExpanded
-                    ? '收合 <i class="fa-solid fa-chevron-up"></i>'
-                    : `展開全部 ${valid.length} 檔 <i class="fa-solid fa-chevron-down"></i>`;
-            };
-            if (!toggle) {
-                toggle = document.createElement('button');
-                toggle.id = 'ytd-toggle';
-                toggle.type = 'button';
-                toggle.className = 'ytd-toggle';
-                list.after(toggle);
-                toggle.addEventListener('click', () => {
-                    ytdExpanded = !ytdExpanded;
-                    list.classList.toggle('collapsed', !ytdExpanded);
-                    renderToggle();
-                });
-            }
-            renderToggle();
-
-            // Click to switch ETF
-            list.querySelectorAll('.ytd-item').forEach(el => {
-                el.addEventListener('click', () => {
-                    const id = el.dataset.etf;
-                    etfSelector.value = id;
-                    loadData(id);
-                    list.querySelectorAll('.ytd-item').forEach(e => e.classList.remove('ytd-item-active'));
-                    el.classList.add('ytd-item-active');
-                });
-            });
         });
     };
 

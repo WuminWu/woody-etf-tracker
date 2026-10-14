@@ -60,6 +60,16 @@ def ipo_baseline():
     return {e["code"]: (e["ipo"]["date"], float(e["ipo"]["price"])) for e in etfs() if e.get("ipo")}
 
 
+def benchmark_symbols():
+    """{指數代號: {name, ccy}}：YTD 排名的對照指數。"""
+    return {k: v for k, v in load()["benchmarks"]["symbols"].items()}
+
+
+def benchmark_of(e):
+    """這檔 ETF 的對照指數代號（etfs.json 的 benchmark，省略用該組預設）。"""
+    return e.get("benchmark") or load()["benchmarks"]["default"][e["group"]]
+
+
 def pipeline_scripts():
     """排程依序執行的腳本：before → 各 ETF 爬蟲 → after。"""
     p = load()["pipeline"]

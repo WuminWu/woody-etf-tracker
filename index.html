@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="stylesheet" href="style.css?v=15">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -48,6 +48,11 @@
             <div class="ytd-ranking-title-block">
                 <div class="ytd-ranking-title"><i class="fa-solid fa-trophy"></i> 今年以來績效排名 (YTD)</div>
                 <div class="twii-ytd-text" id="twii-ytd-display"></div>
+                <div class="ytd-mode" id="ytd-mode" role="group" aria-label="排名依據">
+                    <button type="button" data-mode="excess" class="active">超額報酬</button>
+                    <button type="button" data-mode="raw">報酬率</button>
+                </div>
+                <div class="ytd-mode-note" id="ytd-mode-note"></div>
             </div>
             <div class="ytd-ranking-list" id="ytd-ranking-list">
                 <span style="color:var(--text-secondary);font-size:0.85rem;">載入中...</span>
@@ -348,6 +353,6 @@
         <div id="lightbox-close">✕</div>
     </div>
 
-    <script src="app.js?v=46"></script>
+    <script src="app.js?v=47"></script>
 </body>
 </html>
