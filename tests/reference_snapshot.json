@@ -673,9 +673,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.95,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "3.80"
+   "ytd": "3.84"
   }
  },
  "00403A": {
@@ -1340,9 +1341,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.85,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "706.30"
+   "ytd": "706.31"
   }
  },
  "00405A": {
@@ -1967,9 +1969,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.48,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "199.30"
+   "ytd": "199.34"
   }
  },
  "00407A": {
@@ -2646,6 +2649,7 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.93,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
    "ytd": "579.11"
@@ -3312,6 +3316,7 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.36,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
    "ytd": "863.24"
@@ -3784,6 +3789,7 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.52,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
    "ytd": "805.18"
@@ -4450,9 +4456,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.76,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "0.75"
+   "ytd": "0.38"
   }
  },
  "00981A": {
@@ -5117,9 +5124,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.58,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "-1.11"
+   "ytd": "-0.99"
   }
  },
  "00982A": {
@@ -5861,9 +5869,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.66,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "-1.03"
+   "ytd": "0.40"
   }
  },
  "00985A": {
@@ -6527,9 +6536,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.2,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "-1.27"
+   "ytd": "-0.82"
   }
  },
  "00987A": {
@@ -6907,9 +6917,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.78,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 124880,
-   "ytd": "0.44"
+   "ytd": "0.95"
   }
  },
  "00988A": {
@@ -7483,9 +7494,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.24,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "0.06"
+   "ytd": "0.50"
   }
  },
  "00990A": {
@@ -8097,9 +8109,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.5,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "-0.86"
+   "ytd": "0.10"
   }
  },
  "00991A": {
@@ -8763,9 +8776,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.5,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "0.20"
+   "ytd": "1.23"
   }
  },
  "00992A": {
@@ -9312,9 +9326,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.34,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "1.47"
+   "ytd": "-0.02"
   }
  },
  "00993A": {
@@ -10056,9 +10071,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 1.01,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "0.75"
+   "ytd": "0.99"
   }
  },
  "00995A": {
@@ -10748,9 +10764,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.8,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "0.28"
+   "ytd": "0.64"
   }
  },
  "00996A": {
@@ -11427,9 +11444,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": 0.26,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "-0.14"
+   "ytd": "1.74"
   }
  },
  "00997A": {
@@ -12171,9 +12189,10 @@
    "prevTotalMarketCap": 0.0,
    "prevTotalShares": 0,
    "priceChange": -0.08,
+   "priceDate": "2026-02-10",
    "totalMarketCap": 123.46,
    "totalShares": 456789,
-   "ytd": "888.40"
+   "ytd": "888.42"
   }
  }
 }
