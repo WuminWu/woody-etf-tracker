@@ -53,15 +53,17 @@ def safe_print(text):
         print(text.encode(enc, errors="replace").decode(enc, errors="replace"))
 
 
-def send_telegram(message):
+def send_telegram(message, silent=False):
+    """發送 Telegram 訊息。silent=True 不響鈴（每天 21 則單檔持股通知用；日報與警報照常響）。
+    一律關閉連結預覽：每則尾端都有網站連結，Telegram 預設會替它產生一模一樣的預覽卡。"""
     parts = _split_message(message)
     if len(parts) > 1:
         n = len(parts)
-        return all(_send_one(f"（{i}/{n}）\n{p}") for i, p in enumerate(parts, 1))
-    return _send_one(message)
+        return all(_send_one(f"（{i}/{n}）\n{p}", silent) for i, p in enumerate(parts, 1))
+    return _send_one(message, silent)
 
 
-def _send_one(message):
+def _send_one(message, silent=False):
     global _last_send_ts
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -69,7 +71,11 @@ def _send_one(message):
         log.warning("Telegram credentials not set - printing message instead.")
         safe_print(message)
         return False
-    payload = urllib.parse.urlencode({"chat_id": chat, "text": message}).encode()
+    fields = {"chat_id": chat, "text": message,
+              "link_preview_options": json.dumps({"is_disabled": True})}
+    if silent:
+        fields["disable_notification"] = "true"
+    payload = urllib.parse.urlencode(fields).encode()
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     for attempt in range(4):
         gap = _MIN_SEND_GAP - (_time.time() - _last_send_ts)
@@ -93,6 +99,12 @@ def _send_one(message):
                 wait = body.get("parameters", {}).get("retry_after", 5) + 1
                 log.warning(f"Telegram 429 flood control, retry in {wait}s (attempt {attempt+1})")
                 _time.sleep(wait)
+                continue
+            if e.code == 400 and len(fields) > 2:
+                # 萬一 Telegram 不接受預覽／靜音參數，也不能讓訊息發不出去：去掉再送一次
+                log.warning(f"Telegram HTTP 400（{body}），改用最基本的參數重送")
+                fields = {"chat_id": chat, "text": message}
+                payload = urllib.parse.urlencode(fields).encode()
                 continue
             log.warning(f"Telegram HTTP {e.code}: {body}")
             return False
@@ -137,7 +149,7 @@ def save_queue(entries):
 def send_update_notification(code, message, market_cap=0):
     """發送（或排程時暫存）單檔持股更新通知。market_cap＝基金規模（億），用於排序。"""
     if os.environ.get(QUEUE_ENV) != "1":
-        return send_telegram(message)
+        return send_telegram(message, silent=True)
     q = load_queue()
     q.append({
         "code": code,

@@ -40,7 +40,7 @@ def main():
         f"{e['code']}({e.get('market_cap', 0):,.0f}億)" for e in queue))
     remaining = list(queue)
     for e in queue:
-        if not send_telegram(e["message"]):
+        if not send_telegram(e["message"], silent=True):     # 單檔通知不響鈴，日報才響
             log.warning(f"{e['code']} 發送失敗；剩下 {len(remaining)} 則留待下一輪依序續送。")
             break
         remaining.remove(e)
