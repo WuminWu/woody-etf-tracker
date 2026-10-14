@@ -29,7 +29,9 @@ import glob
 import json
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
 
 import yfinance as yf
 
@@ -107,7 +109,17 @@ class FundConfig:
 # 股價 / 匯率
 # ============================================================================
 
-_FX_CACHE = {}
+_FX_CACHE = {}       # (幣別, as_of) → 匯率
+
+# 一輪排程 21 支爬蟲各自查價，台積電這類共同持股會被每一檔各查一次（18:00 那輪約 1,000 次、13–17 分鐘）。
+# 同一輪內共用磁碟快取（20 分鐘內有效，下一輪重新查），每支爬蟲內再以 4 條執行緒並行查。
+PRICE_CACHE_FILE = os.path.join("logs", "price_cache.json")
+PRICE_TTL = 20 * 60
+PRICE_WORKERS = 4
+# 上櫃股票要用 .TWO：記住哪些代號是上櫃，下次直接查對的後綴，不必先試 .TW 失敗一次
+SUFFIX_FILE = os.path.join("logs", "tw_suffix.json")
+_SUFFIX = None
+_SUFFIX_DIRTY = False
 
 
 def _drop_nan(hist):
@@ -116,52 +128,141 @@ def _drop_nan(hist):
     return hist[hist["Close"].notna()] if not hist.empty else hist
 
 
-def fx_to_twd(ccy):
-    """1 單位外幣 = ? 台幣。抓不到回 0 → 該股金額視為 0，不污染統計。"""
+def _upto(hist, as_of):
+    """只留 as_of 當天（含）以前的列；時區不同的索引一律比日期字串。"""
+    if hist.empty or as_of is None:
+        return hist
+    return hist[hist.index.strftime("%Y-%m-%d") <= as_of.isoformat()]
+
+
+def _close_on(sym, as_of):
+    """sym 在 as_of 當天（含）以前最後一個收盤；as_of 為 None 或今天時取最新收盤。抓不到丟例外或回空。"""
+    if as_of is None or as_of >= today_tw():
+        return _drop_nan(yf.Ticker(sym).history(period="1d", timeout=10))
+    hist = yf.Ticker(sym).history(start=(as_of - timedelta(days=10)).isoformat(),
+                                  end=(as_of + timedelta(days=1)).isoformat(), timeout=10)
+    return _upto(_drop_nan(hist), as_of)
+
+
+def _read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def _write_json(path, data):
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    except Exception as e:
+        log.warning(f"寫入 {path} 失敗：{e}")
+
+
+def fx_to_twd(ccy, as_of=None):
+    """1 單位外幣 = ? 台幣（as_of 當天或之前最後一個收盤）。抓不到回 0 → 該股金額視為 0，不污染統計。"""
     if ccy == "TWD":
         return 1.0
-    if ccy in _FX_CACHE:
-        return _FX_CACHE[ccy]
+    key = (ccy, as_of)
+    if key in _FX_CACHE:
+        return _FX_CACHE[key]
     rate = 0.0
     try:
-        hist = _drop_nan(yf.Ticker(f"{ccy}TWD=X").history(period="5d", timeout=10))
+        sym = f"{ccy}TWD=X"
+        if as_of is None or as_of >= today_tw():
+            hist = _drop_nan(yf.Ticker(sym).history(period="5d", timeout=10))
+        else:
+            hist = _upto(_drop_nan(yf.Ticker(sym).history(period="1mo", timeout=10)), as_of)
+            if hist.empty:      # 一個月以前的補抓
+                hist = _close_on(sym, as_of)
         if not hist.empty:
             rate = float(hist["Close"].iloc[-1])
     except Exception:
         pass
-    _FX_CACHE[ccy] = rate
+    _FX_CACHE[key] = rate
     return rate
 
 
-def get_price(code_str):
-    """最新收盤價，統一換算為新台幣（diffAmount 才能跨幣別加總）。
+def _suffix_order(base):
+    global _SUFFIX
+    if _SUFFIX is None:
+        _SUFFIX = _read_json(SUFFIX_FILE, {})
+    return (".TWO", ".TW") if _SUFFIX.get(base) == ".TWO" else (".TW", ".TWO")
 
-    台股：無市場後綴，先試 .TW 再試 .TWO（上櫃，如 00411A）。
+
+def _remember_suffix(base, suffix):
+    global _SUFFIX_DIRTY
+    if _SUFFIX.get(base) != suffix:
+        _SUFFIX[base] = suffix
+        _SUFFIX_DIRTY = True
+
+
+def get_price(code_str, as_of=None):
+    """as_of 當天（含）以前最後一個收盤價，統一換算為新台幣（diffAmount 才能跨幣別加總）。
+    as_of 為 None 或今天時取最新收盤。
+
+    as_of 用持股的資料日：T+1 海外基金的持股是前一天的，以前卻用今天的收盤計價；
+    backfill_day 補抓舊日期時也一樣用了今天的價格。
+
+    台股：無市場後綴，.TW／.TWO（上櫃，如 00411A）依記住的結果決定先試哪個。
     海外：TICKER＋市場 格式，交給 market_utils.yf_symbol 處理
-          （CH→.SS/.SZ、HK 補零），再乘以當日匯率。
+          （CH→.SS/.SZ、HK 補零），再乘以同一天的匯率。
     抓不到一律回 0.0。
     """
     parts = str(code_str).strip().split()
     base = parts[0]
     if len(parts) == 1:
-        for suffix in (".TW", ".TWO"):
+        for suffix in _suffix_order(base):
             try:
-                hist = _drop_nan(yf.Ticker(f"{base}{suffix}").history(period="1d", timeout=10))
+                hist = _close_on(f"{base}{suffix}", as_of)
                 if not hist.empty:
+                    _remember_suffix(base, suffix)
                     return float(hist["Close"].iloc[-1])
             except Exception:
                 pass
         return 0.0
     market = parts[1].upper()
     try:
-        hist = _drop_nan(yf.Ticker(yf_symbol(base, market)).history(period="1d", timeout=10))
+        hist = _close_on(yf_symbol(base, market), as_of)
         if hist.empty:
             return 0.0
         local_price = float(hist["Close"].iloc[-1])
     except Exception:
         return 0.0
-    fx = fx_to_twd(ccy_of(market))
+    fx = fx_to_twd(ccy_of(market), as_of)
     return round(local_price * fx, 2) if fx > 0 else 0.0
+
+
+def prefetch_prices(codes, as_of=None):
+    """一次查好一串代號的價格：{代號: 新台幣價}。先看同一輪的磁碟快取，其餘並行查。"""
+    global _SUFFIX_DIRTY
+    tag = as_of.isoformat() if as_of else "latest"
+    now = time.time()
+    cache = {k: v for k, v in _read_json(PRICE_CACHE_FILE, {}).items()
+             if isinstance(v, list) and now - v[1] < PRICE_TTL}
+    out, todo = {}, []
+    for c in dict.fromkeys(codes):
+        hit = cache.get(f"{tag}|{c}")
+        if hit:
+            out[c] = hit[0]
+        else:
+            todo.append(c)
+    if todo:
+        with ThreadPoolExecutor(max_workers=PRICE_WORKERS) as ex:
+            for c, p in zip(todo, ex.map(lambda c: get_price(c, as_of), todo)):
+                out[c] = p
+                if p > 0:
+                    cache[f"{tag}|{c}"] = [p, now]
+        _write_json(PRICE_CACHE_FILE, cache)
+        if _SUFFIX_DIRTY:
+            _write_json(SUFFIX_FILE, _SUFFIX)
+            _SUFFIX_DIRTY = False
+    log.info(f"查價 {len(out)} 檔：快取 {len(out) - len(todo)}、新查 {len(todo)}（{PRICE_WORKERS} 條並行）")
+    return out
 
 
 # ============================================================================
@@ -401,7 +502,7 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
                     price_fn=None):
     """比較今日與前一日持股、查價、寫出 data_{code}.json，回傳 wrapper dict。
 
-    price_fn 只為測試保留；正式執行一律用本模組的 get_price。
+    price_fn 只為測試保留；正式執行一律用 prefetch_prices（快取＋並行的 get_price）。
 
     一開始先做合理性檢查（sanity.validate_holdings）：沒通過就不寫任何檔、不查價，
     當天持股檔移到 logs/rejected/、通知一次，並丟 HoldingsRejected 讓爬蟲以失敗結束
@@ -415,7 +516,6 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             log.error(f"持股檢查未通過：{'；'.join(problems)}")
             reject(cfg.code, data_date_str, problems, holdings_path(cfg, data_date_str))
 
-    price_of = price_fn or get_price
     prev_dict = {h["code"]: h for h in prev_holdings}
 
     # 上一份 data JSON（寫出新檔前讀一次）：昨收、前一交易日規模、ETF 昨收備援都從這裡來
@@ -433,15 +533,24 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
         if ph.get("price", 0) > 0:
             prev_prices_map[ph["code"]] = ph["price"]
 
+    # 股價取持股資料日當天的收盤（T+1 海外基金是前一天；補抓舊日期時是那一天）
+    as_of = date.fromisoformat(data_date_str)
+    today_codes = {h["code"] for h in today_holdings}
+    is_fut_of = lambda h: bool(h.get("is_futures") or h.get("isFutures"))   # noqa: E731
+    wanted = [h["code"] for h in today_holdings if not is_fut_of(h)] + \
+             [h["code"] for h in prev_holdings if h["code"] not in today_codes and not is_fut_of(h)]
+    if price_fn:
+        prices = {c: price_fn(c) for c in dict.fromkeys(wanted)}
+    else:
+        prices = prefetch_prices(wanted, as_of)
+
     def _price(code, is_futures):
         # 期貨（如安聯的 TX 台指期）yfinance 查不到 → 一律 0，且不可混進個股統計。
-        return 0.0 if is_futures else price_of(code)
+        return 0.0 if is_futures else prices.get(code, 0.0)
 
     final_output = []
-    total = len(today_holdings)
-    log.info(f"Fetching prices for {total} holdings...")
 
-    for i, h in enumerate(today_holdings):
+    for h in today_holdings:
         code = h["code"]
         prev_data = prev_dict.get(code, {})
         shares_prev = prev_data.get("shares", 0)
@@ -460,11 +569,8 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
         if cfg.has_futures:
             row["isFutures"] = is_fut
         final_output.append(row)
-        if (i + 1) % 10 == 0:
-            log.info(f"  Progress: {i + 1}/{total}")
 
     # 今日清單裡消失的 → 視為出清，股數 0、權重 0
-    today_codes = {h["code"] for h in today_holdings}
     for prev_h in prev_holdings:
         if prev_h["code"] in today_codes:
             continue
