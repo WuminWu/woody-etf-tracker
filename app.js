@@ -646,6 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ── YTD Ranking ────────────────────────────────────────────
+    let ytdExpanded = false;   // 手機版排名是否展開全部
     const loadYtdRanking = () => {
         fetch(`data_index.json?t=${Date.now()}`, { cache: 'no-store' })
             .then(r => r.ok ? r.json() : null)
@@ -704,6 +705,28 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="ytd-value" style="color:${color}">${sign}${etf.ytd.toFixed(2)}%</span>
                     </div>`;
             }).join('');
+
+            // 手機版預設只顯示前 5 名＋目前選取的那檔（收合的 CSS 只在 768px 以下生效）
+            list.classList.toggle('collapsed', !ytdExpanded);
+            let toggle = document.getElementById('ytd-toggle');
+            const renderToggle = () => {
+                toggle.innerHTML = ytdExpanded
+                    ? '收合 <i class="fa-solid fa-chevron-up"></i>'
+                    : `展開全部 ${valid.length} 檔 <i class="fa-solid fa-chevron-down"></i>`;
+            };
+            if (!toggle) {
+                toggle = document.createElement('button');
+                toggle.id = 'ytd-toggle';
+                toggle.type = 'button';
+                toggle.className = 'ytd-toggle';
+                list.after(toggle);
+                toggle.addEventListener('click', () => {
+                    ytdExpanded = !ytdExpanded;
+                    list.classList.toggle('collapsed', !ytdExpanded);
+                    renderToggle();
+                });
+            }
+            renderToggle();
 
             // Click to switch ETF
             list.querySelectorAll('.ytd-item').forEach(el => {

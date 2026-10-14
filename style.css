@@ -524,6 +524,21 @@ tbody tr:last-child td {
     font-size: 0.85rem;
 }
 
+/* 手機版「展開全部」按鈕（桌機不顯示，見 768px 媒體查詢） */
+.ytd-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 2rem;
+    border: 1px dashed var(--glass-border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
 /* Page Tabs */
 .page-tabs {
     display: flex;
@@ -719,6 +734,59 @@ tbody tr:last-child td {
         height: 60px;
     }
 
+    /* ETF 名稱選單：原本 1.8rem 比 375px 螢幕還寬，左邊被切掉、整頁左右晃 */
+    .etf-name-row {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+    .etf-select-wrapper {
+        max-width: 100%;
+    }
+    .etf-select {
+        font-size: 1.15rem;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* 分頁列：橫向捲動、捲動時固定在畫面上方（原本 5 顆按鈕撐出畫面外） */
+    .page-tabs {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 -1rem 1rem;
+        padding: 0.5rem 1rem;
+        background: rgba(11, 15, 25, 0.92);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        scrollbar-width: none;
+    }
+    .page-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    .tab-btn {
+        flex: 0 0 auto;
+        padding: 0.5rem 0.9rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    /* YTD 排名：手機只顯示前 5 名（＋目前選取的那檔），其餘按「展開」，
+       不然 21 檔要滑過將近兩個螢幕才看得到持股 */
+    .ytd-ranking-bar {
+        padding: 0.9rem 1rem;
+        gap: 0.6rem;
+    }
+    .ytd-ranking-list.collapsed .ytd-item:nth-child(n+6):not(.ytd-item-active) {
+        display: none;
+    }
+    .ytd-toggle {
+        display: inline-flex;
+    }
+
     /* Card Table Layout */
     table, thead, tbody, th, td, tr {
         display: block;
@@ -742,12 +810,12 @@ tbody tr:last-child td {
         border: none;
         border-bottom: 1px solid rgba(255,255,255,0.05);
         position: relative;
-        padding: 1rem 0.5rem;
+        padding: 0.45rem 0.5rem;     /* 原 1rem：每檔卡片 10 列，50 檔整頁三萬多像素 */
         text-align: right !important;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        min-height: 3rem;
+        min-height: 2.2rem;
     }
     
     td:before {
@@ -770,8 +838,6 @@ tbody tr:last-child td {
     .table-container {
         overflow-x: hidden;
     }
-}
-
 }
 
 /* Stock History Modal */
