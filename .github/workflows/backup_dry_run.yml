@@ -1,0 +1,53 @@
+name: Backup Dry Run
+
+# 雲端備援試跑：確認電腦停擺時，Daily ETF Update 真的能在 GitHub 上抓到每一檔。
+# 每月第一個交易日 22:00（台灣）自動跑；大改爬蟲之後可手動 Run workflow（勾 force）。
+# 爬蟲執行時拿不到任何憑證：不發持股通知、不寫試算表、不 commit；只發一則結果摘要。
+on:
+  schedule:
+    - cron: '0 14 1-7 * *'     # 14:00 UTC = 22:00 台灣；每月 1–7 日，backup_dry_run.py 只在第一個交易日執行
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '不管日期直接試跑'
+        type: boolean
+        default: true
+      only:
+        description: '只試跑這幾檔（空白分隔，例如 00981A 00988A；空白＝全部）'
+        type: string
+        default: ''
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Re-download the latest holdings of every ETF (no commit, no notifications)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONIOENCODING: utf-8
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          ARGS="--report"
+          if [ "$FORCE" = "true" ]; then ARGS="$ARGS --force"; fi
+          if [ -n "$ONLY" ]; then
+            # 手動輸入只接受 ETF 代號，避免把任意字串帶進指令
+            if ! printf '%s' "$ONLY" | grep -Eq '^[0-9A-Z ]+$'; then echo "only 只能填 ETF 代號"; exit 1; fi
+            ARGS="$ARGS --only $ONLY"
+          fi
+          python backup_dry_run.py $ARGS

@@ -48,22 +48,24 @@ def _say(msg):
     sys.stdout.buffer.flush()
 
 
-def run(cmd, timeout):
-    """執行 cmd（list），回傳結束碼；逾時回 TIMEOUT_EXIT。"""
+def run(cmd, timeout, env=None, out=None):
+    """執行 cmd（list），回傳結束碼；逾時回 TIMEOUT_EXIT。
+    env：子程序的環境變數（預設沿用目前的）；out：輸出寫到哪（binary file-like，預設 stdout）。"""
+    out = out or sys.stdout.buffer
     if cmd and cmd[0].lower().endswith(".py"):
         cmd = [sys.executable] + cmd
     kw = {}
     if os.name != "nt":
         kw["start_new_session"] = True     # 讓 killpg 能一次結束整個程序群組
     # 不緩衝：日誌照實際先後順序，而且被逾時砍掉時，卡住之前印的訊息不會留在緩衝區裡遺失
-    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    env = dict(os.environ if env is None else env, PYTHONUNBUFFERED="1")
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, env=env, **kw)
     except OSError as e:
         _say(f"[run_step] 無法執行 {cmd!r}：{e}")
         return 127
-    reader = threading.Thread(target=_pump, args=(proc.stdout, sys.stdout.buffer), daemon=True)
+    reader = threading.Thread(target=_pump, args=(proc.stdout, out), daemon=True)
     reader.start()
     try:
         code = proc.wait(timeout=timeout)
