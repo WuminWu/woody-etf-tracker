@@ -24,7 +24,7 @@ def _capture_telegram(monkeypatch):
     （在模組層級替換會在 pytest 收集階段就生效，連帶讓 test_notify 等其他測試拿到假函式。）"""
     monkeypatch.setattr(notify, "send_telegram", lambda msg, *a, **k: sent.append(msg) or True)
     # 與 etf_core.etf_quote 同格式；不連網
-    monkeypatch.setattr(etf_core, "etf_quote", lambda cfg, as_of=None, known_prev=None: {
+    monkeypatch.setattr(etf_core, "etf_quote", lambda cfg, **kw: {
         "ytd": "1.00", "etfPrice": 10.0, "priceChange": 0.0, "prevPrice": 10.0, "priceDate": "2026-10-14"})
 
 import etf_core   # noqa: E402

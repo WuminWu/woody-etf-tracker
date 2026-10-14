@@ -15,6 +15,7 @@ reference_snapshot.json 是重構前 19 支各自 generate_data_json 的輸出�
 刻意改變輸出時，先確認差異只出現在預期的欄位，再用新輸出覆蓋快照，並記在下面：
   - 2026-10-14 YTD 基準改為去年最後一個收盤：只有 12 檔非掛牌當年基金的 meta.ytd 改變。
   - 2026-10-14 meta 新增 priceDate（ETF 股價的日期），其餘欄位不變。
+  - 2026-10-14 meta 新增 nav／premium（假資料沒有持股資料日當天的收盤，所以都是 None；計算見 tests/test_premium.py）。
 輸入固定在 tests/fixtures，不隨每日新資料變動，所以任何時候跑都應該相同。
 --mode old 只在重構前可用（那些函式已被刪除）。
 """

@@ -473,16 +473,17 @@ def _etf_hist(code, pinned=None, as_of=None):
     return None, None
 
 
-def etf_quote(cfg, as_of=None, known_prev=None):
+def etf_quote(cfg, as_of=None, known_prev=None, close_on=None):
     """ETF 自己的報價與 YTD。回傳 dict：ytd（字串）、etfPrice、priceChange、prevPrice、
-    priceDate（etfPrice 是哪一天的收盤）。任何失敗都回預設值。
+    priceDate（etfPrice 是哪一天的收盤）；有給 close_on 時另回 closeOn＝那一天的收盤（沒有就是 None；
+    折溢價要用持股資料日當天的股價）。任何失敗都回預設值。
     as_of 預設為今天（補抓時 today_tw() 會被 backfill_day 換成補抓日）。
 
     known_prev＝(日期, 收盤)：上一份 data JSON 記下的股價。Yahoo 偶爾整天缺資料
     （2026-10-13 所有 .TW 的 ETF 都缺，大盤卻有），這時倒數第二根其實是兩天前，
     漲跌會變成兩天的變化（10/14 的 00981A 顯示 −3.44%，實際 +0.42%）→ 改用 known_prev。
     """
-    q = {"ytd": "0.00", "etfPrice": 0.0, "priceChange": 0.0, "prevPrice": 0.0, "priceDate": None}
+    q = {"ytd": "0.00", "etfPrice": 0.0, "priceChange": 0.0, "prevPrice": 0.0, "priceDate": None, "closeOn": None}
     as_of = as_of or today_tw()
     try:
         hist, sym = _etf_hist(cfg.code, cfg.yf_suffix, as_of)
@@ -492,6 +493,11 @@ def etf_quote(cfg, as_of=None, known_prev=None):
             last_date = hist.index[-1].date()
             q["etfPrice"] = round(last, 2)
             q["priceDate"] = last_date.isoformat()
+            if close_on:
+                # 只認「剛好是那一天」的收盤：Yahoo 偶爾整天缺資料（10/13），拿前一天的價格會算出錯的折溢價
+                same_day = hist[hist.index.strftime("%Y-%m-%d") == close_on.isoformat()]
+                if not same_day.empty:
+                    q["closeOn"] = float(same_day["Close"].iloc[-1])
             base = None
             if cfg.ipo_date and cfg.ipo_price and as_of.year == int(cfg.ipo_date[:4]):
                 base = float(cfg.ipo_price)      # 掛牌當年度以發行價為基準
@@ -627,11 +633,15 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
         item["rank"] = idx + 1
 
     prev_meta = prev_file.get("meta", {})
-    q = etf_quote(cfg, known_prev=(_price_date_of(prev_meta), prev_meta.get("etfPrice")))
+    data_day = datetime.strptime(data_date_str, "%Y-%m-%d").date()   # 折溢價用持股資料日當天的收盤
+    q = etf_quote(cfg, known_prev=(_price_date_of(prev_meta), prev_meta.get("etfPrice")), close_on=data_day)
     ytd_val, etf_price, price_change, prev_price = q["ytd"], q["etfPrice"], q["priceChange"], q["prevPrice"]
 
     # ---- 基金規模 ----
     total_market_cap = round(aum_ntd / 1e8, 2) if aum_ntd > 0 else 0.0
+    # 規模與單位數都是來源給的（不是用股價反推、也不是沿用前一天）才能算淨值與折溢價：
+    # 用股價反推的單位數，算出來的折溢價一定是 0
+    official_units = aum_ntd > 0 and units > 0
     if cfg.units_are_zhang:
         total_shares_zhang = units if units > 0 else 0
     else:
@@ -641,6 +651,7 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             derived = round(aum_ntd / etf_price)
             if raw <= 0 or abs(raw - derived) / derived > 0.5:
                 raw = derived
+                official_units = False
         total_shares_zhang = raw // 1000
 
     if total_shares_zhang == 0 and cfg.aum_yf_fallback:
@@ -649,6 +660,7 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             if assets > 0 and etf_price > 0:
                 total_shares_zhang = round(assets / etf_price) // 1000
                 total_market_cap = round(assets / 1e8, 2)
+                official_units = False
         except Exception:
             pass
 
@@ -672,17 +684,29 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             log.warning(f"規模異常：totalShares={total_shares_zhang} 與前一交易日 "
                         f"{prev_total_shares} 相差 {ratio:.1%}，改用前一交易日數值")
             total_shares_zhang, total_market_cap = prev_total_shares, prev_total_market_cap
+            official_units = False
 
     if total_shares_zhang == 0 and prev_total_shares > 0 and cfg.aum_carry_prev:
         total_shares_zhang = prev_total_shares
         total_market_cap = (round(etf_price * prev_total_shares * 1000 / 1e8, 2)
                             if etf_price > 0 else prev_total_market_cap)
+        official_units = False
+
+    # ---- 淨值與折溢價（㉗）：淨值≈規模÷單位數，股價取持股資料日當天的收盤 ----
+    # 台股組 14 檔試算都在 ±0.5% 內；海外 T+1 若用今天的股價會偏 −1% 到 −2%，所以一定要同一天。
+    nav = premium = None
+    close_on_date = q.get("closeOn")
+    if official_units and total_shares_zhang > 0 and aum_ntd > 0 and close_on_date:
+        nav = aum_ntd / (total_shares_zhang * 1000)
+        premium = round((close_on_date / nav - 1) * 100, 2)
+        nav = round(nav, 4)
 
     meta = {
         "manager": manager or cfg.manager,
         "ytd": ytd_val, "etfPrice": etf_price,
         "priceChange": price_change, "prevPrice": prev_price,
         "priceDate": q["priceDate"],
+        "nav": nav, "premium": premium,
         "dataDate": data_date_str,
         "lastUpdate": datetime.now(TPE).strftime("%Y-%m-%d %H:%M"),
         "totalShares": total_shares_zhang,
