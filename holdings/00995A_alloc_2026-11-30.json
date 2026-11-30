@@ -1,0 +1,12 @@
+{
+ "source": "ctbc",
+ "dataDate": "2026-11-30",
+ "netAsset": 3749255839,
+ "stockPct": 93.58,
+ "cashPct": 7.88,
+ "cashAmount": 295503742,
+ "futuresMarginPct": 0.63,
+ "netReceivablePct": -2.05,
+ "futures": [],
+ "hasFutures": false
+}
