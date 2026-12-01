@@ -383,7 +383,7 @@ def render_digest(today_str, etf_data, updated, prev_snap,
     first_day = []
     # 個股淨額聚合：code -> {name, add_amt, red_amt(負), add_etfs[], red_etfs[], 權重方向計數}
     stock = defaultdict(lambda: {"name": "", "add_amt": 0.0, "red_amt": 0.0,
-                                 "add_etfs": [], "red_etfs": [],
+                                 "add_etfs": [], "red_etfs": [], "new_etfs": [],
                                  "add_wt_up": 0, "red_wt_dn": 0})
     new_pos, cleared = [], []
     total_buy, total_sell = 0.0, 0.0   # 全市場毛買超 / 毛賣超（賣為負）
@@ -423,6 +423,7 @@ def render_digest(today_str, etf_data, updated, prev_snap,
                 if wt_up:
                     s["add_wt_up"] += 1
                 if h.get("prevShares", 0) == 0:
+                    s["new_etfs"].append(code)   # 該 ETF 原本沒有此檔 → 「新增」而非「加碼」
                     new_pos.append((h["code"], h["name"], code, amt))
             else:
                 s["red_amt"] += amt; s["red_etfs"].append(code); total_sell += amt
@@ -511,9 +512,17 @@ def render_digest(today_str, etf_data, updated, prev_snap,
     if net_buys:
         lines.append("💰 今天淨買超最多：")
         for i, s in enumerate(net_buys, 1):
-            add_codes = "、".join(sorted(s["add_etfs"]))
-            tail = f"／{'、'.join(sorted(s['red_etfs']))} 減碼" if s["red_etfs"] else ""
-            lines.append(f"{i}. {s['name']} {s['code']}（{add_codes} 加碼{tail}）淨 {yi_signed(s['net'])}億"
+            new_set = set(s["new_etfs"])
+            inc = sorted(c for c in s["add_etfs"] if c not in new_set)   # 原本就持有 → 加碼
+            new = sorted(new_set)                                         # 原本未持有 → 新增
+            parts = []
+            if inc:
+                parts.append(f"{'、'.join(inc)} 加碼")
+            if new:
+                parts.append(f"{'、'.join(new)} 新增")
+            if s["red_etfs"]:
+                parts.append(f"{'、'.join(sorted(s['red_etfs']))} 減碼")
+            lines.append(f"{i}. {s['name']} {s['code']}（{'／'.join(parts)}）淨 {yi_signed(s['net'])}億"
                          f"{_wt_note(s, 'add')}")
         lines.append("")
 
@@ -543,7 +552,13 @@ def render_digest(today_str, etf_data, updated, prev_snap,
         lines.append("🔻 今天淨賣超最多：")
         for i, s in enumerate(net_sells, 1):
             red_codes = "、".join(sorted(s["red_etfs"]))
-            tail = f"／{'、'.join(sorted(s['add_etfs']))} 加碼" if s["add_etfs"] else ""
+            new_set = set(s["new_etfs"])
+            inc = sorted(c for c in s["add_etfs"] if c not in new_set)
+            tail = ""
+            if inc:
+                tail += f"／{'、'.join(inc)} 加碼"
+            if new_set:
+                tail += f"／{'、'.join(sorted(new_set))} 新增"
             lines.append(f"{i}. {s['name']} {s['code']}（{red_codes} 減碼{tail}）淨 {yi_signed(s['net'])}億"
                          f"{_wt_note(s, 'red')}")
         lines.append("")
