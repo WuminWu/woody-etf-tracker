@@ -1,0 +1,242 @@
+[
+  {
+    "code": "AAPL US",
+    "name": "蘋果公司",
+    "shares": 41772,
+    "weight": 5.45
+  },
+  {
+    "code": "MSFT US",
+    "name": "微軟公司",
+    "shares": 28556,
+    "weight": 5.13
+  },
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES",
+    "shares": 29991,
+    "weight": 4.73
+  },
+  {
+    "code": "MU US",
+    "name": "美光科技公司",
+    "shares": 17373,
+    "weight": 4.42
+  },
+  {
+    "code": "CRWD US",
+    "name": "Crowdstrike控股公司",
+    "shares": 45209,
+    "weight": 3.92
+  },
+  {
+    "code": "SPCX US",
+    "name": "太空探索科技公司",
+    "shares": 72940,
+    "weight": 3.71
+  },
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 132000,
+    "weight": 3.37
+  },
+  {
+    "code": "NVDA US",
+    "name": "輝達公司",
+    "shares": 58576,
+    "weight": 3.29
+  },
+  {
+    "code": "STX US",
+    "name": "希捷科技控股公開有限公司",
+    "shares": 15810,
+    "weight": 3.29
+  },
+  {
+    "code": "WDC US",
+    "name": "WESTERN DIGITAL CORP",
+    "shares": 27614,
+    "weight": 3.27
+  },
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A",
+    "shares": 26903,
+    "weight": 2.93
+  },
+  {
+    "code": "ABBV US",
+    "name": "艾伯維公司",
+    "shares": 27170,
+    "weight": 2.92
+  },
+  {
+    "code": "ANET US",
+    "name": "Arista網路公司",
+    "shares": 41873,
+    "weight": 2.81
+  },
+  {
+    "code": "SNDK US",
+    "name": "晟碟公司（德拉瓦州）",
+    "shares": 82576,
+    "weight": 2.74
+  },
+  {
+    "code": "CRL US",
+    "name": "查爾斯河實驗室國際公司",
+    "shares": 21222,
+    "weight": 2.71
+  },
+  {
+    "code": "FTNT US",
+    "name": "防特網公司",
+    "shares": 47007,
+    "weight": 2.5
+  },
+  {
+    "code": "AMAT US",
+    "name": "應用材料",
+    "shares": 18332,
+    "weight": 2.24
+  },
+  {
+    "code": "DELL US",
+    "name": "戴爾科技公司",
+    "shares": 17000,
+    "weight": 2.06
+  },
+  {
+    "code": "INTC US",
+    "name": "英特爾",
+    "shares": 91816,
+    "weight": 2.0
+  },
+  {
+    "code": "LRCX US",
+    "name": "科林研發股份有限公司",
+    "shares": 26011,
+    "weight": 1.9
+  },
+  {
+    "code": "TXN US",
+    "name": "德州儀器公司",
+    "shares": 17765,
+    "weight": 1.86
+  },
+  {
+    "code": "PLTR US",
+    "name": "帕蘭提爾科技公司",
+    "shares": 29990,
+    "weight": 1.86
+  },
+  {
+    "code": "CSCO US",
+    "name": "CISCO SYSTEMS INC",
+    "shares": 46687,
+    "weight": 1.69
+  },
+  {
+    "code": "SN US",
+    "name": "SharkNinja公司",
+    "shares": 17868,
+    "weight": 1.55
+  },
+  {
+    "code": "PANW US",
+    "name": "Palo Alto Networks Inc",
+    "shares": 10409,
+    "weight": 1.55
+  },
+  {
+    "code": "APH US",
+    "name": "安費諾",
+    "shares": 52516,
+    "weight": 1.54
+  },
+  {
+    "code": "GE US",
+    "name": "奇異公司",
+    "shares": 10935,
+    "weight": 1.34
+  },
+  {
+    "code": "KLAC US",
+    "name": "KLA CORP",
+    "shares": 24570,
+    "weight": 1.32
+  },
+  {
+    "code": "AVGO US",
+    "name": "博通公司",
+    "shares": 11017,
+    "weight": 1.32
+  },
+  {
+    "code": "U US",
+    "name": "UNITY",
+    "shares": 66793,
+    "weight": 1.26
+  },
+  {
+    "code": "HWM US",
+    "name": "Howmet航太公司",
+    "shares": 15147,
+    "weight": 1.24
+  },
+  {
+    "code": "FROG US",
+    "name": "JFrog有限公司",
+    "shares": 26000,
+    "weight": 1.12
+  },
+  {
+    "code": "ADI US",
+    "name": "亞德諾公司",
+    "shares": 8609,
+    "weight": 1.11
+  },
+  {
+    "code": "LMT US",
+    "name": "洛克希德馬丁",
+    "shares": 4854,
+    "weight": 1.09
+  },
+  {
+    "code": "MRVL US",
+    "name": "Marvell Technology Inc",
+    "shares": 20339,
+    "weight": 1.09
+  },
+  {
+    "code": "VEEV US",
+    "name": "Veeva系統公司",
+    "shares": 10800,
+    "weight": 1.05
+  },
+  {
+    "code": "CDNS US",
+    "name": "Cadence設計系統公司",
+    "shares": 7874,
+    "weight": 0.89
+  },
+  {
+    "code": "VRT US",
+    "name": "維諦控股公司",
+    "shares": 12136,
+    "weight": 0.84
+  },
+  {
+    "code": "DDOG US",
+    "name": "數據狗公司",
+    "shares": 11884,
+    "weight": 0.75
+  },
+  {
+    "code": "ARM US",
+    "name": "安謀控股公開有限公司",
+    "shares": 10410,
+    "weight": 0.66
+  }
+]
