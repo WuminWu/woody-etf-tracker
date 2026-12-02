@@ -562,6 +562,8 @@ tbody tr:last-child td {
 }
 
 /* Page Tabs */
+.ytd-toggle { display: none; }   /* 只有手機版（見 max-width: 768px）顯示 */
+
 .page-tabs {
     display: flex;
     gap: 0.5rem;
@@ -619,8 +621,37 @@ tbody tr:last-child td {
 @media (max-width: 768px) {
     /* 手機：分頁鈕換行（7 個放不下一列，原本會撐出水平捲軸）；嵌入頁需要寬度，卡片內距縮小
        （大戶籌碼分頁也共用 insider-frame / insider-panel / insider-open 這三個樣式） */
-    .page-tabs { flex-wrap: wrap; }
-    .tab-btn { padding: 0.5rem 0.9rem; font-size: 0.85rem; }
+    /* 分頁列：9 個分頁換行會堆成 220px 高、捲走就找不到 → 改單行橫向捲動並固定在畫面頂端 */
+    .page-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        margin: 0 -1rem 1rem;
+        padding: 0.5rem 1rem;
+        background: rgba(11, 15, 25, 0.92);   /* --bg-color 半透明，捲動時內容不會透出來 */
+        backdrop-filter: blur(8px);
+    }
+    .page-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; white-space: nowrap; padding: 0.5rem 0.9rem; font-size: 0.85rem; }
+
+    /* YTD 排名：28 檔全部列出有 1,600px 高，持股表被擠到很下面 → 預設前 5 名＋目前選取的那檔 */
+    .ytd-ranking-bar { padding: 0.9rem 1rem; gap: 0.75rem; }
+    .ytd-collapsed .ytd-item:nth-child(n+6):not(.ytd-item-active) { display: none; }
+    .ytd-toggle:not([hidden]) {
+        display: block;
+        width: 100%;
+        padding: 0.45rem;
+        border-radius: 2rem;
+        border: 1px dashed var(--glass-border);
+        background: none;
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: 0.82rem;
+        cursor: pointer;
+    }
     .card.insider-panel { padding: 1rem 0.5rem; }
 }
 

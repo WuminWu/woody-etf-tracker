@@ -29,6 +29,9 @@ function renderFlowNote(meta, sharesDiff, sharesPrev) {
 
 // app.js
 
+// 插入 innerHTML 的外部字串（經理人名稱、提示文字等）一律跳脫
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
 document.addEventListener('DOMContentLoaded', async () => {
 
     // ── ETF 清單（etfs.json 是唯一來源；新增 ETF 只要改那個檔）─────────
@@ -37,6 +40,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         const r = await fetch(`etfs.json?t=${Date.now()}`, { cache: 'no-store' });
         ETF_REGISTRY = r.ok ? await r.json() : [];
     } catch (e) { ETF_REGISTRY = []; }
+
+    // ── 網址 hash 路由 ─────────────────────────────────────────
+    // Telegram 通知的連結帶 #etf=00981A、#tab=digest&dtype=tw_daily&ddate=2026-12-01（etf_registry.site_link），
+    // 開頁時依 hash 切到對應的 ETF／分頁／報告；之後切換分頁、ETF、報告時同步改寫 hash（replaceState，不塞歷史紀錄），
+    // 複製網址給別人就是同一個畫面。
+    const parseRoute = () => Object.fromEntries(new URLSearchParams(location.hash.replace(/^#/, '')));
+    let routeReady = false;   // 開頁套用完 hash 之前不改寫，避免初始化過程把 hash 洗掉
+    const writeRoute = () => {
+        if (!routeReady) return;
+        const q = new URLSearchParams();
+        if (activeTab !== 'holdings') q.set('tab', activeTab);
+        if (activeTab === 'holdings' && etfSelector.value) q.set('etf', etfSelector.value);
+        if (activeTab === 'digest') {
+            q.set('dtype', digestType);
+            if (digestCurrentDate) q.set('ddate', digestCurrentDate);
+        }
+        const h = q.toString();
+        if (h !== location.hash.replace(/^#/, '')) {
+            history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
+        }
+    };
 
     // ── Tab switching（WAI-ARIA tabs：role=tab / aria-selected / tabpanel + hidden）──
     // 切換分頁會抓資料，所以採「按下才切換」（方向鍵只移動焦點，Enter / 空白鍵才選取）。
@@ -77,6 +101,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         appHeader.hidden = !cfg.header;
         if (ytdRankingBar) ytdRankingBar.hidden = !cfg.ytd;
         cfg.load();
+        writeRoute();
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // 手機版分頁列橫向捲動時，選到的分頁要看得到
     };
 
     tabBtns.forEach(btn => btn.addEventListener('click', () => selectTab(btn)));
@@ -481,6 +507,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const etfSelector = document.getElementById('etf-selector');
     etfSelector.innerHTML = ETF_REGISTRY.map(e => `<option value="${e.code}">${e.code} ${e.fullName}</option>`).join('');
+    const initialEtf = (parseRoute().etf || '').toUpperCase();
+    if (ETF_REGISTRY.some(e => e.code === initialEtf)) etfSelector.value = initialEtf;
     const ETF_RISK = Object.fromEntries(ETF_REGISTRY.map(e => [e.code, e.risk]));
     const showRisk = (etfId) => {
         const el = document.getElementById('stat-risk');
@@ -784,6 +812,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelectorAll('.ytd-item').forEach(el => {
             el.classList.toggle('ytd-item-active', el.dataset.etf === id);
         });
+        writeRoute();
     });
 
     const datePicker = document.getElementById('date-picker');
@@ -865,13 +894,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             }).join('');
 
             // Click to switch ETF
+            const ytdToggle = document.getElementById('ytd-toggle');
+            if (ytdToggle && valid.length > 5) {
+                const sync = () => {
+                    const open = !list.classList.contains('ytd-collapsed');
+                    ytdToggle.ariaExpanded = String(open);
+                    ytdToggle.textContent = open ? '收合，只看前 5 名' : `展開全部 ${valid.length} 檔`;
+                };
+                ytdToggle.onclick = () => { list.classList.toggle('ytd-collapsed'); sync(); };
+                ytdToggle.hidden = false;
+                sync();
+            }
+
             list.querySelectorAll('.ytd-item').forEach(el => {
                 el.addEventListener('click', () => {
-                    const id = el.dataset.etf;
-                    etfSelector.value = id;
-                    loadData(id);
-                    list.querySelectorAll('.ytd-item').forEach(e => e.classList.remove('ytd-item-active'));
-                    el.classList.add('ytd-item-active');
+                    // 走 change 事件：載入持股、更新日期下拉、標示選取、同步網址 hash 都在那裡
+                    etfSelector.value = el.dataset.etf;
+                    etfSelector.dispatchEvent(new Event('change'));
                 });
             });
         });
@@ -1677,6 +1716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         digestDatePicker.addEventListener('change', e => {
             digestCurrentDate = e.target.value;
             renderDigest();
+            writeRoute();
         });
     }
 
@@ -1687,6 +1727,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             digestData = null;          // 換類型 → 重抓對應檔案
             digestCurrentDate = null;
             loadDigests(true);
+            writeRoute();
         });
     }
 
@@ -1834,4 +1875,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         openModal();
     };
 
+
+    // ── 套用網址 hash（放最後：分頁的載入函式都定義好了）─────────────
+    const applyRoute = () => {
+        const r = parseRoute();
+        const etf = (r.etf || '').toUpperCase();
+        if (ETF_REGISTRY.some(e => e.code === etf) && etfSelector.value !== etf) {
+            etfSelector.value = etf;
+            etfSelector.dispatchEvent(new Event('change'));
+        }
+        if (DIGEST_FILES[r.dtype] && r.dtype !== digestType) {
+            digestType = r.dtype;
+            digestData = null;
+            digestCurrentDate = null;   // 換報告類型：沒指定日期就看最新一份
+            if (digestTypePicker) digestTypePicker.value = r.dtype;
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(r.ddate || '')) digestCurrentDate = r.ddate;
+        const btn = tabBtns.find(b => b.dataset.tab === (r.tab || (etf ? 'holdings' : '')));
+        if (btn && (btn.dataset.tab !== activeTab || btn.dataset.tab === 'digest')) selectTab(btn);
+    };
+    applyRoute();
+    routeReady = true;
+    writeRoute();
+    window.addEventListener('hashchange', applyRoute);   // 同一頁再點通知連結、或手動改網址
 });

@@ -30,7 +30,7 @@ SITE_URL = "https://woody-etf-tracker.pages.dev/"
 
 
 def site_link(etf=None, prefix="🔗 ", **params):
-    """網站連結。帶 etf 或其他參數時加上 #etf=…&tab=…（網頁目前尚未讀取 hash，先一律開到首頁）。
+    """網站連結。帶 etf 或其他參數時加上 #etf=…&tab=…（app.js 開頁時依 hash 切到對應的 ETF／分頁／報告）。
 
     site_link("00981A")                                   → 🔗 …/#etf=00981A
     site_link(tab="digest", dtype="tw_daily", ddate="2026-10-13", prefix="")
