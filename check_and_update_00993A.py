@@ -20,7 +20,6 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 from playwright.sync_api import sync_playwright
 from sheets_helper import append_holdings_to_sheets
 from notify import send_telegram, send_update_notification   # 單一來源：節流＋429重試＋自動分段；持股更新通知排程時依規模排序
-from etf_registry import site_link   # 網站網址（GitHub Pages 已停用，舊網址 404）
 
 # --------------- Config ---------------
 ETF_CODE = "00993A"
@@ -40,18 +39,17 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from tw_calendar import TW_MARKET_HOLIDAYS   # 單一來源：台股休市日（tw_calendar.py）
 
 # --- 共用核心（等價重構，見 etf_core.py 檔頭）---
-from asset_allocation import format_scale_line, format_alloc_lines   # 📈 基金規模行（與 00981A 同一套）
 from alloc_sources import get_alloc   # 🧩 各投信資產配置（現金／期貨／保證金…）
 from etf_core import (
-    FundConfig, build_data_json, get_price, fmt_zhang, trade_amount, change_text, format_trade_line, today_tw,
-    holdings_exist_for, load_prev_holdings, save_holdings,
-    is_trading_day, prev_trading_day, next_trading_day,
+    notification_text, FundConfig, build_data_json, get_price, fmt_zhang, today_tw,
+    holdings_exist_for, load_prev_holdings, save_holdings, is_trading_day, prev_trading_day,
+    next_trading_day,
 )
 
 # --- 本基金設定：所有與其他基金不同之處都集中在這裡 ---
 CFG = FundConfig(code="00993A", name="主動安聯台灣", manager="安聯投信",
                  units_are_zhang=True, aum_yf_fallback=True, aum_carry_prev=False,
-                 has_futures=True)   # 持股含 TX 台指期，不可當個股統計
+                 has_futures=True, notify_top_n=10)   # 持股含 TX 台指期，不可當個股統計
 
 
 logging.basicConfig(
@@ -192,52 +190,9 @@ def parse_fund_assets(raw_data):
 
 # --------------- Helpers ---------------
 
-def build_notification(wrapper):
-    meta, holdings = wrapper["meta"], wrapper["holdings"]
-    # 期貨（TX 台指期貨）不是個股：單位是「口」不是「張」、也沒有股價，
-    # 不列入加減碼／新建倉統計，改在下方單獨顯示曝險。
-    futures = [h for h in holdings if h.get("isFutures")]
-    holdings = [h for h in holdings if not h.get("isFutures")]
-    added     = [h for h in holdings if h.get("prevShares", 0) == 0 and h["shares"] > 0]
-    removed   = [h for h in holdings if h["shares"] == 0 and h.get("prevShares", 0) > 0]
-    increased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) > 0 and h.get("prevShares", 0) > 0], key=lambda x: -abs(trade_amount(x, meta)))
-    decreased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) < 0], key=lambda x: -abs(trade_amount(x, meta)))
-    ytd_sign = "+" if float(meta["ytd"]) >= 0 else ""
-    lines = [
-        f"📊 {ETF_CODE} {ETF_NAME} 持股更新",
-        f"📅 資料日期：{meta['dataDate']}",
-        f"💰 ETF 股價：{meta['etfPrice']}　　YTD：{ytd_sign}{meta['ytd']}%",
-        f"📦 持股數量：{len([h for h in holdings if h['shares'] > 0])} 檔",
-        *format_scale_line(meta),   # 📈 基金規模（淨申購/淨贖回）＋💵 市值
-        *format_alloc_lines(meta.get("assetAllocation")),   # 🧩 資產配置＋⚡ 期貨曝險
-        "",
-        f"🔴 加碼：{len(increased)} 檔　🟢 減碼：{len(decreased)} 檔",
-        f"🟣 新增：{len(added)} 檔　🟠 出清：{len(removed)} 檔",
-        format_trade_line(wrapper),   # 💹 當日買超/賣超/淨額（etf_core，與日報同一套算法）
-    ]
-    # 資產配置（alloc_sources）已有期貨曝險行時就不重複列；抓不到資產配置時才用持股裡的期貨列
-    if futures and not (meta.get("assetAllocation") or {}).get("futures"):
-        fl = "、".join(f"{h['code']} {h['name']} {h['shares']} 口（{h['todayWeight']}%）" for h in futures)
-        lines.insert(4, f"⚡ 期貨部位：{fl}")
-    if added:
-        lines.append("\n新增持股：")
-        for h in added:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'added')}")
-    if removed:
-        lines.append("\n出清持股：")
-        for h in removed:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'removed')}")
-    if increased:
-        lines.append("\n🔴 加碼明細：")
-        for h in increased[:10]:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'up')}")
-    if decreased:
-        lines.append("\n🟢 減碼明細：")
-        for h in decreased[:10]:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'down')}")
-    lines.append(f"\n🕐 更新時間：{meta['lastUpdate']} (台灣時間)")
-    lines.append(site_link(CFG.code))   # 網址單一來源（etf_registry），直接開到這一檔
-    return "\n".join(lines)
+def build_notification(wrapper, first_day=False):
+    """持股更新通知：格式全部基金共用（etf_core.notification_text），本基金的差異在 CFG。"""
+    return notification_text(CFG, wrapper, first_day=first_day)
 
 
 def main():

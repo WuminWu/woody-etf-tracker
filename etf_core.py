@@ -84,13 +84,16 @@ class FundConfig:
                   萬一 .TW 回了殘留或錯誤資料，就會取到錯的價格。
     has_futures   持股清單可能含期貨部位（安聯 00993A 的台指期）。期貨不查價
                   （yfinance 沒有 TX），並標記 isFutures 讓 daily_digest 排除在個股統計外。
+    notify_name   持股更新通知標題用的名稱；None＝用 name。
+    notify_top_n  通知裡加碼／減碼明細最多列幾檔；None＝全部（持股上百檔的基金設 10）。
     """
 
     def __init__(self, code, name="", manager="", holdings_dir="holdings",
                  data_file=None, ipo_date=None, ipo_price=None,
                  units_are_zhang=False, aum_yf_fallback=False,
                  aum_carry_prev=True, aum_derive_check=False,
-                 has_asset_alloc=False, has_futures=False, yf_suffix=None):
+                 has_asset_alloc=False, has_futures=False, yf_suffix=None,
+                 notify_name=None, notify_top_n=None):
         self.code = code
         self.name = name
         self.manager = manager
@@ -106,6 +109,8 @@ class FundConfig:
         self.aum_yf_fallback = aum_yf_fallback
         self.aum_carry_prev = aum_carry_prev
         self.aum_derive_check = aum_derive_check
+        self.notify_name = notify_name
+        self.notify_top_n = notify_top_n
         self.has_asset_alloc = has_asset_alloc
         self.has_futures = has_futures
         self.yf_suffix = yf_suffix
@@ -429,6 +434,71 @@ def format_trade_line(wrapper):
     line = f"💹 買超 {fmt_money(buy)}　賣超 {fmt_money(sell)}　淨 {sign}{net_s}"
     fl = format_flow_line(wrapper)
     return line + ("\n" + fl if fl else "")
+
+
+# ============================================================================
+# 持股更新通知（Telegram）
+# ============================================================================
+
+def notification_text(cfg, wrapper, first_day=False):
+    """單檔持股更新通知。原本 28 支爬蟲各寫一份 build_notification（14 種寫法，差異只有
+    標題名稱、新增／出清標題有沒有 emoji、明細是否只列前 10、期貨怎麼處理），現在都呼叫這裡。
+
+    first_day：首次揭露持股（還沒有前一日可比），只列前十大權重。
+    期貨（isFutures）不是個股：單位是「口」、沒有股價，不列入加減碼／新增統計；
+    資產配置沒有期貨曝險行時，才用持股裡的期貨列補一行（00984A 原本兩行重複）。
+    """
+    from asset_allocation import format_scale_line, format_alloc_lines   # 延後 import：該模組較重
+    meta, holdings = wrapper["meta"], wrapper["holdings"]
+    title = cfg.notify_name or cfg.name
+    scale = [*format_scale_line(meta), *format_alloc_lines(meta.get("assetAllocation"))]
+
+    if first_day:
+        top = sorted([h for h in holdings if h["shares"] > 0], key=lambda x: -x.get("todayWeight", 0))
+        lines = [
+            f"🆕 {cfg.code} {title} 首次揭露持股",
+            f"📅 資料日期：{meta['dataDate']}",
+            f"💰 ETF 股價：{meta['etfPrice']}",
+            f"📦 持股數量：{len(top)} 檔（成本以當日收盤建立，明天起比較加減碼）",
+            *scale,
+            "",
+            "前十大：",
+        ] + [f"  • {h['code']} {h['name']}　{h.get('todayWeight', 0):.2f}%" for h in top[:10]]
+        lines.append(f"\n🕐 更新時間：{meta['lastUpdate']} (台灣時間)")
+        lines.append(etf_registry.site_link(cfg.code))
+        return "\n".join(lines)
+
+    futures = [h for h in holdings if h.get("isFutures")]
+    holdings = [h for h in holdings if not h.get("isFutures")]
+    by_amount = lambda x: -abs(trade_amount(x, meta))
+    added     = [h for h in holdings if h.get("prevShares", 0) == 0 and h["shares"] > 0]
+    removed   = [h for h in holdings if h["shares"] == 0 and h.get("prevShares", 0) > 0]
+    increased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) > 0 and h.get("prevShares", 0) > 0], key=by_amount)
+    decreased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) < 0], key=by_amount)
+    ytd_sign = "+" if float(meta["ytd"]) >= 0 else ""
+    lines = [
+        f"📊 {cfg.code} {title} 持股更新",
+        f"📅 資料日期：{meta['dataDate']}",
+        f"💰 ETF 股價：{meta['etfPrice']}　　YTD：{ytd_sign}{meta['ytd']}%",
+        f"📦 持股數量：{len([h for h in holdings if h['shares'] > 0])} 檔",
+        *scale,   # 📈 基金規模（淨申購/淨贖回）＋💵 市值、🧩 資產配置＋⚡ 期貨曝險
+        "",
+        f"🔴 加碼：{len(increased)} 檔　🟢 減碼：{len(decreased)} 檔",
+        f"🟣 新增：{len(added)} 檔　🟠 出清：{len(removed)} 檔",
+        format_trade_line(wrapper),   # 💹 當日買超/賣超/淨額（與日報同一套算法）
+    ]
+    if futures and not (meta.get("assetAllocation") or {}).get("futures"):
+        fl = "、".join(f"{h['code']} {h['name']} {h['shares']} 口（{h['todayWeight']}%）" for h in futures)
+        lines.insert(4, f"⚡ 期貨部位：{fl}")
+    top_n = cfg.notify_top_n
+    for heading, rows, kind in (("✨ 新增持股：", added, "added"), ("🚫 出清持股：", removed, "removed"),
+                                ("🔴 加碼明細：", increased[:top_n], "up"), ("🟢 減碼明細：", decreased[:top_n], "down")):
+        if rows:
+            lines.append("\n" + heading)
+            lines += [f"  • {h['code']} {h['name']}　{change_text(h, meta, kind)}" for h in rows]
+    lines.append(f"\n🕐 更新時間：{meta['lastUpdate']} (台灣時間)")
+    lines.append(etf_registry.site_link(cfg.code))   # 網址單一來源，直接開到這一檔
+    return "\n".join(lines)
 
 
 # ============================================================================

@@ -24,7 +24,6 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 from sheets_helper import append_holdings_to_sheets
 from notify import send_telegram, send_update_notification   # 單一來源：節流＋429重試＋自動分段；持股更新通知排程時依規模排序
-from etf_registry import site_link   # 網站網址（GitHub Pages 已停用，舊網址 404）
 
 # --------------- Config ---------------
 API_URL = "https://www.nomurafunds.com.tw/API/ETFAPI/api/Fund/GetFundAssets"
@@ -53,12 +52,11 @@ if not os.path.exists(HOLDINGS_DIR):
 
 
 # --- 共用核心（等價重構，見 etf_core.py 檔頭）---
-from asset_allocation import format_scale_line, format_alloc_lines   # 📈 基金規模行（與 00981A 同一套）
 from alloc_sources import get_alloc   # 🧩 各投信資產配置（現金／期貨／保證金…）
 from etf_core import (
-    FundConfig, build_data_json, get_price, fmt_zhang, trade_amount, change_text, format_trade_line, today_tw,
-    holdings_exist_for, load_prev_holdings, save_holdings,
-    is_trading_day, prev_trading_day, next_trading_day,
+    notification_text, FundConfig, build_data_json, get_price, fmt_zhang, today_tw,
+    holdings_exist_for, load_prev_holdings, save_holdings, is_trading_day, prev_trading_day,
+    next_trading_day,
 )
 
 # --- 本基金設定：所有與其他基金不同之處都集中在這裡 ---
@@ -109,44 +107,9 @@ def fetch_holdings(date_str):
         return None, 0, 0, ""
 
 
-def build_notification(wrapper):
-    meta, holdings = wrapper["meta"], wrapper["holdings"]
-    added     = [h for h in holdings if h.get("prevShares", 0) == 0 and h["shares"] > 0]
-    removed   = [h for h in holdings if h["shares"] == 0 and h.get("prevShares", 0) > 0]
-    increased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) > 0 and h.get("prevShares", 0) > 0], key=lambda x: -abs(trade_amount(x, meta)))
-    decreased = sorted([h for h in holdings if h["shares"] > 0 and h.get("diffShares", 0) < 0], key=lambda x: -abs(trade_amount(x, meta)))
-    ytd_sign = "+" if float(meta["ytd"]) >= 0 else ""
-    lines = [
-        f"📊 00999A 主動野村臺灣高息 持股更新",
-        f"📅 資料日期：{meta['dataDate']}",
-        f"💰 ETF 股價：{meta['etfPrice']}　　YTD：{ytd_sign}{meta['ytd']}%",
-        f"📦 持股數量：{len([h for h in holdings if h['shares'] > 0])} 檔",
-        *format_scale_line(meta),   # 📈 基金規模（淨申購/淨贖回）＋💵 市值
-        *format_alloc_lines(meta.get("assetAllocation")),   # 🧩 資產配置＋⚡ 期貨曝險
-        "",
-        f"🔴 加碼：{len(increased)} 檔　🟢 減碼：{len(decreased)} 檔",
-        f"🟣 新增：{len(added)} 檔　🟠 出清：{len(removed)} 檔",
-        format_trade_line(wrapper),   # 💹 當日買超/賣超/淨額（etf_core，與日報同一套算法）
-    ]
-    if added:
-        lines.append("\n新增持股：")
-        for h in added:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'added')}")
-    if removed:
-        lines.append("\n出清持股：")
-        for h in removed:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'removed')}")
-    if increased:
-        lines.append("\n🔴 加碼明細：")
-        for h in increased:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'up')}")
-    if decreased:
-        lines.append("\n🟢 減碼明細：")
-        for h in decreased:
-            lines.append(f"  • {h['code']} {h['name']}　{change_text(h, meta, 'down')}")
-    lines.append(f"\n🕐 更新時間：{meta['lastUpdate']} (台灣時間)")
-    lines.append(site_link(CFG.code))   # 網址單一來源（etf_registry），直接開到這一檔
-    return "\n".join(lines)
+def build_notification(wrapper, first_day=False):
+    """持股更新通知：格式全部基金共用（etf_core.notification_text），本基金的差異在 CFG。"""
+    return notification_text(CFG, wrapper, first_day=first_day)
 
 
 def main():
