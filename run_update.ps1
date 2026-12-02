@@ -228,7 +228,8 @@ $scripts = @("sync_tw_holidays.py") + $etfScripts + @(
     "daily_digest.py",
     "weekly_digest.py",
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
-    "sanitize_data.py"   # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
+    "sanitize_data.py",  # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
+    "cleanup_logs.py"    # 刪除 logs/ 裡超過 60 天的每日日誌（爬蟲日誌由 log_setup.py 自己輪替）
 )
 
 # 逾時（秒）：歷史最長——爬蟲 97、送通知 146、週報 98。送通知被砍也安全（佇列每送一則就存檔）

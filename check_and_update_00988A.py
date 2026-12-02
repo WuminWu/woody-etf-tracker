@@ -59,11 +59,12 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Set up logging
+from log_setup import crawler_log_handler   # logs/check_and_update_{代號}.log，超過 1MB 輪替
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
-        logging.FileHandler("check_and_update.log", encoding="utf-8"),
+        crawler_log_handler("00988A"),
         logging.StreamHandler(sys.stdout),
     ],
 )

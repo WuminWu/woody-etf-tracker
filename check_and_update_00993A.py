@@ -52,11 +52,12 @@ CFG = FundConfig(code="00993A", name="主動安聯台灣", manager="安聯投信
                  has_futures=True, notify_top_n=10)   # 持股含 TX 台指期，不可當個股統計
 
 
+from log_setup import crawler_log_handler   # logs/check_and_update_{代號}.log，超過 1MB 輪替
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
-        logging.FileHandler(f"check_and_update_{ETF_CODE}.log", encoding="utf-8"),
+        crawler_log_handler("00993A"),
         logging.StreamHandler(sys.stdout),
     ],
 )
