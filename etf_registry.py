@@ -14,6 +14,7 @@ etfs.json 每筆欄位：
   ipo         [掛牌日, 發行價] 或 null；掛牌當年 YTD 以發行價為基準
   dist        配息 {freq, months, day, note}；months 空陣列＝不顯示下次配息日
   risk        風險收益等級（RR1~RR5）；riskVerified=false 表示沿用預設 RR4、尚未對過官網
+  managerUrl  （選填）官網上顯示經理人姓名的頁面；check_managers.py 每月比對，經理人由 API 動態取得的不用填
 陣列順序＝本機排程執行順序。
 """
 
