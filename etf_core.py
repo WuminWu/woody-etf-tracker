@@ -29,7 +29,7 @@ import glob
 import json
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import yfinance as yf
 
@@ -124,27 +124,42 @@ def _drop_nan(hist):
     return hist[hist["Close"].notna()] if not hist.empty else hist
 
 
-def fx_to_twd(ccy):
-    """1 單位外幣 = ? 台幣。抓不到回 0 → 該股金額視為 0，不污染統計。"""
-    if ccy == "TWD":
-        return 1.0
-    if ccy in _FX_CACHE:
-        return _FX_CACHE[ccy]
-    rate = 0.0
+def _close_on(symbol, as_of=None, period="1d"):
+    """symbol 的收盤價。as_of（YYYY-MM-DD）早於今天時取那一天（含）以前最後一根，
+    否則取最新一根（period）。抓不到回 None。"""
     try:
-        hist = _drop_nan(yf.Ticker(f"{ccy}TWD=X").history(period="5d", timeout=10))
+        if as_of and as_of < today_tw().isoformat():
+            d = date.fromisoformat(as_of)
+            hist = yf.Ticker(symbol).history(start=(d - timedelta(days=10)).isoformat(),
+                                             end=(d + timedelta(days=1)).isoformat(), timeout=10)
+        else:
+            hist = yf.Ticker(symbol).history(period=period, timeout=10)
+        hist = _drop_nan(hist)
         if not hist.empty:
-            rate = float(hist["Close"].iloc[-1])
+            return float(hist["Close"].iloc[-1])
     except Exception:
         pass
-    _FX_CACHE[ccy] = rate
-    return rate
+    return None
 
 
-def get_price(code_str):
-    """最新收盤價，統一換算為新台幣（diffAmount 才能跨幣別加總）。
+def fx_to_twd(ccy, as_of=None):
+    """1 單位外幣 = ? 台幣（as_of 那天的匯率，預設最新）。抓不到回 0 → 該股金額視為 0，不污染統計。"""
+    if ccy == "TWD":
+        return 1.0
+    key = (ccy, as_of if as_of and as_of < today_tw().isoformat() else None)
+    if key not in _FX_CACHE:
+        _FX_CACHE[key] = _close_on(f"{ccy}TWD=X", key[1], period="5d") or 0.0
+    return _FX_CACHE[key]
 
-    台股：無市場後綴。先查證交所／櫃買今天的官方收盤（tw_prices，收盤公布後才有），
+
+def get_price(code_str, as_of=None):
+    """收盤價，統一換算為新台幣（diffAmount 才能跨幣別加總）。
+
+    as_of＝持股資料日（YYYY-MM-DD）。T+1 的海外基金資料日是前一個交易日，
+    以前一律拿「今天」的收盤去算前一天的買賣超金額；backfill_day 補抓也一樣。
+    現在取資料日當天的收盤（含匯率）；as_of 是今天或沒給時與原本相同（最新收盤）。
+
+    台股：無市場後綴。先查證交所／櫃買那一天的官方收盤（tw_prices，收盤公布後才有），
           沒有再用 yfinance，先試 .TW 再試 .TWO（上櫃，如 00411A）。
     海外：TICKER＋市場 格式，交給 market_utils.yf_symbol 處理
           （CH→.SS/.SZ、HK 補零），再乘以當日匯率。
@@ -152,27 +167,21 @@ def get_price(code_str):
     """
     parts = str(code_str).strip().split()
     base = parts[0]
+    day = as_of or today_tw().strftime("%Y-%m-%d")
     if len(parts) == 1:
-        official = tw_prices.close(base, today_tw().strftime("%Y-%m-%d"))
+        official = tw_prices.close(base, day)
         if official:
             return official
         for suffix in (".TW", ".TWO"):
-            try:
-                hist = _drop_nan(yf.Ticker(f"{base}{suffix}").history(period="1d", timeout=10))
-                if not hist.empty:
-                    return float(hist["Close"].iloc[-1])
-            except Exception:
-                pass
+            p = _close_on(f"{base}{suffix}", as_of)
+            if p is not None:
+                return p
         return 0.0
     market = parts[1].upper()
-    try:
-        hist = _drop_nan(yf.Ticker(yf_symbol(base, market)).history(period="1d", timeout=10))
-        if hist.empty:
-            return 0.0
-        local_price = float(hist["Close"].iloc[-1])
-    except Exception:
+    local_price = _close_on(yf_symbol(base, market), as_of)
+    if local_price is None:
         return 0.0
-    fx = fx_to_twd(ccy_of(market))
+    fx = fx_to_twd(ccy_of(market), as_of)
     return round(local_price * fx, 2) if fx > 0 else 0.0
 
 
@@ -544,7 +553,7 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             log.error(f"持股檢查未通過：{'；'.join(problems)}")
             reject(cfg.code, data_date_str, problems, holdings_path(cfg, data_date_str))
 
-    price_of = price_fn or get_price
+    price_of = price_fn or (lambda c: get_price(c, data_date_str))   # 取持股資料日當天的收盤
     prev_dict = {h["code"]: h for h in prev_holdings}
 
     # 上一份 data JSON（寫出新檔前讀一次）：昨收、前一交易日規模、ETF 昨收備援都從這裡來
