@@ -1,0 +1,2 @@
+# 開發／測試用（排程與雲端備援不需要）：pip install -r requirements.txt -r requirements-dev.txt
+pytest>=8.0

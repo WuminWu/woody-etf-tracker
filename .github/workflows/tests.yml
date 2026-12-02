@@ -1,0 +1,45 @@
+name: Tests
+
+# 改到程式碼才跑（本機排程每天推上來的資料 commit 不會觸發）：
+#   1. pytest：tests/test_*.py（etfs.json 一致性、持股合理性檢查、通知、日報決定性、淨值折溢價…）
+#   2. golden master：以凍結的輸入與假 yfinance 跑 19 支爬蟲的 build_data_json，逐鍵比對參考快照
+#      （改 etf_core 後輸出若「應該」改變，重新產生 tests/reference_snapshot.json 並在 commit 說明原因）
+on:
+  push:
+    paths:
+      - '**.py'
+      - 'etfs.json'
+      - 'tests/**'
+      - 'requirements*.txt'
+      - '.github/workflows/tests.yml'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      PYTHONIOENCODING: utf-8
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: Install dependencies（不裝 Playwright 瀏覽器：測試不連網）
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: pytest
+        run: python -m pytest -q tests
+
+      - name: Golden master
+        run: |
+          python tests/golden_master.py --mode wired --out "$RUNNER_TEMP/now.json" --sandbox "$RUNNER_TEMP/sb"
+          python tests/cmp_snapshots.py tests/reference_snapshot.json "$RUNNER_TEMP/now.json"
