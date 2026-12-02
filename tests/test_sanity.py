@@ -9,21 +9,18 @@ import os
 import shutil
 import sys
 import tempfile
-import types
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, ROOT)
 
 sent = []
-fake_notify = types.ModuleType("notify")
-fake_notify.send_telegram = lambda msg: sent.append(msg) or True
-sys.modules["notify"] = fake_notify
+import notify   # noqa: E402  只換掉送出函式；整個模組換成假的會讓之後的測試 import 不到其他函式
+notify.send_telegram = lambda msg, *a, **k: sent.append(msg) or True
 
 import etf_core   # noqa: E402
 import sanity     # noqa: E402
 
-etf_core.etf_quote = lambda cfg, as_of=None, known_prev=None: {
-    "ytd": "1.00", "etfPrice": 10.0, "priceChange": 0.0, "prevPrice": 10.0, "priceDate": "2026-10-14"}
+etf_core.etf_quote = lambda cfg: ("1.00", 10.0, 0.0, 10.0)   # (ytd, 股價, 漲跌%, 昨收)，與 etf_core.etf_quote 同格式
 
 
 def holdings(n, weight=1.9, start=1000):
