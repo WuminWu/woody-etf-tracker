@@ -14,13 +14,21 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, ROOT)
 
 sent = []
-import notify   # noqa: E402  只換掉送出函式；整個模組換成假的會讓之後的測試 import 不到其他函式
-notify.send_telegram = lambda msg, *a, **k: sent.append(msg) or True
+import pytest   # noqa: E402
+import notify   # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _capture_telegram(monkeypatch):
+    """每個測試期間才把 notify.send_telegram 換成記錄用的假函式。
+    （在模組層級替換會在 pytest 收集階段就生效，連帶讓 test_notify 等其他測試拿到假函式。）"""
+    monkeypatch.setattr(notify, "send_telegram", lambda msg, *a, **k: sent.append(msg) or True)
+    # (ytd, 股價, 漲跌%, 昨收)，與 etf_core.etf_quote 同格式；不連網
+    monkeypatch.setattr(etf_core, "etf_quote", lambda cfg: ("1.00", 10.0, 0.0, 10.0))
 
 import etf_core   # noqa: E402
 import sanity     # noqa: E402
 
-etf_core.etf_quote = lambda cfg: ("1.00", 10.0, 0.0, 10.0)   # (ytd, 股價, 漲跌%, 昨收)，與 etf_core.etf_quote 同格式
 
 
 def holdings(n, weight=1.9, start=1000):
