@@ -45,6 +45,12 @@ def load():
         return json.load(f)
 
 
+def etfs(group=None):
+    """全部（或某一組）ETF 的設定，每筆另外帶 script＝爬蟲檔名。"""
+    return [dict(e, script=f"check_and_update_{e['code']}.py")
+            for e in load() if group is None or e["group"] == group]
+
+
 def get(code):
     return next((e for e in load() if e["code"] == code), None)
 

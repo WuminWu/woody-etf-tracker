@@ -20,7 +20,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from dotenv import load_dotenv
 load_dotenv(".env")
 
-from etf_registry import load as etfs   # noqa: E402
+from etf_registry import etfs   # noqa: E402
 from notify import send_telegram   # noqa: E402
 
 
