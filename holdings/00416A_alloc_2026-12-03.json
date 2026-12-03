@@ -1,0 +1,10 @@
+{
+ "source": "tsit",
+ "dataDate": "2026-12-03",
+ "netAsset": 70,
+ "stockPct": 92.43,
+ "cashPct": 7.57,
+ "cashAmount": 560576993,
+ "futures": [],
+ "hasFutures": false
+}
