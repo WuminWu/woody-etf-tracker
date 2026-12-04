@@ -29,7 +29,7 @@ import glob
 import json
 import logging
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time as dtime, timedelta, timezone
 
 import yfinance as yf
 
@@ -129,9 +129,38 @@ def _drop_nan(hist):
     return hist[hist["Close"].notna()] if not hist.empty else hist
 
 
-def _close_on(symbol, as_of=None, period="1d"):
+# 各交易所「當地今天那一根日線已是收盤價」的時間（收盤後留一點緩衝；鍵＝yfinance 日線索引的時區）。
+# yfinance 盤中就會建立當天那一根、Close 是即時成交價；美股 2026-12-07 起有 23 小時交易
+# （美東 21:00–04:00 夜盤＝台灣 10:00–17:00），排程時（台灣 18:00–21:00＝美東 05:00–08:00）
+# 也可能已經有當天那一根。沒收盤前一律不採用，改用前一個交易日的收盤。
+_SESSION_DONE = {
+    "America/New_York": dtime(16, 15),   # 正規盤 16:00 收盤競價定官方收盤
+    "Asia/Taipei": dtime(14, 0),
+    "Asia/Tokyo": dtime(15, 45),
+    "Asia/Seoul": dtime(16, 0),
+    "Asia/Hong_Kong": dtime(16, 30),
+    "Asia/Shanghai": dtime(15, 15),
+    "Asia/Singapore": dtime(17, 30),
+}
+_SESSION_DONE_DEFAULT = dtime(17, 45)    # 歐洲各交易所約 17:30 收盤
+
+
+def _completed_sessions(hist, now=None):
+    """只留已收盤的日線：當地今天那一根要過了收盤時間才算，日期在當地今天之後的一律不算
+    （夜盤成交可能被記在下一個交易日）。索引沒有時區（測試用的假資料）時原樣回傳。"""
+    tz = getattr(hist.index, "tz", None)
+    if hist.empty or tz is None:
+        return hist
+    now = (now or datetime.now(timezone.utc)).astimezone(tz)
+    done = _SESSION_DONE.get(str(tz), _SESSION_DONE_DEFAULT)
+    last_ok = now.date() if now.time() >= done else now.date() - timedelta(days=1)
+    return hist[[d <= last_ok for d in hist.index.date]]
+
+
+def _close_on(symbol, as_of=None, period="1d", completed_only=True):
     """symbol 的收盤價。as_of（YYYY-MM-DD）早於今天時取那一天（含）以前最後一根，
-    否則取最新一根（period）。抓不到回 None。"""
+    否則取最新一根（period）。completed_only：只用已收盤的交易日（見 _completed_sessions）；
+    匯率是 24 小時報價，沒有「收盤」，傳 False。抓不到回 None。"""
     try:
         if as_of and as_of < today_tw().isoformat():
             d = date.fromisoformat(as_of)
@@ -140,6 +169,11 @@ def _close_on(symbol, as_of=None, period="1d"):
         else:
             hist = yf.Ticker(symbol).history(period=period, timeout=10)
         hist = _drop_nan(hist)
+        if completed_only and not hist.empty:
+            done = _completed_sessions(hist)
+            if done.empty:   # period="1d" 只有尚未收盤的當天那一根 → 往前多抓幾天取上一個收盤
+                done = _completed_sessions(_drop_nan(yf.Ticker(symbol).history(period="10d", timeout=10)))
+            hist = done
         if not hist.empty:
             return float(hist["Close"].iloc[-1])
     except Exception:
@@ -153,7 +187,7 @@ def fx_to_twd(ccy, as_of=None):
         return 1.0
     key = (ccy, as_of if as_of and as_of < today_tw().isoformat() else None)
     if key not in _FX_CACHE:
-        _FX_CACHE[key] = _close_on(f"{ccy}TWD=X", key[1], period="5d") or 0.0
+        _FX_CACHE[key] = _close_on(f"{ccy}TWD=X", key[1], period="5d", completed_only=False) or 0.0
     return _FX_CACHE[key]
 
 
