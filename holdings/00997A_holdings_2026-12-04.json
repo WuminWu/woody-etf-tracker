@@ -1,0 +1,260 @@
+[
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES",
+    "shares": 29991,
+    "weight": 5.17
+  },
+  {
+    "code": "MU US",
+    "name": "美光科技公司",
+    "shares": 19200,
+    "weight": 5.14
+  },
+  {
+    "code": "AAPL US",
+    "name": "蘋果公司",
+    "shares": 41772,
+    "weight": 5.1
+  },
+  {
+    "code": "STX US",
+    "name": "希捷科技控股公開有限公司",
+    "shares": 23562,
+    "weight": 4.82
+  },
+  {
+    "code": "CRWD US",
+    "name": "Crowdstrike控股公司",
+    "shares": 45209,
+    "weight": 4.32
+  },
+  {
+    "code": "FTNT US",
+    "name": "防特網公司",
+    "shares": 64663,
+    "weight": 3.74
+  },
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 132000,
+    "weight": 3.26
+  },
+  {
+    "code": "WDC US",
+    "name": "WESTERN DIGITAL CORP",
+    "shares": 27614,
+    "weight": 3.2
+  },
+  {
+    "code": "NVDA US",
+    "name": "輝達公司",
+    "shares": 58576,
+    "weight": 3.1
+  },
+  {
+    "code": "ANET US",
+    "name": "Arista網路公司",
+    "shares": 41873,
+    "weight": 2.96
+  },
+  {
+    "code": "SNDK US",
+    "name": "晟碟公司（德拉瓦州）",
+    "shares": 82576,
+    "weight": 2.94
+  },
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A",
+    "shares": 26903,
+    "weight": 2.76
+  },
+  {
+    "code": "SPCX US",
+    "name": "太空探索科技公司",
+    "shares": 56330,
+    "weight": 2.75
+  },
+  {
+    "code": "ABBV US",
+    "name": "艾伯維公司",
+    "shares": 27170,
+    "weight": 2.73
+  },
+  {
+    "code": "CRL US",
+    "name": "查爾斯河實驗室國際公司",
+    "shares": 21222,
+    "weight": 2.68
+  },
+  {
+    "code": "009150 KS",
+    "name": "三星電機",
+    "shares": 8900,
+    "weight": 2.51
+  },
+  {
+    "code": "DELL US",
+    "name": "戴爾科技公司",
+    "shares": 17000,
+    "weight": 2.25
+  },
+  {
+    "code": "AMAT US",
+    "name": "應用材料",
+    "shares": 18332,
+    "weight": 2.22
+  },
+  {
+    "code": "SN US",
+    "name": "SharkNinja公司",
+    "shares": 22618,
+    "weight": 2.05
+  },
+  {
+    "code": "INTC US",
+    "name": "英特爾",
+    "shares": 91816,
+    "weight": 2.04
+  },
+  {
+    "code": "MSFT US",
+    "name": "微軟公司",
+    "shares": 12020,
+    "weight": 1.97
+  },
+  {
+    "code": "LRCX US",
+    "name": "科林研發股份有限公司",
+    "shares": 26011,
+    "weight": 1.93
+  },
+  {
+    "code": "PLTR US",
+    "name": "帕蘭提爾科技公司",
+    "shares": 29990,
+    "weight": 1.92
+  },
+  {
+    "code": "TXN US",
+    "name": "德州儀器公司",
+    "shares": 17765,
+    "weight": 1.84
+  },
+  {
+    "code": "CSCO US",
+    "name": "CISCO SYSTEMS INC",
+    "shares": 46687,
+    "weight": 1.79
+  },
+  {
+    "code": "PANW US",
+    "name": "Palo Alto Networks Inc",
+    "shares": 10409,
+    "weight": 1.69
+  },
+  {
+    "code": "APH US",
+    "name": "安費諾",
+    "shares": 52516,
+    "weight": 1.52
+  },
+  {
+    "code": "AVGO US",
+    "name": "博通公司",
+    "shares": 11017,
+    "weight": 1.33
+  },
+  {
+    "code": "KLAC US",
+    "name": "KLA CORP",
+    "shares": 24570,
+    "weight": 1.33
+  },
+  {
+    "code": "GE US",
+    "name": "奇異公司",
+    "shares": 10935,
+    "weight": 1.31
+  },
+  {
+    "code": "HWM US",
+    "name": "Howmet航太公司",
+    "shares": 15147,
+    "weight": 1.23
+  },
+  {
+    "code": "U US",
+    "name": "UNITY",
+    "shares": 66793,
+    "weight": 1.19
+  },
+  {
+    "code": "MRVL US",
+    "name": "Marvell Technology Inc",
+    "shares": 20339,
+    "weight": 1.15
+  },
+  {
+    "code": "ADI US",
+    "name": "亞德諾公司",
+    "shares": 8609,
+    "weight": 1.11
+  },
+  {
+    "code": "FROG US",
+    "name": "JFrog有限公司",
+    "shares": 26000,
+    "weight": 1.09
+  },
+  {
+    "code": "6787 JP",
+    "name": "名幸電子股份有限公司",
+    "shares": 40000,
+    "weight": 1.08
+  },
+  {
+    "code": "LMT US",
+    "name": "洛克希德馬丁",
+    "shares": 4854,
+    "weight": 1.06
+  },
+  {
+    "code": "NET US",
+    "name": "Cloudflare公司",
+    "shares": 8000,
+    "weight": 1.05
+  },
+  {
+    "code": "VRT US",
+    "name": "維諦控股公司",
+    "shares": 12136,
+    "weight": 0.88
+  },
+  {
+    "code": "CDNS US",
+    "name": "Cadence設計系統公司",
+    "shares": 7874,
+    "weight": 0.85
+  },
+  {
+    "code": "DDOG US",
+    "name": "數據狗公司",
+    "shares": 11884,
+    "weight": 0.8
+  },
+  {
+    "code": "ARM US",
+    "name": "安謀控股公開有限公司",
+    "shares": 10410,
+    "weight": 0.66
+  },
+  {
+    "code": "VEEV US",
+    "name": "Veeva系統公司",
+    "shares": 5011,
+    "weight": 0.47
+  }
+]
