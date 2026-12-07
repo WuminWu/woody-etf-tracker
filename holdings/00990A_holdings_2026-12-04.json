@@ -1,0 +1,242 @@
+[
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A",
+    "shares": 159480,
+    "weight": 5.4
+  },
+  {
+    "code": "PANW US",
+    "name": "PALO ALTO NETWORKS INC",
+    "shares": 85720,
+    "weight": 4.75
+  },
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 518000,
+    "weight": 4.21
+  },
+  {
+    "code": "CRWD US",
+    "name": "CROWDSTRIKE HOLDINGS INC - A",
+    "shares": 131263,
+    "weight": 4.17
+  },
+  {
+    "code": "SNOW US",
+    "name": "SNOWFLAKE INC",
+    "shares": 113600,
+    "weight": 3.96
+  },
+  {
+    "code": "META US",
+    "name": "META PLATFORMS INC-CLASS A",
+    "shares": 51160,
+    "weight": 3.8
+  },
+  {
+    "code": "NET US",
+    "name": "CLOUDFLARE INC - CLASS A",
+    "shares": 79260,
+    "weight": 3.61
+  },
+  {
+    "code": "AMZN US",
+    "name": "AMAZON.COM INC",
+    "shares": 118980,
+    "weight": 3.6
+  },
+  {
+    "code": "PLTR US",
+    "name": "PALANTIR TECHNOLOGIES INC-A",
+    "shares": 152542,
+    "weight": 3.22
+  },
+  {
+    "code": "BE US",
+    "name": "BLOOM ENERGY CORP- A",
+    "shares": 113887,
+    "weight": 2.91
+  },
+  {
+    "code": "AVGO US",
+    "name": "BROADCOM INC",
+    "shares": 73720,
+    "weight": 2.78
+  },
+  {
+    "code": "SHOP US",
+    "name": "SHOPIFY INC - CLASS A",
+    "shares": 162900,
+    "weight": 2.74
+  },
+  {
+    "code": "2454",
+    "name": "聯發科",
+    "shares": 193000,
+    "weight": 2.67
+  },
+  {
+    "code": "ANT US",
+    "name": "ANTHROPIC PBC-CL A",
+    "shares": 177600,
+    "weight": 2.66
+  },
+  {
+    "code": "4004 JP",
+    "name": "RESONAC HOLDINGS CORP",
+    "shares": 246200,
+    "weight": 2.55
+  },
+  {
+    "code": "FROG US",
+    "name": "JFROG LTD",
+    "shares": 170308,
+    "weight": 2.43
+  },
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES",
+    "shares": 42699,
+    "weight": 2.29
+  },
+  {
+    "code": "LLY US",
+    "name": "ELI LILLY & CO",
+    "shares": 13340,
+    "weight": 2.26
+  },
+  {
+    "code": "3443",
+    "name": "創意",
+    "shares": 87000,
+    "weight": 2.11
+  },
+  {
+    "code": "3017",
+    "name": "奇鋐",
+    "shares": 190000,
+    "weight": 1.95
+  },
+  {
+    "code": "MSFT US",
+    "name": "MICROSOFT CORP",
+    "shares": 36120,
+    "weight": 1.93
+  },
+  {
+    "code": "SMTC US",
+    "name": "SEMTECH CORP",
+    "shares": 153600,
+    "weight": 1.92
+  },
+  {
+    "code": "ANET US",
+    "name": "ARISTA NETWORKS INC",
+    "shares": 78500,
+    "weight": 1.83
+  },
+  {
+    "code": "4062 JP",
+    "name": "IBIDEN CO LTD",
+    "shares": 399100,
+    "weight": 1.78
+  },
+  {
+    "code": "6857 JP",
+    "name": "ADVANTEST CORP",
+    "shares": 84800,
+    "weight": 1.75
+  },
+  {
+    "code": "TTWO US",
+    "name": "TAKE-TWO INTERACTIVE SOFTWRE",
+    "shares": 60200,
+    "weight": 1.66
+  },
+  {
+    "code": "6787 JP",
+    "name": "MEIKO ELECTRONICS CO LTD",
+    "shares": 199500,
+    "weight": 1.59
+  },
+  {
+    "code": "MU US",
+    "name": "MICRON TECHNOLOGY INC",
+    "shares": 16425,
+    "weight": 1.42
+  },
+  {
+    "code": "APP US",
+    "name": "APPLOVIN CORP-CLASS A",
+    "shares": 30080,
+    "weight": 1.38
+  },
+  {
+    "code": "285A JP",
+    "name": "KIOXIA HOLDINGS CORP",
+    "shares": 187000,
+    "weight": 1.34
+  },
+  {
+    "code": "3711",
+    "name": "日月光投控",
+    "shares": 614000,
+    "weight": 1.28
+  },
+  {
+    "code": "2345",
+    "name": "智邦",
+    "shares": 210000,
+    "weight": 1.18
+  },
+  {
+    "code": "DELL US",
+    "name": "DELL TECHNOLOGIES -C",
+    "shares": 25760,
+    "weight": 1.09
+  },
+  {
+    "code": "8996",
+    "name": "高力",
+    "shares": 226000,
+    "weight": 1.06
+  },
+  {
+    "code": "U US",
+    "name": "UNITY SOFTWARE INC",
+    "shares": 177300,
+    "weight": 1.05
+  },
+  {
+    "code": "2383",
+    "name": "台光電",
+    "shares": 60000,
+    "weight": 0.96
+  },
+  {
+    "code": "COHR US",
+    "name": "COHERENT CORP",
+    "shares": 31500,
+    "weight": 0.91
+  },
+  {
+    "code": "STX US",
+    "name": "SEAGATE TECHNOLOGY HOLDINGS",
+    "shares": 10440,
+    "weight": 0.67
+  },
+  {
+    "code": "OKTA US",
+    "name": "OKTA INC",
+    "shares": 24244,
+    "weight": 0.66
+  },
+  {
+    "code": "MRVL US",
+    "name": "MARVELL TECHNOLOGY INC",
+    "shares": 27600,
+    "weight": 0.5
+  }
+]
