@@ -1,0 +1,12 @@
+{
+ "source": "cathay",
+ "dataDate": "2026-12-08",
+ "netAsset": 28119240696,
+ "stockPct": 96.68,
+ "cashPct": 2.68,
+ "cashAmount": 754266535,
+ "futuresMarginPct": 1.31,
+ "netReceivablePct": -0.16,
+ "futures": [],
+ "hasFutures": false
+}

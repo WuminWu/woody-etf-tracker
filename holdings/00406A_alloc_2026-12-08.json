@@ -1,0 +1,45 @@
+{
+ "source": "ctbc",
+ "dataDate": "2026-12-08",
+ "netAsset": 179378403980,
+ "stockPct": 81.16,
+ "cashPct": 13.13,
+ "cashAmount": 23545918322,
+ "futuresMarginPct": 8.82,
+ "netReceivablePct": -0.59,
+ "futuresNotionalPct": 23.72,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 5330,
+   "weight": 23.2,
+   "month": "202612"
+  },
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 120,
+   "weight": 0.52,
+   "month": "202701"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "code": "TXV",
+   "name": "臺指選擇權第二週週五到期契約（買權）",
+   "contracts": -8200,
+   "weight": -2.72,
+   "month": "202612"
+  },
+  {
+   "code": "TX2",
+   "name": "臺指選擇權第二週週三到期契約（買權）",
+   "contracts": -29200,
+   "weight": -10.64,
+   "month": "202612"
+  }
+ ],
+ "optionsPct": -13.36
+}
