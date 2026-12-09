@@ -29,7 +29,7 @@ from collections import Counter
 from alloc_sources import get_alloc
 from etf_core import (
     build_data_json, holdings_exist_for, load_prev_holdings, notification_text,
-    save_holdings, today_tw,
+    prev_trading_day, save_holdings, today_tw,
 )
 from notify import send_telegram, send_update_notification
 from sheets_helper import append_holdings_to_sheets
@@ -54,12 +54,17 @@ def known_names(exclude_code=None):
     return {c: cnt.most_common(1)[0][0] for c, cnt in names.items() if cnt and cnt.most_common(1)[0][0]}
 
 
-def run_main(cfg, fetch, log):
-    """cfg＝FundConfig；fetch＝() -> (holdings, aum_ntd, units, data_date)。"""
-    run_str = today_tw().strftime("%Y-%m-%d")
+def run_main(cfg, fetch, log, t1=False):
+    """cfg＝FundConfig；fetch＝() -> (holdings, aum_ntd, units, data_date)。
+
+    t1＝True：海外成分股的 ETF（持股日＝前一個交易日，網頁標「海外ETF晚1日」，etfs.json 的 t1 也要設 true），
+    預期持股日是前一個交易日而不是今天；其餘規則相同。
+    """
+    today = today_tw()
+    run_str = (prev_trading_day(today) if t1 else today).strftime("%Y-%m-%d")
     label = f"{cfg.code} {cfg.name}"
     save_only = "--save-only" in sys.argv
-    log.info(f"=== {cfg.code} Check & Update started（run date {run_str}）===")
+    log.info(f"=== {cfg.code} Check & Update started（預期持股日 {run_str}）===")
 
     holdings, aum_ntd, units, data_date = fetch()
     if not holdings:
@@ -68,9 +73,9 @@ def run_main(cfg, fetch, log):
             send_telegram(f"⏳ {label} 持股尚未更新\n📅 {run_str}\n🔄 將於 30 分鐘後再次檢查...")
         return
 
-    # 資料日期驗證：官網日期須等於今天；save-only（上線用）允許以官網最新一天為基準日
+    # 資料日期驗證：官網日期須等於預期持股日（T0＝今天、T+1＝前一交易日）；save-only（上線用）允許以官網最新一天為基準日
     if data_date != run_str and not save_only:
-        log.info(f"官網資料日期 {data_date!r} != 今天 {run_str}，尚未更新。")
+        log.info(f"官網資料日期 {data_date!r} != 預期 {run_str}，尚未更新。")
         send_telegram(f"⏳ {label} 持股尚未更新（官網仍為 {data_date}）\n🔄 將於 30 分鐘後再次檢查...")
         return
 

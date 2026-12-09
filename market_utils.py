@@ -12,22 +12,48 @@ market_utils.py — 海外持股代號 → yfinance 代號與計價幣別（各�
   這兩檔的加減碼金額一直以 0 計入報告。
 """
 
+import re as _re
+
 YF_SUFFIX = {
     "US": "", "JP": ".T", "KS": ".KS", "KP": ".KS", "KQ": ".KQ",
     "HK": ".HK", "GY": ".DE", "GR": ".DE", "FP": ".PA", "LN": ".L",
     "SG": ".SI", "NA": ".AS",
+    # 歐洲（2026-12 為摩根 00422A 新增；市場碼沿用 Bloomberg：SW 瑞士、IM 義大利、SM 西班牙、SS 瑞典、
+    # NO 挪威、DC 丹麥、FH 芬蘭、BB 比利時、AV 奧地利、PL 葡萄牙、ID 愛爾蘭）
+    "SW": ".SW", "IM": ".MI", "SM": ".MC", "SS": ".ST", "NO": ".OL", "DC": ".CO",
+    "FH": ".HE", "BB": ".BR", "AV": ".VI", "PL": ".LS", "ID": ".IR",
 }
 
 CCY = {
     "US": "USD", "JP": "JPY", "KS": "KRW", "KP": "KRW", "KQ": "KRW",
     "HK": "HKD", "GY": "EUR", "GR": "EUR", "FP": "EUR", "NA": "EUR",
     "LN": "GBP", "SG": "SGD", "CH": "CNY",
+    "SW": "CHF", "IM": "EUR", "SM": "EUR", "SS": "SEK", "NO": "NOK", "DC": "DKK",
+    "FH": "EUR", "BB": "EUR", "AV": "EUR", "PL": "EUR", "ID": "EUR",
+}
+
+# 北歐股別代號：來源不帶連字號（ERICB、NOVOB），Yahoo 要 ERIC-B.ST、NOVO-B.CO。
+# 以「結尾是 A／B 且前面至少 3 碼」判斷；少數不是股別的例外列在 _NO_DASH。
+_DASH_MARKETS = {"SS", "FH", "DC"}
+_NO_DASH = {"ALFA", "TELIA"}   # 結尾剛好是 A 但不是股別
+
+# 照規則轉出來 Yahoo 仍查不到的個別代號：(市場, 代號) → 完整 yfinance 代號
+_YF_OVERRIDE = {
+    ("NA", "TEN"): "TEN.MI",          # Tenaris（盧森堡籍、米蘭掛牌）
+    ("ID", "AIBG"): "A5G.IR",         # AIB Group
+    ("FH", "NDA"): "NDA-FI.HE",       # Nordea（赫爾辛基）
+    ("SS", "TIGO"): "TIGO-SDB.ST",    # Millicom 瑞典存託憑證
 }
 
 
 def yf_symbol(base, market):
     """'300757','CH' → '300757.SZ'；'992','HK' → '0992.HK'；'NVDA','US' → 'NVDA'。"""
     m = market.upper()
+    if (m, base) in _YF_OVERRIDE:
+        return _YF_OVERRIDE[(m, base)]
+    if m in _DASH_MARKETS and base not in _NO_DASH and _re.fullmatch(r"[A-Z0-9]{3,}[AB]", base):
+        base = f"{base[:-1]}-{base[-1]}"
+    base = base.rstrip("/")           # 倫敦股票 BP/、RR/ → BP、RR
     if m == "CH":
         return f"{base}.SS" if base[:1] in ("6", "9") else f"{base}.SZ"
     if m == "HK":
@@ -45,8 +71,6 @@ def ccy_of(market):
 # 2026-05-15 它口數變動時，日報把它當成「新建倉」的股票列出，
 # 且 daily_digest._best_amount 會在 diffAmount=0 但股數有變動時用『權重×淨資產』回推金額，
 # 可能報出憑空推算的巨額「台指期貨」交易。
-import re as _re
-
 _TW_STOCK = _re.compile(r'^[0-9]{4,6}[A-Z]?$')
 
 

@@ -187,7 +187,13 @@ def fx_to_twd(ccy, as_of=None):
         return 1.0
     key = (ccy, as_of if as_of and as_of < today_tw().isoformat() else None)
     if key not in _FX_CACHE:
-        _FX_CACHE[key] = _close_on(f"{ccy}TWD=X", key[1], period="5d", completed_only=False) or 0.0
+        rate = _close_on(f"{ccy}TWD=X", key[1], period="5d", completed_only=False)
+        if rate is None:
+            # Yahoo 沒有 SEK／NOK／DKK 對台幣的直接匯率（2026-12 摩根 00422A 才用到）→ 經美元換算
+            usd = _close_on(f"{ccy}USD=X", key[1], period="5d", completed_only=False)
+            twd = _close_on("USDTWD=X", key[1], period="5d", completed_only=False)
+            rate = usd * twd if usd and twd else None
+        _FX_CACHE[key] = rate or 0.0
     return _FX_CACHE[key]
 
 
@@ -218,8 +224,13 @@ def get_price(code_str, as_of=None):
         return 0.0
     market = parts[1].upper()
     local_price = _close_on(yf_symbol(base, market), as_of)
+    if local_price is None and market == "KS":
+        # 來源把韓國股票一律標 KS，但 KOSDAQ 掛牌的（如 095340 ISC）Yahoo 要用 .KQ
+        local_price = _close_on(yf_symbol(base, "KQ"), as_of)
     if local_price is None:
         return 0.0
+    if market == "LN":
+        local_price /= 100   # Yahoo 倫敦掛牌（.L）報價單位是便士（GBp），匯率是英鎊
     fx = fx_to_twd(ccy_of(market), as_of)
     return round(local_price * fx, 2) if fx > 0 else 0.0
 

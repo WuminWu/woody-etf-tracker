@@ -718,5 +718,65 @@
     },
     "risk": "RR4",
     "riskVerified": false
+  },
+  {
+    "code": "00420A",
+    "name": "主動野村亞洲科技",
+    "fullName": "主動野村亞洲科技",
+    "shortName": "野村亞洲科技",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2026-11-19",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待官網確認（野村亞洲科技主動式ETF；持股含台、日、韓；上市2026/11/19）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
+  },
+  {
+    "code": "00421A",
+    "name": "主動摩根日本鑫收",
+    "fullName": "主動摩根日本鑫收",
+    "shortName": "摩根日本鑫收",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2026-12-09",
+      10.0
+    ],
+    "dist": {
+      "freq": "月配息",
+      "months": [],
+      "day": 0,
+      "note": "月配息（摩根官網產品資料 distributionFrequency＝MONTHLY；除息日待官方公告確認，暫不顯示下次配息日；上市2026/12/09）"
+    },
+    "risk": "RR4",
+    "riskVerified": true
+  },
+  {
+    "code": "00422A",
+    "name": "主動摩根歐洲鑫收",
+    "fullName": "主動摩根歐洲鑫收",
+    "shortName": "摩根歐洲鑫收",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2026-12-09",
+      10.0
+    ],
+    "dist": {
+      "freq": "月配息",
+      "months": [],
+      "day": 0,
+      "note": "月配息（摩根官網產品資料 distributionFrequency＝MONTHLY；除息日待官方公告確認，暫不顯示下次配息日；上市2026/12/09）"
+    },
+    "risk": "RR4",
+    "riskVerified": true
   }
 ]

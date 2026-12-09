@@ -19,7 +19,7 @@ onboard_etf.py
   - cost_basis.json：每檔成本＝基準日官方收盤（since 基準日），_lastProcessed＝基準日，
     之後 update_cost_basis 照常處理下一個交易日（加碼加權平均、新建倉記當日收盤）
   - 不寫試算表、不發 Telegram；下一次排程就以這份持股當比較基準
-海外代號（如 NVDA US）沒有官方台股收盤，改用 yfinance 最新價並列出提醒。
+海外代號（如 NVDA US）沒有官方台股收盤，改用 yfinance 基準日當天收盤（含匯率）並列出提醒。
 """
 
 import argparse
@@ -73,7 +73,7 @@ def main():
         if c in closes:
             prices[c] = closes[c]
         elif " " in c:
-            prices[c] = get_price(c)
+            prices[c] = get_price(c, a.date)   # 海外代號取基準日當天收盤（含匯率）
             overseas.append(c)
         else:
             missing.append(c)
@@ -86,7 +86,7 @@ def main():
     print(f"{a.code} 基準日 {a.date}：{len(holdings)} 檔，股票市值 "
           f"{sum(h['shares'] * prices[str(h['code'])] for h in holdings) / 1e8:.2f} 億")
     if overseas:
-        print(f"  海外代號用 yfinance 最新價（非基準日收盤）：{overseas}")
+        print(f"  海外代號用 yfinance 基準日收盤：{overseas}")
     if a.dry_run:
         for h in holdings[:10]:
             print(f"  {h['code']} {h['name']} {prices[str(h['code'])]}")
