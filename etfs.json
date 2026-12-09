@@ -618,5 +618,105 @@
     },
     "risk": "RR4",
     "riskVerified": true
+  },
+  {
+    "code": "00419A",
+    "name": "主動施羅德AI台股",
+    "fullName": "主動施羅德AI台股",
+    "shortName": "施羅德AI台股",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-11-26",
+      10.0
+    ],
+    "dist": {
+      "freq": "季配息",
+      "months": [],
+      "day": 0,
+      "note": "季配息（施羅德官網產品特色「提供季配息」，含收益平準金；除息月份與日期待官方公告確認，暫不顯示下次配息日；上市2026/11/26）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
+  },
+  {
+    "code": "00401A",
+    "name": "主動摩根台灣鑫收",
+    "fullName": "主動摩根台灣鑫收",
+    "shortName": "摩根台灣鑫收",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-04-10",
+      10.0
+    ],
+    "dist": {
+      "freq": "月配息",
+      "months": [],
+      "day": 0,
+      "note": "月配息（摩根官網產品資料 distributionFrequency＝MONTHLY；2026/11/13 除息，除息日待官方公告確認，暫不顯示下次配息日；上市2026/04/10）"
+    },
+    "risk": "RR4",
+    "riskVerified": true
+  },
+  {
+    "code": "00408A",
+    "name": "主動第一金優股息",
+    "fullName": "主動第一金優股息",
+    "shortName": "第一金優股息",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-07-15",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待官網確認（第一金台股趨勢優股息主動式ETF，配息來源可能為收益平準金；上市2026/07/15）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
+  },
+  {
+    "code": "00410A",
+    "name": "主動永豐科技趨勢",
+    "fullName": "主動永豐科技趨勢",
+    "shortName": "永豐科技趨勢",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-08-03",
+      10.0
+    ],
+    "dist": {
+      "freq": "半年配",
+      "months": [],
+      "day": 0,
+      "note": "半年配（證交所 ETF 資訊頁；除息月份與日期待官方公告確認，暫不顯示下次配息日；上市2026/08/03）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
+  },
+  {
+    "code": "00994A",
+    "name": "主動第一金台股優",
+    "fullName": "主動第一金台股優",
+    "shortName": "第一金台股優",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-01-07",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待官網確認（第一金台股趨勢優選主動式ETF，配息來源可能為收益平準金；上市2026/01/07）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
   }
 ]
