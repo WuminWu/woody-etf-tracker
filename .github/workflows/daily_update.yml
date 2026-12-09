@@ -65,6 +65,7 @@ jobs:
           python export_history.py || true
           python export_snapshots.py || true
           python big_move_alert.py || true
+          python fund_flow_alert.py || true
           python daily_digest.py || true
           python weekly_digest.py || true
 

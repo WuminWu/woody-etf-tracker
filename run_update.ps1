@@ -225,6 +225,7 @@ $scripts = @("sync_tw_holidays.py") + $etfScripts + @(
     "export_history.py",
     "export_snapshots.py",
     "big_move_alert.py",   # 3 日內快速建倉／砍倉另發 🚨 警示（讀剛匯出的 snapshots，排在日報之前）
+    "fund_flow_alert.py",  # 折價過大／單日大量贖回另發 ⚠️ 警示（讀 data_*.json meta，state 共用 alert_state.json）
     "daily_digest.py",
     "weekly_digest.py",
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
