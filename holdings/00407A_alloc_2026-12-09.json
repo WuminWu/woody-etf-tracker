@@ -1,0 +1,11 @@
+{
+ "source": "kgi",
+ "dataDate": "2026-12-09",
+ "netAsset": 18908864616,
+ "stockPct": 94.05,
+ "cashPct": 4.6,
+ "cashAmount": 869201499,
+ "futuresMarginPct": 0.53,
+ "futures": [],
+ "hasFutures": false
+}

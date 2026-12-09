@@ -1,0 +1,12 @@
+{
+ "source": "fundassets",
+ "dataDate": "2026-12-09",
+ "netAsset": 24852994776,
+ "stockPct": 92.33,
+ "cashPct": 8.07,
+ "cashAmount": 2004505923,
+ "futuresMarginPct": 1.65,
+ "netReceivablePct": -2.05,
+ "futures": [],
+ "hasFutures": false
+}

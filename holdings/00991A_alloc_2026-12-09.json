@@ -1,0 +1,12 @@
+{
+ "source": "fhtrust",
+ "dataDate": "2026-12-09",
+ "netAsset": 56019253161,
+ "stockPct": 98.2,
+ "cashPct": 2.12,
+ "cashAmount": 1186568690,
+ "futuresMarginPct": 0.58,
+ "netReceivablePct": -3.02,
+ "futures": [],
+ "hasFutures": false
+}
