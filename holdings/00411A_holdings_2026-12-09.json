@@ -1,0 +1,182 @@
+[
+  {
+    "code": "SPCX US",
+    "name": "SPACE EXPLORATION TECHN-CL A",
+    "shares": 105302,
+    "weight": 11.26
+  },
+  {
+    "code": "PLTR US",
+    "name": "PALANTIR TECHNOLOGIES INC-A",
+    "shares": 51297,
+    "weight": 7.49
+  },
+  {
+    "code": "3443",
+    "name": "創意",
+    "shares": 39000,
+    "weight": 6.12
+  },
+  {
+    "code": "MSFT US",
+    "name": "MICROSOFT CORP(微軟公司)",
+    "shares": 17220,
+    "weight": 6.11
+  },
+  {
+    "code": "NET US",
+    "name": "CLOUDFLARE INC - CLASS A",
+    "shares": 22476,
+    "weight": 6.09
+  },
+  {
+    "code": "NTSK US",
+    "name": "NETSKOPE INC-CL A",
+    "shares": 221606,
+    "weight": 5.89
+  },
+  {
+    "code": "CRWD US",
+    "name": "CROWDSTRIKE HOLDINGS INC - A",
+    "shares": 28899,
+    "weight": 5.52
+  },
+  {
+    "code": "AMZN US",
+    "name": "AMAZON.COM INC(亞馬遜公司)",
+    "shares": 26868,
+    "weight": 5.36
+  },
+  {
+    "code": "ANT US",
+    "name": "ANTHROPIC PBC-CL A",
+    "shares": 54033,
+    "weight": 4.96
+  },
+  {
+    "code": "8996",
+    "name": "高力",
+    "shares": 156000,
+    "weight": 4.46
+  },
+  {
+    "code": "BE US",
+    "name": "BLOOM ENERGY CORP- A",
+    "shares": 28509,
+    "weight": 4.28
+  },
+  {
+    "code": "ANET US",
+    "name": "ARISTA NETWORKS INC.anet us",
+    "shares": 28268,
+    "weight": 4.27
+  },
+  {
+    "code": "SNOW US",
+    "name": "SNOWFLAKE INC-CLASS A(Snowflake公司)",
+    "shares": 14411,
+    "weight": 3.26
+  },
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A(Alphabet公司)",
+    "shares": 13144,
+    "weight": 2.88
+  },
+  {
+    "code": "ZS US",
+    "name": "ZSCALER INC",
+    "shares": 12320,
+    "weight": 2.63
+  },
+  {
+    "code": "PANW US",
+    "name": "PALO ALTO NETWORKS INC",
+    "shares": 7388,
+    "weight": 2.61
+  },
+  {
+    "code": "581A JP",
+    "name": "GO INC",
+    "shares": 179700,
+    "weight": 2.59
+  },
+  {
+    "code": "TSLA US",
+    "name": "TESLA INC(特斯拉公司)",
+    "shares": 7200,
+    "weight": 1.95
+  },
+  {
+    "code": "FROG US",
+    "name": "JFROG LTD",
+    "shares": 22433,
+    "weight": 1.89
+  },
+  {
+    "code": "3711",
+    "name": "日月光投控",
+    "shares": 110000,
+    "weight": 1.36
+  },
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES.amd us(超微半導體公司)",
+    "shares": 3850,
+    "weight": 1.31
+  },
+  {
+    "code": "2454",
+    "name": "聯發科",
+    "shares": 13000,
+    "weight": 1.1
+  },
+  {
+    "code": "MPWR US",
+    "name": "MONOLITHIC POWER SYSTEMS INC",
+    "shares": 836,
+    "weight": 0.88
+  },
+  {
+    "code": "CBRS US",
+    "name": "CEREBRAS SYSTEMS INC - A",
+    "shares": 6263,
+    "weight": 0.51
+  },
+  {
+    "code": "META US",
+    "name": "META PLATFORMS INC(Meta平台公司)",
+    "shares": 992,
+    "weight": 0.5
+  },
+  {
+    "code": "IONQ US",
+    "name": "IONQ INC",
+    "shares": 3501,
+    "weight": 0.09
+  },
+  {
+    "code": "3017",
+    "name": "奇鋐",
+    "shares": 1000,
+    "weight": 0.06
+  },
+  {
+    "code": "TWST US",
+    "name": "TWIST BIOSCIENCE CORP",
+    "shares": 582,
+    "weight": 0.05
+  },
+  {
+    "code": "NVDA US",
+    "name": "NVIDIA CORP(輝達公司)",
+    "shares": 100,
+    "weight": 0.01
+  },
+  {
+    "code": "SMTC US",
+    "name": "SEMTECH CORP",
+    "shares": 100,
+    "weight": 0.01
+  }
+]

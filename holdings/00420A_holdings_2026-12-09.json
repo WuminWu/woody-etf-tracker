@@ -1,0 +1,176 @@
+[
+    {
+        "code": "2330",
+        "name": "台灣積體電路製造",
+        "shares": 24000,
+        "weight": 9.56
+    },
+    {
+        "code": "6857 JP",
+        "name": "愛德萬測試",
+        "shares": 6500,
+        "weight": 6.69
+    },
+    {
+        "code": "009150 KS",
+        "name": "三星電機",
+        "shares": 1407,
+        "weight": 6.26
+    },
+    {
+        "code": "3017",
+        "name": "奇鋐科技",
+        "shares": 13000,
+        "weight": 6.22
+    },
+    {
+        "code": "3081",
+        "name": "聯亞光電工業",
+        "shares": 19000,
+        "weight": 6.05
+    },
+    {
+        "code": "3037",
+        "name": "欣興電子",
+        "shares": 48000,
+        "weight": 6.04
+    },
+    {
+        "code": "2383",
+        "name": "台光電子材料",
+        "shares": 7000,
+        "weight": 5.15
+    },
+    {
+        "code": "2454",
+        "name": "聯發科技",
+        "shares": 6000,
+        "weight": 4.06
+    },
+    {
+        "code": "6981 JP",
+        "name": "村田製作所",
+        "shares": 19500,
+        "weight": 4.05
+    },
+    {
+        "code": "6701 JP",
+        "name": "日本電氣公司",
+        "shares": 18800,
+        "weight": 4.01
+    },
+    {
+        "code": "3443",
+        "name": "創意電子",
+        "shares": 3000,
+        "weight": 3.77
+    },
+    {
+        "code": "5801 JP",
+        "name": "古河電氣工業",
+        "shares": 46600,
+        "weight": 3.67
+    },
+    {
+        "code": "000660 KS",
+        "name": "愛思開海力士公司",
+        "shares": 582,
+        "weight": 3.36
+    },
+    {
+        "code": "3711",
+        "name": "日月光投資控股",
+        "shares": 33000,
+        "weight": 3.27
+    },
+    {
+        "code": "4004 JP",
+        "name": "Resonac",
+        "shares": 5900,
+        "weight": 3.15
+    },
+    {
+        "code": "005930 KS",
+        "name": "三星電子",
+        "shares": 3513,
+        "weight": 3.01
+    },
+    {
+        "code": "8035 JP",
+        "name": "東京威力科創",
+        "shares": 8600,
+        "weight": 2.67
+    },
+    {
+        "code": "6223",
+        "name": "旺矽科技",
+        "shares": 3000,
+        "weight": 2.27
+    },
+    {
+        "code": "2455",
+        "name": "全新光電科技",
+        "shares": 32000,
+        "weight": 1.95
+    },
+    {
+        "code": "095340 KS",
+        "name": "ISC",
+        "shares": 3206,
+        "weight": 1.74
+    },
+    {
+        "code": "3653",
+        "name": "健策精密工業",
+        "shares": 2000,
+        "weight": 1.74
+    },
+    {
+        "code": "6890 JP",
+        "name": "飛羅得公司",
+        "shares": 6300,
+        "weight": 1.61
+    },
+    {
+        "code": "6861 JP",
+        "name": "Keyence Corp",
+        "shares": 2700,
+        "weight": 1.58
+    },
+    {
+        "code": "4958",
+        "name": "臻鼎科技控股",
+        "shares": 21000,
+        "weight": 1.4
+    },
+    {
+        "code": "2059",
+        "name": "川湖科技",
+        "shares": 1000,
+        "weight": 1.2
+    },
+    {
+        "code": "5803 JP",
+        "name": "藤倉",
+        "shares": 8800,
+        "weight": 0.81
+    },
+    {
+        "code": "688256 C1",
+        "name": "中科寒武紀科技",
+        "shares": 847,
+        "weight": 0.81
+    },
+    {
+        "code": "688200 C1",
+        "name": "北京華峰測控技術",
+        "shares": 2490,
+        "weight": 0.63
+    },
+    {
+        "code": "688072 C1",
+        "name": "拓荊科技",
+        "shares": 1053,
+        "weight": 0.61
+    }
+]
