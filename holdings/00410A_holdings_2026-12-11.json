@@ -1,0 +1,104 @@
+[
+    {
+        "code": "2330",
+        "name": "台積電",
+        "shares": 80000,
+        "weight": 8.46
+    },
+    {
+        "code": "3529",
+        "name": "力旺",
+        "shares": 50000,
+        "weight": 8.15
+    },
+    {
+        "code": "3661",
+        "name": "世芯-KY",
+        "shares": 36000,
+        "weight": 7.14
+    },
+    {
+        "code": "2454",
+        "name": "聯發科",
+        "shares": 35000,
+        "weight": 6.43
+    },
+    {
+        "code": "2383",
+        "name": "台光電",
+        "shares": 30000,
+        "weight": 5.68
+    },
+    {
+        "code": "3105",
+        "name": "穩懋",
+        "shares": 180000,
+        "weight": 4.83
+    },
+    {
+        "code": "3017",
+        "name": "奇鋐",
+        "shares": 40000,
+        "weight": 4.82
+    },
+    {
+        "code": "3081",
+        "name": "聯亞",
+        "shares": 60000,
+        "weight": 4.82
+    },
+    {
+        "code": "8996",
+        "name": "高力",
+        "shares": 70000,
+        "weight": 4.48
+    },
+    {
+        "code": "3491",
+        "name": "昇達科",
+        "shares": 60000,
+        "weight": 4.46
+    },
+    {
+        "code": "3653",
+        "name": "健策",
+        "shares": 17000,
+        "weight": 4.23
+    },
+    {
+        "code": "1303",
+        "name": "南亞",
+        "shares": 360000,
+        "weight": 4.22
+    },
+    {
+        "code": "6223",
+        "name": "旺矽",
+        "shares": 20000,
+        "weight": 4.19
+    },
+    {
+        "code": "3008",
+        "name": "大立光",
+        "shares": 20000,
+        "weight": 4.11
+    },
+    {
+        "code": "2455",
+        "name": "全新",
+        "shares": 250000,
+        "weight": 3.95
+    },
+    {
+        "code": "2059",
+        "name": "川湖",
+        "shares": 10000,
+        "weight": 3.1
+    },
+    {
+        "code": "4749",
+        "name": "新應材",
+        "shares": 80000,
+        "weight": 2.46
+    }
+]
