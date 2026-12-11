@@ -1,0 +1,728 @@
+[
+    {
+        "code": "8306 JP",
+        "name": "MITSUBISHI UFJ FINANCIAL GRO",
+        "shares": 25900,
+        "weight": 4.63
+    },
+    {
+        "code": "7203 JP",
+        "name": "TOYOTA MOTOR CORP",
+        "shares": 21000,
+        "weight": 3.97
+    },
+    {
+        "code": "6758 JP",
+        "name": "SONY GROUP CORP",
+        "shares": 14300,
+        "weight": 3.3
+    },
+    {
+        "code": "6501 JP",
+        "name": "HITACHI LTD",
+        "shares": 10500,
+        "weight": 3.29
+    },
+    {
+        "code": "6098 JP",
+        "name": "RECRUIT HOLDINGS CO LTD",
+        "shares": 3200,
+        "weight": 3.18
+    },
+    {
+        "code": "8316 JP",
+        "name": "SUMITOMO MITSUI FINANCIAL GR",
+        "shares": 17300,
+        "weight": 2.96
+    },
+    {
+        "code": "6857 JP",
+        "name": "Advantest Corp",
+        "shares": 1600,
+        "weight": 2.42
+    },
+    {
+        "code": "8035 JP",
+        "name": "Tokyo Electron Ltd",
+        "shares": 5200,
+        "weight": 2.34
+    },
+    {
+        "code": "8766 JP",
+        "name": "TOKIO MARINE HOLDINGS INC",
+        "shares": 68600,
+        "weight": 2.27
+    },
+    {
+        "code": "6861 JP",
+        "name": "Keyence Corp",
+        "shares": 2600,
+        "weight": 2.24
+    },
+    {
+        "code": "9983 JP",
+        "name": "FAST RETAILING CO LTD",
+        "shares": 500,
+        "weight": 2.24
+    },
+    {
+        "code": "8001 JP",
+        "name": "ITOCHU CORP",
+        "shares": 14200,
+        "weight": 1.84
+    },
+    {
+        "code": "4502 JP",
+        "name": "TAKEDA PHARMACEUTICAL CO LTD",
+        "shares": 4400,
+        "weight": 1.78
+    },
+    {
+        "code": "8058 JP",
+        "name": "MITSUBISHI CORP",
+        "shares": 5600,
+        "weight": 1.66
+    },
+    {
+        "code": "8411 JP",
+        "name": "MIZUHO FINANCIAL GROUP INC",
+        "shares": 3800,
+        "weight": 1.65
+    },
+    {
+        "code": "8031 JP",
+        "name": "MITSUI & CO LTD",
+        "shares": 6100,
+        "weight": 1.6
+    },
+    {
+        "code": "9433 JP",
+        "name": "KDDI CORP",
+        "shares": 9700,
+        "weight": 1.54
+    },
+    {
+        "code": "9984 JP",
+        "name": "SOFTBANK GROUP CORP",
+        "shares": 7900,
+        "weight": 1.53
+    },
+    {
+        "code": "285A JP",
+        "name": "KIOXIA HOLDINGS CORP",
+        "shares": 2800,
+        "weight": 1.5
+    },
+    {
+        "code": "6503 JP",
+        "name": "MITSUBISHI ELECTRIC CORP",
+        "shares": 5300,
+        "weight": 1.44
+    },
+    {
+        "code": "4063 JP",
+        "name": "SHIN-ETSU CHEMICAL CO LTD",
+        "shares": 4300,
+        "weight": 1.38
+    },
+    {
+        "code": "7741 JP",
+        "name": "Hoya Corp",
+        "shares": 900,
+        "weight": 1.26
+    },
+    {
+        "code": "6752 JP",
+        "name": "PANASONIC HOLDINGS CORP",
+        "shares": 6600,
+        "weight": 1.12
+    },
+    {
+        "code": "7267 JP",
+        "name": "HONDA MOTOR CO LTD",
+        "shares": 10700,
+        "weight": 1.09
+    },
+    {
+        "code": "6981 JP",
+        "name": "Murata Manufacturing Co Ltd",
+        "shares": 3500,
+        "weight": 1.07
+    },
+    {
+        "code": "7974 JP",
+        "name": "NINTENDO CO LTD",
+        "shares": 1900,
+        "weight": 0.96
+    },
+    {
+        "code": "7182 JP",
+        "name": "JAPAN POST BANK CO LTD",
+        "shares": 5800,
+        "weight": 0.96
+    },
+    {
+        "code": "8725 JP",
+        "name": "MS&AD INSURANCE GROUP HOLDIN",
+        "shares": 3100,
+        "weight": 0.94
+    },
+    {
+        "code": "9022 JP",
+        "name": "CENTRAL JAPAN RAILWAY CO",
+        "shares": 3800,
+        "weight": 0.93
+    },
+    {
+        "code": "6702 JP",
+        "name": "FUJITSU LIMITED",
+        "shares": 4100,
+        "weight": 0.93
+    },
+    {
+        "code": "7011 JP",
+        "name": "MITSUBISHI HEAVY INDUSTRIES",
+        "shares": 5300,
+        "weight": 0.91
+    },
+    {
+        "code": "4452 JP",
+        "name": "KAO CORP",
+        "shares": 3800,
+        "weight": 0.9
+    },
+    {
+        "code": "8015 JP",
+        "name": "TOYOTA TSUSHO CORP",
+        "shares": 2400,
+        "weight": 0.84
+    },
+    {
+        "code": "2802 JP",
+        "name": "AJINOMOTO CO INC",
+        "shares": 3300,
+        "weight": 0.81
+    },
+    {
+        "code": "7269 JP",
+        "name": "SUZUKI MOTOR CORP",
+        "shares": 6600,
+        "weight": 0.8
+    },
+    {
+        "code": "8830 JP",
+        "name": "SUMITOMO REALTY & DEVELOPMEN",
+        "shares": 3700,
+        "weight": 0.74
+    },
+    {
+        "code": "8591 JP",
+        "name": "ORIX CORP",
+        "shares": 2400,
+        "weight": 0.72
+    },
+    {
+        "code": "2914 JP",
+        "name": "JAPAN TOBACCO INC",
+        "shares": 2100,
+        "weight": 0.72
+    },
+    {
+        "code": "8795 JP",
+        "name": "T&D HOLDINGS INC",
+        "shares": 2600,
+        "weight": 0.71
+    },
+    {
+        "code": "4543 JP",
+        "name": "TERUMO CORP",
+        "shares": 5000,
+        "weight": 0.7
+    },
+    {
+        "code": "6723 JP",
+        "name": "Renesas Electronics Corp",
+        "shares": 4400,
+        "weight": 0.67
+    },
+    {
+        "code": "6954 JP",
+        "name": "FANUC CORP",
+        "shares": 2100,
+        "weight": 0.66
+    },
+    {
+        "code": "4901 JP",
+        "name": "FUJIFILM HOLDINGS CORP",
+        "shares": 3000,
+        "weight": 0.66
+    },
+    {
+        "code": "5802 JP",
+        "name": "SUMITOMO ELECTRIC INDUSTRIES",
+        "shares": 7800,
+        "weight": 0.66
+    },
+    {
+        "code": "8308 JP",
+        "name": "RESONA HOLDINGS INC",
+        "shares": 5700,
+        "weight": 0.65
+    },
+    {
+        "code": "7013 JP",
+        "name": "IHI CORP",
+        "shares": 4100,
+        "weight": 0.62
+    },
+    {
+        "code": "9104 JP",
+        "name": "MITSUI OSK LINES LTD",
+        "shares": 1600,
+        "weight": 0.61
+    },
+    {
+        "code": "1812 JP",
+        "name": "KAJIMA CORP",
+        "shares": 2200,
+        "weight": 0.6
+    },
+    {
+        "code": "8801 JP",
+        "name": "MITSUI FUDOSAN CO LTD",
+        "shares": 6800,
+        "weight": 0.59
+    },
+    {
+        "code": "1605 JP",
+        "name": "INPEX CORP",
+        "shares": 3000,
+        "weight": 0.58
+    },
+    {
+        "code": "9020 JP",
+        "name": "EAST JAPAN RAILWAY CO",
+        "shares": 2500,
+        "weight": 0.56
+    },
+    {
+        "code": "9766 JP",
+        "name": "KONAMI GROUP CORP",
+        "shares": 300,
+        "weight": 0.55
+    },
+    {
+        "code": "6326 JP",
+        "name": "KUBOTA CORP",
+        "shares": 3800,
+        "weight": 0.52
+    },
+    {
+        "code": "6146 JP",
+        "name": "DISCO CORP",
+        "shares": 200,
+        "weight": 0.5
+    },
+    {
+        "code": "6701 JP",
+        "name": "日本電氣公司",
+        "shares": 1600,
+        "weight": 0.5
+    },
+    {
+        "code": "7832 JP",
+        "name": "BANDAI NAMCO HOLDINGS INC",
+        "shares": 1200,
+        "weight": 0.49
+    },
+    {
+        "code": "4503 JP",
+        "name": "ASTELLAS PHARMA INC",
+        "shares": 3000,
+        "weight": 0.48
+    },
+    {
+        "code": "4568 JP",
+        "name": "DAIICHI SANKYO CO LTD",
+        "shares": 2800,
+        "weight": 0.47
+    },
+    {
+        "code": "8053 JP",
+        "name": "SUMITOMO CORP",
+        "shares": 5200,
+        "weight": 0.47
+    },
+    {
+        "code": "9432 JP",
+        "name": "NIPPON TELEGRAPH & TELEPHONE",
+        "shares": 47600,
+        "weight": 0.47
+    },
+    {
+        "code": "7936 JP",
+        "name": "ASICS CORP",
+        "shares": 1900,
+        "weight": 0.46
+    },
+    {
+        "code": "8002 JP",
+        "name": "MARUBENI CORP",
+        "shares": 1700,
+        "weight": 0.45
+    },
+    {
+        "code": "4578 JP",
+        "name": "OTSUKA HOLDINGS CO LTD",
+        "shares": 600,
+        "weight": 0.44
+    },
+    {
+        "code": "4684 JP",
+        "name": "OBIC CO LTD",
+        "shares": 1100,
+        "weight": 0.42
+    },
+    {
+        "code": "7453 JP",
+        "name": "RYOHIN KEIKAKU CO LTD",
+        "shares": 1500,
+        "weight": 0.41
+    },
+    {
+        "code": "4519 JP",
+        "name": "CHUGAI PHARMACEUTICAL CO LTD",
+        "shares": 1000,
+        "weight": 0.41
+    },
+    {
+        "code": "8697 JP",
+        "name": "JAPAN EXCHANGE GROUP INC",
+        "shares": 3200,
+        "weight": 0.41
+    },
+    {
+        "code": "9697 JP",
+        "name": "CAPCOM CO LTD",
+        "shares": 1600,
+        "weight": 0.41
+    },
+    {
+        "code": "6367 JP",
+        "name": "DAIKIN INDUSTRIES LTD",
+        "shares": 300,
+        "weight": 0.4
+    },
+    {
+        "code": "4004 JP",
+        "name": "Resonac控股公司",
+        "shares": 500,
+        "weight": 0.4
+    },
+    {
+        "code": "5108 JP",
+        "name": "BRIDGESTONE CORP",
+        "shares": 1600,
+        "weight": 0.39
+    },
+    {
+        "code": "8604 JP",
+        "name": "NOMURA HOLDINGS INC",
+        "shares": 4900,
+        "weight": 0.38
+    },
+    {
+        "code": "5803 JP",
+        "name": "Fujikura Ltd",
+        "shares": 2800,
+        "weight": 0.38
+    },
+    {
+        "code": "6762 JP",
+        "name": "TDK CORP",
+        "shares": 2700,
+        "weight": 0.38
+    },
+    {
+        "code": "8630 JP",
+        "name": "SOMPO HOLDINGS INC",
+        "shares": 900,
+        "weight": 0.37
+    },
+    {
+        "code": "4091 JP",
+        "name": "NIPPON SANSO HOLDINGS CORP",
+        "shares": 1000,
+        "weight": 0.36
+    },
+    {
+        "code": "9531 JP",
+        "name": "TOKYO GAS CO LTD",
+        "shares": 900,
+        "weight": 0.36
+    },
+    {
+        "code": "8331 JP",
+        "name": "CHIBA BANK LTD/THE",
+        "shares": 2600,
+        "weight": 0.35
+    },
+    {
+        "code": "9532 JP",
+        "name": "OSAKA GAS CO LTD",
+        "shares": 1000,
+        "weight": 0.35
+    },
+    {
+        "code": "5401 JP",
+        "name": "NIPPON STEEL CORP",
+        "shares": 8700,
+        "weight": 0.33
+    },
+    {
+        "code": "8473 JP",
+        "name": "SBI HOLDINGS INC",
+        "shares": 2100,
+        "weight": 0.32
+    },
+    {
+        "code": "6301 JP",
+        "name": "KOMATSU LTD",
+        "shares": 900,
+        "weight": 0.31
+    },
+    {
+        "code": "6361 JP",
+        "name": "EBARA CORP",
+        "shares": 1500,
+        "weight": 0.31
+    },
+    {
+        "code": "6902 JP",
+        "name": "DENSO CORP",
+        "shares": 2700,
+        "weight": 0.3
+    },
+    {
+        "code": "4307 JP",
+        "name": "NOMURA RESEARCH INSTITUTE LT",
+        "shares": 700,
+        "weight": 0.29
+    },
+    {
+        "code": "8750 JP",
+        "name": "DAI-ICHI LIFE HOLDINGS INC",
+        "shares": 2900,
+        "weight": 0.29
+    },
+    {
+        "code": "3407 JP",
+        "name": "ASAHI KASEI CORP",
+        "shares": 3200,
+        "weight": 0.29
+    },
+    {
+        "code": "5020 JP",
+        "name": "ENEOS HOLDINGS INC",
+        "shares": 4000,
+        "weight": 0.27
+    },
+    {
+        "code": "4689 JP",
+        "name": "Z HOLDINGS CORP",
+        "shares": 9200,
+        "weight": 0.27
+    },
+    {
+        "code": "1801 JP",
+        "name": "TAISEI CORP",
+        "shares": 400,
+        "weight": 0.26
+    },
+    {
+        "code": "8136 JP",
+        "name": "SANRIO CO LTD",
+        "shares": 4400,
+        "weight": 0.26
+    },
+    {
+        "code": "1802 JP",
+        "name": "OBAYASHI CORP",
+        "shares": 1300,
+        "weight": 0.25
+    },
+    {
+        "code": "9434 JP",
+        "name": "SOFTBANK CORP",
+        "shares": 18100,
+        "weight": 0.25
+    },
+    {
+        "code": "7733 JP",
+        "name": "OLYMPUS CORP",
+        "shares": 2200,
+        "weight": 0.24
+    },
+    {
+        "code": "4661 JP",
+        "name": "ORIENTAL LAND CO LTD",
+        "shares": 1100,
+        "weight": 0.23
+    },
+    {
+        "code": "4062 JP",
+        "name": "揖斐電有限公司",
+        "shares": 700,
+        "weight": 0.23
+    },
+    {
+        "code": "6971 JP",
+        "name": "KYOCERA CORP",
+        "shares": 1400,
+        "weight": 0.23
+    },
+    {
+        "code": "4911 JP",
+        "name": "SHISEIDO CO LTD",
+        "shares": 900,
+        "weight": 0.22
+    },
+    {
+        "code": "7550 JP",
+        "name": "ZENSHO HOLDINGS CO LTD",
+        "shares": 300,
+        "weight": 0.22
+    },
+    {
+        "code": "4523 JP",
+        "name": "EISAI CO LTD",
+        "shares": 700,
+        "weight": 0.22
+    },
+    {
+        "code": "3382 JP",
+        "name": "SEVEN & I HOLDINGS CO LTD",
+        "shares": 1700,
+        "weight": 0.21
+    },
+    {
+        "code": "6920 JP",
+        "name": "LASERTEC CORP",
+        "shares": 100,
+        "weight": 0.21
+    },
+    {
+        "code": "5016 JP",
+        "name": "JX ADVANCED METALS CORP",
+        "shares": 1800,
+        "weight": 0.2
+    },
+    {
+        "code": "6504 JP",
+        "name": "FUJI ELECTRIC CO LTD",
+        "shares": 300,
+        "weight": 0.19
+    },
+    {
+        "code": "4507 JP",
+        "name": "SHIONOGI & CO LTD",
+        "shares": 1000,
+        "weight": 0.19
+    },
+    {
+        "code": "5801 JP",
+        "name": "Furukawa Electric Co Ltd",
+        "shares": 1500,
+        "weight": 0.18
+    },
+    {
+        "code": "2503 JP",
+        "name": "KIRIN HOLDINGS CO LTD",
+        "shares": 900,
+        "weight": 0.16
+    },
+    {
+        "code": "1928 JP",
+        "name": "SEKISUI HOUSE LTD",
+        "shares": 800,
+        "weight": 0.15
+    },
+    {
+        "code": "4755 JP",
+        "name": "Rakuten Group Inc",
+        "shares": 4700,
+        "weight": 0.15
+    },
+    {
+        "code": "9843 JP",
+        "name": "NITORI HOLDINGS CO LTD",
+        "shares": 700,
+        "weight": 0.14
+    },
+    {
+        "code": "9502 JP",
+        "name": "CHUBU ELECTRIC POWER CO INC",
+        "shares": 1000,
+        "weight": 0.14
+    },
+    {
+        "code": "1925 JP",
+        "name": "DAIWA HOUSE INDUSTRY CO LTD",
+        "shares": 1000,
+        "weight": 0.13
+    },
+    {
+        "code": "4768 JP",
+        "name": "OTSUKA CORP",
+        "shares": 500,
+        "weight": 0.12
+    },
+    {
+        "code": "5713 JP",
+        "name": "SUMITOMO METAL MINING CO LTD",
+        "shares": 300,
+        "weight": 0.11
+    },
+    {
+        "code": "9503 JP",
+        "name": "KANSAI ELECTRIC POWER CO INC",
+        "shares": 700,
+        "weight": 0.1
+    },
+    {
+        "code": "2502 JP",
+        "name": "ASAHI GROUP HOLDINGS LTD",
+        "shares": 700,
+        "weight": 0.07
+    },
+    {
+        "code": "6479 JP",
+        "name": "MINEBEA MITSUMI INC",
+        "shares": 300,
+        "weight": 0.05
+    },
+    {
+        "code": "8601 JP",
+        "name": "DAIWA SECURITIES GROUP INC",
+        "shares": 500,
+        "weight": 0.05
+    },
+    {
+        "code": "7735 JP",
+        "name": "SCREEN HOLDINGS CO LTD",
+        "shares": 100,
+        "weight": 0.04
+    },
+    {
+        "code": "2801 JP",
+        "name": "KIKKOMAN CORP",
+        "shares": 400,
+        "weight": 0.04
+    },
+    {
+        "code": "5706 JP",
+        "name": "MITSUI MINING & SMELTING CO",
+        "shares": 400,
+        "weight": 0.03
+    }
+]

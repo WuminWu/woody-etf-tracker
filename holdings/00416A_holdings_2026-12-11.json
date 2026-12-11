@@ -1,0 +1,176 @@
+[
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 295000,
+    "weight": 9.943
+  },
+  {
+    "code": "3081",
+    "name": "聯亞",
+    "shares": 275000,
+    "weight": 7.0323
+  },
+  {
+    "code": "3443",
+    "name": "創意",
+    "shares": 68000,
+    "weight": 6.7447
+  },
+  {
+    "code": "3017",
+    "name": "奇鋐",
+    "shares": 150000,
+    "weight": 5.7474
+  },
+  {
+    "code": "2383",
+    "name": "台光電",
+    "shares": 94000,
+    "weight": 5.6587
+  },
+  {
+    "code": "3653",
+    "name": "健策",
+    "shares": 65000,
+    "weight": 5.1446
+  },
+  {
+    "code": "6510",
+    "name": "精測",
+    "shares": 116000,
+    "weight": 4.1432
+  },
+  {
+    "code": "3491",
+    "name": "昇達科",
+    "shares": 150000,
+    "weight": 3.5466
+  },
+  {
+    "code": "8046",
+    "name": "南電",
+    "shares": 340000,
+    "weight": 3.1528
+  },
+  {
+    "code": "5274",
+    "name": "信驊",
+    "shares": 16000,
+    "weight": 2.8775
+  },
+  {
+    "code": "2368",
+    "name": "金像電",
+    "shares": 260000,
+    "weight": 2.8252
+  },
+  {
+    "code": "3008",
+    "name": "大立光",
+    "shares": 42000,
+    "weight": 2.7432
+  },
+  {
+    "code": "6223",
+    "name": "旺矽",
+    "shares": 40000,
+    "weight": 2.6696
+  },
+  {
+    "code": "8996",
+    "name": "高力",
+    "shares": 130000,
+    "weight": 2.6486
+  },
+  {
+    "code": "2308",
+    "name": "台達電",
+    "shares": 150000,
+    "weight": 2.4021
+  },
+  {
+    "code": "2059",
+    "name": "川湖",
+    "shares": 24000,
+    "weight": 2.3644
+  },
+  {
+    "code": "6515",
+    "name": "穎崴",
+    "shares": 44000,
+    "weight": 2.3426
+  },
+  {
+    "code": "3661",
+    "name": "世芯-KY",
+    "shares": 36000,
+    "weight": 2.2728
+  },
+  {
+    "code": "1303",
+    "name": "南亞",
+    "shares": 600000,
+    "weight": 2.2386
+  },
+  {
+    "code": "3529",
+    "name": "力旺",
+    "shares": 42000,
+    "weight": 2.1798
+  },
+  {
+    "code": "6213",
+    "name": "聯茂",
+    "shares": 278000,
+    "weight": 2.1584
+  },
+  {
+    "code": "2454",
+    "name": "聯發科",
+    "shares": 36000,
+    "weight": 2.1038
+  },
+  {
+    "code": "6187",
+    "name": "萬潤",
+    "shares": 170000,
+    "weight": 2.0211
+  },
+  {
+    "code": "2455",
+    "name": "全新",
+    "shares": 350000,
+    "weight": 1.7578
+  },
+  {
+    "code": "3665",
+    "name": "貿聯 -KY",
+    "shares": 79000,
+    "weight": 1.7155
+  },
+  {
+    "code": "7856",
+    "name": "漢測",
+    "shares": 61000,
+    "weight": 1.5701
+  },
+  {
+    "code": "3167",
+    "name": "大量",
+    "shares": 165000,
+    "weight": 1.5439
+  },
+  {
+    "code": "6446",
+    "name": "藥華藥",
+    "shares": 59000,
+    "weight": 1.2713
+  },
+  {
+    "code": "3455",
+    "name": "由田",
+    "shares": 59000,
+    "weight": 0.1301
+  }
+]
