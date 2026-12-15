@@ -17,13 +17,26 @@ export_history.py
 }
 
 陣列順序：[日期, 加減碼股數, 加減碼金額]，依日期降序排列（最新在前）。
+
+清倉與零星部位（2026-12-15 補）：試算表只寫 todayWeight > 0 的列（sheets_helper；快照／週報依賴這個語意，刻意不改），
+被濾掉的有兩種：①整檔賣光；②砍到只剩零星股數、權重四捨五入成 0.00%（例：00981A／00403A 常留 1 張）。
+history.json 因此完全沒有清倉，也漏了「砍到剩 1 張」那天的大額減碼，網頁「加減碼紀錄」的累計股數／金額都偏多。
+現在補推算：試算表某天**沒有列**的股票，照管線自己的比法（本機持股檔：當天 vs 前一份）算股數變動，有變動就補一筆。
+  - 只推算試算表有這檔 ETF 資料的日期（沒寫進試算表的日子不推，例如上線基準日、被 sanity 擋下的日子）
+  - 金額＝股數變動 × 當天收盤：台股 price_cache/{日期}.json（官方收盤）→ 同一天其他 ETF 列裡的同一檔股價
+    → 這檔股票更早最近一筆股價（海外清倉多半落在這裡，約差一日漲跌）
+  - 期貨等非個股代號（market_utils.is_stock_code）不補
 """
 
+import glob
 import json
 import logging
 import os
+import re
 from collections import defaultdict
 from pathlib import Path
+
+from market_utils import is_stock_code
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -47,6 +60,95 @@ def _get_service():
     except Exception as e:
         log.warning(f"Google Sheets auth failed: {e}")
         return None
+
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _cached_close(date_str, code, _cache={}):
+    """本機 price_cache 的台股官方收盤；沒有快取或沒有這檔回 None（不連網）。"""
+    if date_str not in _cache:
+        try:
+            with open(os.path.join(_HERE, "price_cache", f"{date_str}.json"), encoding="utf-8") as f:
+                _cache[date_str] = json.load(f)
+        except (OSError, ValueError):
+            _cache[date_str] = {}
+    v = _cache[date_str].get(code)
+    return float(v) if v else None
+
+
+def _f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _load_local(etf, holdings_dir, _cache={}):
+    """本機持股檔 {日期: {代號: 股數}}（holdings/{etf}_holdings_{日期}.json）。"""
+    key = (etf, holdings_dir)
+    if key not in _cache:
+        out = {}
+        for f in glob.glob(os.path.join(holdings_dir, f"{etf}_holdings_*.json")):
+            m = re.search(r"_holdings_(\d{4}-\d{2}-\d{2})\.json$", f)
+            if not m:
+                continue
+            try:
+                with open(f, encoding="utf-8") as fp:
+                    out[m.group(1)] = {str(h.get("code")): int(h.get("shares") or 0) for h in json.load(fp)}
+            except (OSError, ValueError):
+                continue
+        _cache[key] = out
+    return _cache[key]
+
+
+def infer_missing_events(rows, holdings_dir=None, close_on=_cached_close):
+    """試算表沒寫到的股數變動（清倉、砍到零星股數）。rows＝已去表頭的 A:J 列。
+    回傳 [(etf, code, date, diffShares, diffAmount)]。"""
+    in_sheet = defaultdict(lambda: defaultdict(set))   # etf -> date -> {code}
+    px_on = {}                                          # (date, code) -> 任一 ETF 當天記錄的股價
+    px_hist = defaultdict(list)                         # code -> [(date, price)]
+    for r in rows:
+        r = r + [""] * (10 - len(r))
+        d, etf, code = r[0], r[1], r[2]
+        if not (d and etf and code):
+            continue
+        in_sheet[etf][d].add(code)
+        p = _f(r[7])
+        if p > 0:
+            px_on.setdefault((d, code), p)
+            px_hist[code].append((d, p))
+    for v in px_hist.values():
+        v.sort()
+
+    def price(code, d):
+        if " " not in code:
+            c = close_on(d, code)
+            if c:
+                return c
+        if (d, code) in px_on:
+            return px_on[(d, code)]
+        earlier = [p for (dd, p) in px_hist.get(code, []) if dd <= d]
+        return earlier[-1] if earlier else 0.0
+
+    out = []
+    for etf, by_date in in_sheet.items():
+        local = _load_local(etf, holdings_dir or os.path.join(_HERE, "holdings"))
+        ldates = sorted(local)
+        for d in sorted(by_date):
+            if d not in local:
+                continue
+            prevs = [x for x in ldates if x < d]
+            if not prevs:
+                continue
+            cur, prev = local[d], local[prevs[-1]]
+            for code in sorted(set(cur) | set(prev)):
+                if code in by_date[d] or not is_stock_code(code):
+                    continue
+                ds = cur.get(code, 0) - prev.get(code, 0)
+                if ds:
+                    out.append((etf, code, d, ds, round(ds * price(code, d), 2)))
+    return out
 
 
 def main():
@@ -95,6 +197,12 @@ def main():
             da = 0.0
         history[etf][stock_code].append([date, ds, round(da, 2)])
         kept += 1
+
+    extra = infer_missing_events(rows[1:])
+    for etf, code, d, ds, da in extra:
+        history[etf][code].append([d, ds, da])
+    log.info(f"補推算試算表沒寫到的變動 {len(extra)} 筆（清倉 {sum(1 for e in extra if e[3] < 0)}、"
+             f"零星部位加碼 {sum(1 for e in extra if e[3] > 0)}）")
 
     # 依日期降序排列（最新在前）
     for etf in history:
