@@ -858,5 +858,25 @@
     },
     "risk": "RR4",
     "riskVerified": true
+  },
+  {
+    "code": "00986A",
+    "name": "主動台新龍頭成長",
+    "fullName": "主動台新龍頭成長",
+    "shortName": "台新龍頭成長",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2025-08-27",
+      10.0
+    ],
+    "dist": {
+      "freq": "年配息",
+      "months": [],
+      "day": 0,
+      "note": "年配息（台新官網「收益分配：年配」；配息月份與除息日待確認；2025/08/27上市）"
+    },
+    "risk": "RR3",
+    "riskVerified": true
   }
 ]

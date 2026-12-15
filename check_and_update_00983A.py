@@ -18,6 +18,7 @@ import http.client
 import json
 import logging
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -110,7 +111,9 @@ def parse(data, names):
         if not code or weight <= 0 or shares <= 0:
             continue
         name = str(it.get("name_", "")).strip()
-        holdings.append({"code": code, "name": names.get(code, name),
+        if not re.search(r"[\u4e00-\u9fff]", name):   # 中信給的是中文名，保留；非中文才換成他檔的慣用名
+            name = names.get(code, name)
+        holdings.append({"code": code, "name": name,
                          "shares": shares, "weight": weight})
     log.info(f"AUM {aum:,} NTD, units {units:,}, date {data_date}, {len(holdings)} stocks")
     return holdings, aum, units, data_date

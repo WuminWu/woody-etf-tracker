@@ -1,10 +1,13 @@
 """
 tsit.py
 -------
-台新投信 ETF 頁面（tsit.com.tw/ETF/Home/ETFSeriesDetail/{代號}）的抓取與解析，00987A、00416A 共用。
+台新投信 ETF 頁面（tsit.com.tw/ETF/Home/ETFSeriesDetail/{代號}）的抓取與解析，00987A、00416A、00986A 共用。
 
 - 純靜態 HTML，urllib 直接抓，不需 Playwright
 - 持股表：代號帶 " TT" 後綴（解析時去掉），用「4 碼數字」辨識持股列；掃描全部 <tr>，不限表格編號
+- 混合持股（mixed=True，00986A 台新龍頭成長）：台股 "2330 TT" 之外還有 Bloomberg 代號的海外股（"GOOGL US"、"SU FP"、"IFX GY"），
+  用 ab.convert_code 轉成專案的「TICKER 市場」；其餘（含彭博代碼那列 "00986A TT"）照舊略過。
+  這類基金頁面日期是前一交易日（T+1），呼叫端的 expected_date 要給前一交易日
 - 持股日：頁面「日期」(PUB_DATE) 是 T+1 申購買回清單日，清單內容是 T 日收盤後部位，
   所以取「YYYY/M/D每基數實際申購總價金」的日期當持股日（parse_holdings_date）。
   呼叫端拿它跟今天比，不同就是官網還沒換日，不能寫入
@@ -25,8 +28,9 @@ class HoldingsTableParser(HTMLParser):
     """Scans ALL table rows — any row whose first cell looks like a stock code
     (4-digit number optionally followed by ' TT') is treated as a holding."""
 
-    def __init__(self):
+    def __init__(self, mixed=False):
         super().__init__()
+        self.mixed = mixed
         self.in_tr = False
         self.in_td = False
         self.current_row = []
@@ -57,7 +61,12 @@ class HoldingsTableParser(HTMLParser):
     def _process_row(self, row):
         try:
             code = row[0].replace(" TT", "").strip()
-            if not re.fullmatch(r'\d{4}', code):
+            if self.mixed and not re.fullmatch(r'\d{4}', code):
+                import ab   # 延後匯入：只有混合持股的基金才用到
+                code, _ = ab.convert_code(row[0].strip())
+                if not code or not re.fullmatch(r'[A-Z0-9.\-]+ [A-Z]{2}', code):
+                    return
+            elif not re.fullmatch(r'\d{4}', code):
                 return
             name = row[1].strip()
             shares = int(float(row[2].replace(",", "").strip()))
@@ -80,8 +89,8 @@ def fetch_page(code):
         return None
 
 
-def parse_holdings(html):
-    parser = HoldingsTableParser()
+def parse_holdings(html, mixed=False):
+    parser = HoldingsTableParser(mixed=mixed)
     parser.feed(html)
     log.info(f"Parsed {len(parser.holdings)} holdings from page")
     return parser.holdings
@@ -111,12 +120,12 @@ def parse_aum(html):
     return aum_ntd, units
 
 
-def fetch(code, expected_date):
+def fetch(code, expected_date, mixed=False):
     """抓頁面並驗證持股日。回傳 (holdings, aum_ntd, units)；官網尚未換到 expected_date 時 holdings 為 None。"""
     html = fetch_page(code)
     if not html:
         return None, 0, 0
-    holdings = parse_holdings(html)
+    holdings = parse_holdings(html, mixed=mixed)
     aum_ntd, units = parse_aum(html)
     page_date = parse_holdings_date(html)
     if holdings and page_date != expected_date:

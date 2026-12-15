@@ -1,15 +1,15 @@
 {
     "meta": {
         "manager": "唐祖蔭、王建武",
-        "ytd": "-9.68",
-        "etfPrice": 10.73,
-        "priceChange": -0.74,
+        "ytd": "-9.26",
+        "etfPrice": 10.78,
+        "priceChange": -0.28,
         "prevPrice": 10.81,
         "priceDate": "2026-12-15",
         "nav": 10.696,
         "premium": 1.07,
         "dataDate": "2026-12-14",
-        "lastUpdate": "2026-12-15 10:49",
+        "lastUpdate": "2026-12-15 21:50",
         "totalShares": 71186,
         "prevTotalShares": 0,
         "totalMarketCap": 7.61,
@@ -32,7 +32,7 @@
         },
         {
             "code": "TSLA US",
-            "name": "TESLA INC(特斯拉公司)",
+            "name": "特斯拉公司",
             "shares": 5580,
             "prevShares": 5580,
             "price": 11980.91,
@@ -45,7 +45,7 @@
         },
         {
             "code": "SHOP US",
-            "name": "Shopify Inc",
+            "name": "Shopify公司",
             "shares": 8253,
             "prevShares": 8253,
             "price": 5426.88,
@@ -58,7 +58,7 @@
         },
         {
             "code": "AMZN US",
-            "name": "AMAZON.COM INC(亞馬遜公司)",
+            "name": "亞馬遜公司",
             "shares": 4823,
             "prevShares": 4823,
             "price": 8369.49,
@@ -71,7 +71,7 @@
         },
         {
             "code": "META US",
-            "name": "META PLATFORMS INC(Meta平台公司)",
+            "name": "Meta平台公司",
             "shares": 1716,
             "prevShares": 1716,
             "price": 21780.89,
@@ -84,7 +84,7 @@
         },
         {
             "code": "PLTR US",
-            "name": "PALANTIR TECHNOLOGIES INC-A",
+            "name": "帕蘭提爾科技公司",
             "shares": 5649,
             "prevShares": 5649,
             "price": 5812.18,
@@ -97,7 +97,7 @@
         },
         {
             "code": "AMD US",
-            "name": "Advanced Micro Devices Inc",
+            "name": "超微半導體公司",
             "shares": 2360,
             "prevShares": 2360,
             "price": 13498.64,
@@ -110,7 +110,7 @@
         },
         {
             "code": "MSFT US",
-            "name": "微軟公司",
+            "name": "微軟",
             "shares": 2229,
             "prevShares": 2229,
             "price": 14149.28,
@@ -136,7 +136,7 @@
         },
         {
             "code": "GOOG US",
-            "name": "Alphabet Inc",
+            "name": "Alphabet公司 Class C",
             "shares": 3073,
             "prevShares": 3073,
             "price": 8692.0,
@@ -175,7 +175,7 @@
         },
         {
             "code": "TSM US",
-            "name": "Taiwan Semiconductor Manufacturing Co Ltd",
+            "name": "台積電",
             "shares": 1955,
             "prevShares": 1955,
             "price": 10679.95,
@@ -201,7 +201,7 @@
         },
         {
             "code": "NET US",
-            "name": "CLOUDFLARE INC - CLASS A",
+            "name": "Cloudflare公司",
             "shares": 1771,
             "prevShares": 1771,
             "price": 10294.65,
@@ -266,7 +266,7 @@
         },
         {
             "code": "NVDA US",
-            "name": "NVIDIA Corp",
+            "name": "輝達",
             "shares": 3607,
             "prevShares": 3607,
             "price": 4084.95,
@@ -292,7 +292,7 @@
         },
         {
             "code": "GOOGL US",
-            "name": "ALPHABET INC-CL A(Alphabet公司)",
+            "name": "Alphabet公司 Class A",
             "shares": 1389,
             "prevShares": 1389,
             "price": 8809.31,
@@ -305,7 +305,7 @@
         },
         {
             "code": "RKLB US",
-            "name": "ROCKET LAB CORP",
+            "name": "火箭實驗室美國公司",
             "shares": 6312,
             "prevShares": 6312,
             "price": 1880.89,
@@ -318,7 +318,7 @@
         },
         {
             "code": "CRWD US",
-            "name": "CROWDSTRIKE HOLDINGS INC - A",
+            "name": "Crowdstrike控股公司",
             "shares": 1512,
             "prevShares": 1512,
             "price": 7512.31,
@@ -331,7 +331,7 @@
         },
         {
             "code": "AVGO US",
-            "name": "Broadcom Inc",
+            "name": "博通公司",
             "shares": 879,
             "prevShares": 879,
             "price": 11503.42,
@@ -435,7 +435,7 @@
         },
         {
             "code": "SNOW US",
-            "name": "SNOWFLAKE INC-CLASS A(Snowflake公司)",
+            "name": "Snowflake公司",
             "shares": 476,
             "prevShares": 476,
             "price": 9189.65,
@@ -474,7 +474,7 @@
         },
         {
             "code": "DE US",
-            "name": "DEERE AND CO",
+            "name": "迪爾",
             "shares": 181,
             "prevShares": 181,
             "price": 20689.76,
@@ -526,7 +526,7 @@
         },
         {
             "code": "TER US",
-            "name": "Teradyne Inc",
+            "name": "泰瑞達公司",
             "shares": 66,
             "prevShares": 66,
             "price": 7270.76,
