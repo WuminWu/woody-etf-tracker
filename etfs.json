@@ -878,5 +878,30 @@
     },
     "risk": "RR3",
     "riskVerified": true
+  },
+  {
+    "code": "00404A",
+    "name": "主動聯博動能50",
+    "fullName": "主動聯博動能50",
+    "shortName": "聯博動能50",
+    "group": "tw",
+    "t1": false,
+    "ipo": [
+      "2026-06-09",
+      10.0
+    ],
+    "dist": {
+      "freq": "季配息",
+      "months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "day": 16,
+      "note": "季配息：3/6/9/12月（聯博官網 dividendPayoutFrequency＝quarterly；已知除息日 2026/09/16、12/16，取 16 日；2026/06/09上市）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
   }
 ]
