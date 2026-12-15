@@ -9,7 +9,8 @@ test_info.html
 *.xlsx
 logs/
 google_sa.json
-.claude/
+.claude/*
+!.claude/skills/
 price_cache/
 
 # 早期除錯傾印（留在本機、不進 git）
