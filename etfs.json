@@ -778,5 +778,45 @@
     },
     "risk": "RR4",
     "riskVerified": true
+  },
+  {
+    "code": "00423A",
+    "name": "主動聯博全球高息",
+    "fullName": "主動聯博全球高息",
+    "shortName": "聯博全球高息",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2026-12-10",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待官網確認（聯博全球高息增長主動式ETF，結合掩護性買權；上市2026/12/10）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
+  },
+  {
+    "code": "00425A",
+    "name": "主動聯博未來龍頭",
+    "fullName": "主動聯博未來龍頭",
+    "shortName": "聯博未來龍頭",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2026-12-10",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待官網確認（聯博未來趨勢創新龍頭主動式ETF；上市2026/12/10）"
+    },
+    "risk": "RR4",
+    "riskVerified": false
   }
 ]

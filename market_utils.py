@@ -22,6 +22,10 @@ YF_SUFFIX = {
     # NO 挪威、DC 丹麥、FH 芬蘭、BB 比利時、AV 奧地利、PL 葡萄牙、ID 愛爾蘭）
     "SW": ".SW", "IM": ".MI", "SM": ".MC", "SS": ".ST", "NO": ".OL", "DC": ".CO",
     "FH": ".HE", "BB": ".BR", "AV": ".VI", "PL": ".LS", "ID": ".IR",
+    # 加拿大／澳洲／紐西蘭（2026-12 為聯博 00423A／00425A 新增）
+    "CT": ".TO", "AT": ".AX", "NZ": ".NZ",
+    # LU＝倫敦掛牌但 Yahoo 報價是美元（不是便士）：目前只有 Compass（CPG.L）
+    "LU": ".L",
 }
 
 CCY = {
@@ -30,12 +34,13 @@ CCY = {
     "LN": "GBP", "SG": "SGD", "CH": "CNY",
     "SW": "CHF", "IM": "EUR", "SM": "EUR", "SS": "SEK", "NO": "NOK", "DC": "DKK",
     "FH": "EUR", "BB": "EUR", "AV": "EUR", "PL": "EUR", "ID": "EUR",
+    "CT": "CAD", "AT": "AUD", "NZ": "NZD", "LU": "USD",
 }
 
 # 北歐股別代號：來源不帶連字號（ERICB、NOVOB），Yahoo 要 ERIC-B.ST、NOVO-B.CO。
 # 以「結尾是 A／B 且前面至少 3 碼」判斷；少數不是股別的例外列在 _NO_DASH。
 _DASH_MARKETS = {"SS", "FH", "DC"}
-_NO_DASH = {"ALFA", "TELIA"}   # 結尾剛好是 A 但不是股別
+_NO_DASH = {"ALFA", "TELIA", "PNDORA"}   # 結尾剛好是 A 但不是股別
 
 # 照規則轉出來 Yahoo 仍查不到的個別代號：(市場, 代號) → 完整 yfinance 代號
 _YF_OVERRIDE = {
@@ -43,6 +48,7 @@ _YF_OVERRIDE = {
     ("ID", "AIBG"): "A5G.IR",         # AIB Group
     ("FH", "NDA"): "NDA-FI.HE",       # Nordea（赫爾辛基）
     ("SS", "TIGO"): "TIGO-SDB.ST",    # Millicom 瑞典存託憑證
+    ("SG", "DBS"): "D05.SI",          # 星展銀行（新加坡交易所代號 D05）
 }
 
 

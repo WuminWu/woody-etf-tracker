@@ -1,0 +1,644 @@
+[
+    {
+        "code": "FWONK US",
+        "name": "LIBERTY MEDIA CORPORATION",
+        "shares": 820,
+        "weight": 1.02
+    },
+    {
+        "code": "LSCC US",
+        "name": "萊迪斯半導體公司",
+        "shares": 785,
+        "weight": 1.3
+    },
+    {
+        "code": "DHR US",
+        "name": "DANAHER CORPORATION",
+        "shares": 293,
+        "weight": 0.72
+    },
+    {
+        "code": "EW US",
+        "name": "EDWARDS LIFESCIENCES CORP",
+        "shares": 728,
+        "weight": 0.85
+    },
+    {
+        "code": "6857 JP",
+        "name": "Advantest Corp",
+        "shares": 375,
+        "weight": 0.66
+    },
+    {
+        "code": "SPOT US",
+        "name": "Spotify Technology SA",
+        "shares": 139,
+        "weight": 0.98
+    },
+    {
+        "code": "3008",
+        "name": "大立光",
+        "shares": 320,
+        "weight": 0.42
+    },
+    {
+        "code": "DT US",
+        "name": "DYNATRACE INC",
+        "shares": 970,
+        "weight": 0.49
+    },
+    {
+        "code": "RKLB US",
+        "name": "ROCKET LAB CORP",
+        "shares": 460,
+        "weight": 0.28
+    },
+    {
+        "code": "CIEN US",
+        "name": "Ciena Corp",
+        "shares": 182,
+        "weight": 0.49
+    },
+    {
+        "code": "TWLO US",
+        "name": "TWILIO INC - A SHRS",
+        "shares": 161,
+        "weight": 0.3
+    },
+    {
+        "code": "DE US",
+        "name": "DEERE AND CO",
+        "shares": 70,
+        "weight": 0.49
+    },
+    {
+        "code": "QNT US",
+        "name": "QUANTINUUM INC",
+        "shares": 1081,
+        "weight": 0.61
+    },
+    {
+        "code": "EBAY US",
+        "name": "EBAY INC",
+        "shares": 551,
+        "weight": 0.65
+    },
+    {
+        "code": "IFX GY",
+        "name": "INFINEON TECHNOLOGIES AG",
+        "shares": 1202,
+        "weight": 0.66
+    },
+    {
+        "code": "6098 JP",
+        "name": "RECRUIT HOLDINGS CO LTD",
+        "shares": 430,
+        "weight": 0.48
+    },
+    {
+        "code": "LLY US",
+        "name": "禮來公司",
+        "shares": 160,
+        "weight": 2.44
+    },
+    {
+        "code": "CLS US",
+        "name": "Celestica Inc",
+        "shares": 279,
+        "weight": 0.63
+    },
+    {
+        "code": "LRCX US",
+        "name": "Lam Research Corp",
+        "shares": 250,
+        "weight": 0.51
+    },
+    {
+        "code": "NOC US",
+        "name": "NORTHROP GRUMMAN CORPORATION",
+        "shares": 164,
+        "weight": 1.03
+    },
+    {
+        "code": "AMAT US",
+        "name": "應用材料",
+        "shares": 220,
+        "weight": 0.76
+    },
+    {
+        "code": "U US",
+        "name": "UNITY SOFTWARE INC",
+        "shares": 1175,
+        "weight": 0.69
+    },
+    {
+        "code": "ILMN US",
+        "name": "ILLUMINA INC",
+        "shares": 186,
+        "weight": 0.41
+    },
+    {
+        "code": "SN US",
+        "name": "SharkNinja公司",
+        "shares": 210,
+        "weight": 0.56
+    },
+    {
+        "code": "6920 JP",
+        "name": "LASERTEC CORP",
+        "shares": 218,
+        "weight": 0.55
+    },
+    {
+        "code": "SMTC US",
+        "name": "SEMTECH CORP",
+        "shares": 599,
+        "weight": 0.69
+    },
+    {
+        "code": "A US",
+        "name": "AGILENT TECHNOLOGIES INC",
+        "shares": 374,
+        "weight": 0.73
+    },
+    {
+        "code": "RVTY US",
+        "name": "REVVITY INC",
+        "shares": 298,
+        "weight": 0.49
+    },
+    {
+        "code": "AVGO US",
+        "name": "Broadcom Inc",
+        "shares": 799,
+        "weight": 3.11
+    },
+    {
+        "code": "KRMN US",
+        "name": "KARMAN HOLDINGS INC",
+        "shares": 1159,
+        "weight": 0.44
+    },
+    {
+        "code": "ANT US",
+        "name": "ANTHROPIC PBC-CL A",
+        "shares": 1065,
+        "weight": 1.44
+    },
+    {
+        "code": "MU US",
+        "name": "Micron Technology Inc",
+        "shares": 179,
+        "weight": 1.5
+    },
+    {
+        "code": "CRWD US",
+        "name": "CROWDSTRIKE HOLDINGS INC - A",
+        "shares": 686,
+        "weight": 1.76
+    },
+    {
+        "code": "CARR US",
+        "name": "CARRIER GLOBAL CORP-WI",
+        "shares": 1263,
+        "weight": 0.7
+    },
+    {
+        "code": "BSX US",
+        "name": "BOSTON SCIENTIFIC CORP",
+        "shares": 997,
+        "weight": 0.49
+    },
+    {
+        "code": "2454",
+        "name": "聯發科",
+        "shares": 850,
+        "weight": 0.99
+    },
+    {
+        "code": "DASH US",
+        "name": "DoorDash公司",
+        "shares": 285,
+        "weight": 0.54
+    },
+    {
+        "code": "005930 KS",
+        "name": "Samsung Electronics Co Ltd",
+        "shares": 643,
+        "weight": 0.95
+    },
+    {
+        "code": "SITM US",
+        "name": "SiTime Corp",
+        "shares": 321,
+        "weight": 0.53
+    },
+    {
+        "code": "GFS US",
+        "name": "GLOBALFOUNDRIES INC",
+        "shares": 598,
+        "weight": 0.24
+    },
+    {
+        "code": "MPWR US",
+        "name": "MONOLITHIC POWER SYSTEMS INC",
+        "shares": 51,
+        "weight": 0.77
+    },
+    {
+        "code": "META US",
+        "name": "META PLATFORMS INC(Meta平台公司)",
+        "shares": 446,
+        "weight": 3.4
+    },
+    {
+        "code": "PLTR US",
+        "name": "PALANTIR TECHNOLOGIES INC-A",
+        "shares": 778,
+        "weight": 1.55
+    },
+    {
+        "code": "EQIX US",
+        "name": "EQUINIX INC REIT",
+        "shares": 102,
+        "weight": 1.12
+    },
+    {
+        "code": "AAPL US",
+        "name": "蘋果公司",
+        "shares": 252,
+        "weight": 0.95
+    },
+    {
+        "code": "ITT US",
+        "name": "ITT INC",
+        "shares": 329,
+        "weight": 0.82
+    },
+    {
+        "code": "DDOG US",
+        "name": "DATADOG INC - CLASS A",
+        "shares": 491,
+        "weight": 0.9
+    },
+    {
+        "code": "SHOP US",
+        "name": "Shopify Inc",
+        "shares": 667,
+        "weight": 1.19
+    },
+    {
+        "code": "PRY IM",
+        "name": "PRYSMIAN SPA",
+        "shares": 543,
+        "weight": 0.66
+    },
+    {
+        "code": "NTAP US",
+        "name": "NETAPP INC",
+        "shares": 311,
+        "weight": 0.57
+    },
+    {
+        "code": "FFIV US",
+        "name": "F5 INC",
+        "shares": 112,
+        "weight": 0.5
+    },
+    {
+        "code": "RGEN US",
+        "name": "REPLIGEN CORP",
+        "shares": 289,
+        "weight": 0.55
+    },
+    {
+        "code": "LITE US",
+        "name": "Lumentum Holdings Inc",
+        "shares": 92,
+        "weight": 0.59
+    },
+    {
+        "code": "TMO US",
+        "name": "THERMO FISHER SCIENTIFIC INC",
+        "shares": 93,
+        "weight": 0.69
+    },
+    {
+        "code": "PFE US",
+        "name": "PFIZER INC",
+        "shares": 1634,
+        "weight": 0.5
+    },
+    {
+        "code": "LDO IM",
+        "name": "LEONARDO SPA",
+        "shares": 1335,
+        "weight": 0.91
+    },
+    {
+        "code": "AXON US",
+        "name": "Axon Enterprise Inc",
+        "shares": 114,
+        "weight": 0.5
+    },
+    {
+        "code": "STX US",
+        "name": "Seagate Technology Holdings PLC",
+        "shares": 92,
+        "weight": 0.52
+    },
+    {
+        "code": "GILD US",
+        "name": "吉利德科學公司",
+        "shares": 570,
+        "weight": 1.05
+    },
+    {
+        "code": "GOOGL US",
+        "name": "ALPHABET INC-CL A(Alphabet公司)",
+        "shares": 317,
+        "weight": 0.95
+    },
+    {
+        "code": "KLAC US",
+        "name": "KLA Corp",
+        "shares": 824,
+        "weight": 1.3
+    },
+    {
+        "code": "MDB US",
+        "name": "MongoDB Inc",
+        "shares": 88,
+        "weight": 0.25
+    },
+    {
+        "code": "BA LN",
+        "name": "BAE SYSTEMS PLC",
+        "shares": 4704,
+        "weight": 1.44
+    },
+    {
+        "code": "ABT US",
+        "name": "ABBOTT LABORATORIES",
+        "shares": 716,
+        "weight": 0.83
+    },
+    {
+        "code": "HON US",
+        "name": "HONEYWELL INTERNATIONAL INC",
+        "shares": 293,
+        "weight": 0.74
+    },
+    {
+        "code": "RBRK US",
+        "name": "Rubrik公司",
+        "shares": 589,
+        "weight": 0.68
+    },
+    {
+        "code": "AMGN US",
+        "name": "AMGEN INC",
+        "shares": 150,
+        "weight": 0.79
+    },
+    {
+        "code": "DELL US",
+        "name": "戴爾科技公司",
+        "shares": 131,
+        "weight": 0.44
+    },
+    {
+        "code": "SNOW US",
+        "name": "SNOWFLAKE INC-CLASS A(Snowflake公司)",
+        "shares": 262,
+        "weight": 0.77
+    },
+    {
+        "code": "ANET US",
+        "name": "Arista網路公司",
+        "shares": 598,
+        "weight": 1.26
+    },
+    {
+        "code": "ROK US",
+        "name": "ROCKWELL AUTOMATION INC",
+        "shares": 227,
+        "weight": 0.97
+    },
+    {
+        "code": "SAABB SS",
+        "name": "SAAB AB",
+        "shares": 1286,
+        "weight": 0.99
+    },
+    {
+        "code": "ASML US",
+        "name": "ASML Holding NV",
+        "shares": 67,
+        "weight": 0.98
+    },
+    {
+        "code": "CSCO US",
+        "name": "CISCO SYSTEMS INC",
+        "shares": 768,
+        "weight": 1.0
+    },
+    {
+        "code": "LONN SW",
+        "name": "LONZA GROUP AG-REG",
+        "shares": 148,
+        "weight": 1.33
+    },
+    {
+        "code": "HUBS US",
+        "name": "HUBSPOT INC",
+        "shares": 205,
+        "weight": 0.38
+    },
+    {
+        "code": "2330",
+        "name": "台積電",
+        "shares": 2310,
+        "weight": 1.56
+    },
+    {
+        "code": "ENR GY",
+        "name": "SIEMENS ENERGY AG",
+        "shares": 467,
+        "weight": 0.69
+    },
+    {
+        "code": "AMZN US",
+        "name": "AMAZON.COM INC(亞馬遜公司)",
+        "shares": 817,
+        "weight": 2.29
+    },
+    {
+        "code": "DIM FP",
+        "name": "SARTORIUS STEDIM BIOTECH",
+        "shares": 308,
+        "weight": 0.84
+    },
+    {
+        "code": "BKR US",
+        "name": "BAKER HUGHES CO",
+        "shares": 1474,
+        "weight": 0.76
+    },
+    {
+        "code": "SNPS US",
+        "name": "SYNOPSYS INC",
+        "shares": 107,
+        "weight": 0.52
+    },
+    {
+        "code": "SPCX US",
+        "name": "太空探索科技公司",
+        "shares": 1319,
+        "weight": 2.12
+    },
+    {
+        "code": "ADI US",
+        "name": "Analog Devices Inc",
+        "shares": 141,
+        "weight": 0.53
+    },
+    {
+        "code": "KMAR NO",
+        "name": "KONGSBERG GRUPPEN ASA",
+        "shares": 1487,
+        "weight": 0.1
+    },
+    {
+        "code": "P US",
+        "name": "EVERPURE INC",
+        "shares": 482,
+        "weight": 0.56
+    },
+    {
+        "code": "VRTX US",
+        "name": "VERTEX PHARMACEUTICALS INC",
+        "shares": 92,
+        "weight": 0.53
+    },
+    {
+        "code": "SU FP",
+        "name": "SCHNEIDER ELECTRIC SE",
+        "shares": 381,
+        "weight": 1.03
+    },
+    {
+        "code": "ARM US",
+        "name": "ARM Holdings PLC",
+        "shares": 560,
+        "weight": 0.98
+    },
+    {
+        "code": "OKTA US",
+        "name": "OKTA INC",
+        "shares": 399,
+        "weight": 0.87
+    },
+    {
+        "code": "ABB SS",
+        "name": "ABB LTD",
+        "shares": 825,
+        "weight": 0.73
+    },
+    {
+        "code": "MRK US",
+        "name": "默克藥廠",
+        "shares": 636,
+        "weight": 0.98
+    },
+    {
+        "code": "NET US",
+        "name": "CLOUDFLARE INC - CLASS A",
+        "shares": 243,
+        "weight": 0.83
+    },
+    {
+        "code": "QCOM US",
+        "name": "QUALCOMM INC",
+        "shares": 293,
+        "weight": 0.51
+    },
+    {
+        "code": "TSLA US",
+        "name": "TESLA INC(特斯拉公司)",
+        "shares": 307,
+        "weight": 1.19
+    },
+    {
+        "code": "RTX US",
+        "name": "RTX CORPORATION",
+        "shares": 478,
+        "weight": 1.09
+    },
+    {
+        "code": "INTC US",
+        "name": "Intel Corp",
+        "shares": 1519,
+        "weight": 0.92
+    },
+    {
+        "code": "CRL US",
+        "name": "查爾斯河實驗室國際公司",
+        "shares": 136,
+        "weight": 0.49
+    },
+    {
+        "code": "BAH US",
+        "name": "BOOZ ALLEN HAMILTON HOLDING CO",
+        "shares": 861,
+        "weight": 1.03
+    },
+    {
+        "code": "MSFT US",
+        "name": "微軟公司",
+        "shares": 355,
+        "weight": 1.73
+    },
+    {
+        "code": "CVNA US",
+        "name": "CARVANA CO",
+        "shares": 289,
+        "weight": 0.25
+    },
+    {
+        "code": "PH US",
+        "name": "PARKER HANNIFIN CORPORATION",
+        "shares": 79,
+        "weight": 0.82
+    },
+    {
+        "code": "PANW US",
+        "name": "Palo Alto Networks Inc",
+        "shares": 401,
+        "weight": 1.96
+    },
+    {
+        "code": "CRS US",
+        "name": "CARPENTER TECHNOLOGY CORP",
+        "shares": 150,
+        "weight": 0.52
+    },
+    {
+        "code": "NVDA US",
+        "name": "NVIDIA Corp",
+        "shares": 1606,
+        "weight": 2.27
+    },
+    {
+        "code": "AMD US",
+        "name": "Advanced Micro Devices Inc",
+        "shares": 279,
+        "weight": 1.3
+    },
+    {
+        "code": "ETN US",
+        "name": "EATON CORP PLC",
+        "shares": 213,
+        "weight": 0.76
+    }
+]
