@@ -7,7 +7,8 @@ Python 和不少爬蟲也改過；投信網站會不會擋 GitHub 的美國 IP �
 等電腦真的壞了才發現備援不能用就太晚了。
 
 做法：每檔刪掉 repo 裡最新一天的持股檔，讓爬蟲重新下載、解析一次。
-  - 爬蟲執行時拿不到任何憑證：不發持股通知、不寫試算表（另設 ETF_NO_SHEETS=1，擋掉 google_sa.json 後備）；也不 commit
+  - 爬蟲執行時拿不到任何憑證：不發持股通知、不寫試算表；也不 commit
+    （另設 ETF_NO_SHEETS=1、ETF_NO_TELEGRAM=1：本機試跑時 google_sa.json 與 .env 會把憑證讀回來）
   - 有重新產生持股檔、而且結束碼 0 才算成功
   - 結果寫進 Actions 的 Summary；加 --report 時另外發一則 Telegram 摘要（只有這一則）
 
@@ -112,7 +113,10 @@ def main(argv):
         return 0
     only = set(argv[argv.index("--only") + 1:]) if "--only" in argv else None
     env = {k: v for k, v in os.environ.items() if k not in SECRETS}
-    env["ETF_NO_SHEETS"] = "1"   # 拿掉環境變數還不夠：sheets_helper 會退回讀 google_sa.json（本機試跑時存在）
+    # 拿掉環境變數還不夠（本機試跑時兩者都會被讀回來），另設明確的關閉開關：
+    env["ETF_NO_SHEETS"] = "1"      # sheets_helper 會退回讀 google_sa.json
+    env["ETF_NO_TELEGRAM"] = "1"    # 爬蟲一開頭 load_dotenv(.env) 會讀回 TELEGRAM_*
+    # 只設在子程序的 env：本程序 --report 的摘要照常發送
     results = [try_one(e, env) for e in etfs() if not only or e["code"] in only]
     return report(results, send="--report" in argv)
 

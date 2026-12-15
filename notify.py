@@ -21,6 +21,10 @@ import urllib.request
 log = logging.getLogger(__name__)
 
 _last_send_ts = 0.0
+
+# ETF_NO_TELEGRAM=1 → 一律不發、只印出（backup_dry_run.py 試跑用）。
+# 光拿掉 TELEGRAM_* 環境變數不夠：爬蟲一開頭就 load_dotenv(.env)，本機試跑會把 token 讀回來、真的發出去。
+NO_TELEGRAM_ENV = "ETF_NO_TELEGRAM"
 _MIN_SEND_GAP = 4.0   # 每則至少間隔（秒）＝15 則/分，安全低於 Telegram 約 20 則/分上限
 
 
@@ -65,6 +69,10 @@ def send_telegram(message, silent=False):
 
 def _send_one(message, silent=False):
     global _last_send_ts
+    if os.environ.get(NO_TELEGRAM_ENV) == "1":
+        log.info(f"{NO_TELEGRAM_ENV}=1 — 不發 Telegram，只印出訊息。")
+        safe_print(message)
+        return False
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     if not token or not chat:
