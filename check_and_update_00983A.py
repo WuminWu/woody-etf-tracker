@@ -52,6 +52,7 @@ if not os.path.exists(HOLDINGS_DIR):
     os.makedirs(HOLDINGS_DIR)
 
 from etf_core import FundConfig, holdings_exist_for, prev_trading_day, today_tw
+from market_utils import normalize_code
 from t0_common import run_main, known_names
 
 # --- 本基金設定：所有與其他基金不同之處都集中在這裡 ---
@@ -102,7 +103,7 @@ def parse(data, names):
     holdings = []
     sec = next((x for x in data.get("FundAssetsDetail", []) if x.get("Code") == "STOCK"), None)
     for it in (sec or {}).get("Data", []):
-        code = str(it.get("code_", "")).strip()
+        code = normalize_code(it.get("code_", ""))   # 中信陸股用 C1／C2（同公司 E0020），統一成 CH
         try:
             shares = int(_num(it.get("qty_")))
             weight = float(it.get("weights_"))

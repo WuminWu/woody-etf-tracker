@@ -38,6 +38,7 @@ BBG_MARKET = {
     "JT": "JP", "JP": "JP",
     "CT": "CT", "AT": "AT", "NZ": "NZ", "SP": "SG", "HK": "HK",
     "KP": "KS", "KS": "KS", "KQ": "KQ",
+    "C1": "CH", "C2": "CH", "CH": "CH",   # 陸股（上海／深圳）一律 CH，見 market_utils.MARKET_ALIAS
     "LN": "LN", "FP": "FP", "GY": "GY", "NA": "NA", "IM": "IM", "SQ": "SM", "SM": "SM",
     "SE": "SW", "DC": "DC", "NO": "NO", "SS": "SS", "FH": "FH", "BB": "BB", "AV": "AV",
     "PL": "PL", "ID": "ID",

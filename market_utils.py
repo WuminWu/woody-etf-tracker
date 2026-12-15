@@ -52,6 +52,20 @@ _YF_OVERRIDE = {
 }
 
 
+# 同一個市場的別名 → 專案統一碼。陸股 Bloomberg 交易所碼 C1（上海）／C2（深圳）一律轉成 CH：
+# yf_symbol、is_stock_code、日報與跨 ETF 比對只認 CH（allianz.py 已這樣做；2026-12-15 野村 00420A 出現 688256 C1，
+# 沒轉就查不到價、日報也不算它是個股）
+MARKET_ALIAS = {"C1": "CH", "C2": "CH"}
+
+
+def normalize_code(code):
+    """'688256 C1' → '688256 CH'；其他代號原樣。"""
+    parts = str(code or "").split()
+    if len(parts) == 2 and parts[1].upper() in MARKET_ALIAS:
+        return f"{parts[0]} {MARKET_ALIAS[parts[1].upper()]}"
+    return str(code or "").strip()
+
+
 def yf_symbol(base, market):
     """'300757','CH' → '300757.SZ'；'992','HK' → '0992.HK'；'NVDA','US' → 'NVDA'。"""
     m = market.upper()

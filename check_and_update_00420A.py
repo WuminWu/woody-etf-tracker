@@ -5,7 +5,8 @@
   POST https://www.nomurafunds.com.tw/API/ETFAPI/api/Fund/GetFundAssets
   Payload：{"FundID": "00420A", "SearchDate": "YYYY-MM-DD"}
   - Entries.Data.Table[0]（TableTitle＝股票）：[代號, 名稱, 股數, 權重%]；
-    **海外成分股用「代號 市場」格式**（6857 JP、009150 KS），台股無後綴 → 與專案慣用格式相同，不需轉換
+    **海外成分股用「代號 市場」格式**（6857 JP、009150 KS），台股無後綴 → 與專案慣用格式相同；
+    唯一例外是陸股給 Bloomberg 的 C1／C2（688256 C1），用 market_utils.normalize_code 轉成 CH
   - Entries.Data.FundAsset：Aum（淨資產元）、Units（單位數）、NavDate（YYYY/MM/DD，斜線要轉連字號）
   - 持股含台、日、韓三地，海外成分股 ETF：**持股日是前一個交易日**（T+1），etfs.json 的 t1 設 true；
     以 SearchDate＝前一個交易日查詢，回傳的 NavDate 必須等於它才寫入（查今天會回空）
@@ -44,6 +45,7 @@ if not os.path.exists(HOLDINGS_DIR):
     os.makedirs(HOLDINGS_DIR)
 
 from etf_core import FundConfig, prev_trading_day, today_tw
+from market_utils import normalize_code
 from t0_common import run_main
 
 # --- 本基金設定：所有與其他基金不同之處都集中在這裡 ---
@@ -69,7 +71,9 @@ def parse_response(res):
     for row in stock.get("Rows") or []:
         try:
             code, name, shares, weight = row[0], row[1], row[2], row[3]
-            holdings.append({"code": str(code).strip(), "name": str(name).strip(),
+            if _int(shares) <= 0:
+                continue
+            holdings.append({"code": normalize_code(code), "name": str(name).strip(),
                              "shares": _int(shares), "weight": float(str(weight).replace("%", ""))})
         except Exception:
             log.warning(f"Skip row: {row}")

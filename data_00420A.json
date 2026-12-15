@@ -330,12 +330,12 @@
             "rank": 24
         },
         {
-            "code": "688256 C1",
+            "code": "688256 CH",
             "name": "中科寒武紀科技",
             "shares": 1159,
             "prevShares": 1159,
-            "price": 0.0,
-            "prevPrice": 0,
+            "price": 4818.38,
+            "prevPrice": 4954.67,
             "yestWeight": 1.17,
             "todayWeight": 1.13,
             "diffShares": 0,
@@ -343,12 +343,12 @@
             "rank": 25
         },
         {
-            "code": "688200 C1",
+            "code": "688200 CH",
             "name": "北京華峰測控技術",
             "shares": 3728,
             "prevShares": 3728,
-            "price": 0.0,
-            "prevPrice": 0,
+            "price": 1251.89,
+            "prevPrice": 1244.72,
             "yestWeight": 0.95,
             "todayWeight": 0.94,
             "diffShares": 0,
@@ -356,12 +356,12 @@
             "rank": 26
         },
         {
-            "code": "688072 C1",
+            "code": "688072 CH",
             "name": "拓荊科技",
             "shares": 1365,
             "prevShares": 1365,
-            "price": 0.0,
-            "prevPrice": 0,
+            "price": 3082.66,
+            "prevPrice": 3250.18,
             "yestWeight": 0.91,
             "todayWeight": 0.85,
             "diffShares": 0,

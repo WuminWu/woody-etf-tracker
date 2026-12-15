@@ -43,7 +43,9 @@ COUNTRY_MARKET = {
 }
 # 發行國對不上時（LU、BM、JE、IL、CY…）改看交易幣別
 CCY_MARKET = {"JPY": "JP", "GBP": "LN", "EUR": "NA", "CHF": "SW", "SEK": "SS",
-              "NOK": "NO", "DKK": "DC", "USD": "US"}
+              "NOK": "NO", "DKK": "DC", "USD": "US",
+              # 2026-12-15 補：以前這些幣別的股票會被整筆略過（只記 warning）
+              "CAD": "CT", "AUD": "AT", "NZD": "NZ", "HKD": "HK", "KRW": "KS", "SGD": "SG", "CNY": "CH"}
 
 
 def fetch_product(cusip):
@@ -107,11 +109,12 @@ def parse_tw(fd, names=None):
 def market_of(row):
     isin = str(row.get("securityIsin") or "")
     ccy = str(row.get("tradingCcy") or "").upper()
-    # 愛爾蘭／荷蘭註冊、但以美元在美國掛牌的公司（ACN 埃森哲、ESTC Elastic）：ISIN 國別不等於上市地，
-    # 歐元計價才是都柏林／阿姆斯特丹掛牌（00422A 歐洲鑫收），美元計價一律當美股
-    if ccy == "USD" and isin[:2] in ("IE", "NL"):
+    # 美元計價一律當美股：愛爾蘭／荷蘭註冊但在美國掛牌（ACN 埃森哲、ESTC Elastic），
+    # 開曼／加拿大／盧森堡籍的美股也一樣；ISIN 國別不等於上市地。
+    # 例外是倫敦掛牌、美元報價（Compass）——摩根目前沒有，出現再像 ab.CODE_REMAP 個別處理
+    if ccy == "USD":
         return "US"
-    return COUNTRY_MARKET.get(isin[:2]) or CCY_MARKET.get(str(row.get("tradingCcy") or "").upper())
+    return COUNTRY_MARKET.get(isin[:2]) or CCY_MARKET.get(ccy)
 
 
 def parse_overseas(fd, names=None):
