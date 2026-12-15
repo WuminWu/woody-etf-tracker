@@ -106,6 +106,11 @@ def parse_tw(fd, names=None):
 
 def market_of(row):
     isin = str(row.get("securityIsin") or "")
+    ccy = str(row.get("tradingCcy") or "").upper()
+    # 愛爾蘭／荷蘭註冊、但以美元在美國掛牌的公司（ACN 埃森哲、ESTC Elastic）：ISIN 國別不等於上市地，
+    # 歐元計價才是都柏林／阿姆斯特丹掛牌（00422A 歐洲鑫收），美元計價一律當美股
+    if ccy == "USD" and isin[:2] in ("IE", "NL"):
+        return "US"
     return COUNTRY_MARKET.get(isin[:2]) or CCY_MARKET.get(str(row.get("tradingCcy") or "").upper())
 
 

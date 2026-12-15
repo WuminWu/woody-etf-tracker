@@ -838,5 +838,25 @@
     },
     "risk": "RR4",
     "riskVerified": true
+  },
+  {
+    "code": "00989A",
+    "name": "主動摩根美國科技",
+    "fullName": "主動摩根美國科技",
+    "shortName": "摩根美國科技",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2025-10-14",
+      10.0
+    ],
+    "dist": {
+      "freq": "季配息",
+      "months": [],
+      "day": 0,
+      "note": "季配息（摩根官網 intendedDividendFrequency＝QUARTERLY；配息月份與除息日待確認；2025/10/14上市）"
+    },
+    "risk": "RR4",
+    "riskVerified": true
   }
 ]
