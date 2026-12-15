@@ -2,15 +2,19 @@
 """個股被哪些主動式 ETF 持有／加減碼調查。
 
 用法（在專案根目錄執行，或任何地方，路徑自動定位）：
-  python holder_flow.py 6531                      # 預設 11/1 起
-  python holder_flow.py 6531 2327 2449 --since 2026-11-02
+  python holder_flow.py 6531                      # 預設：最近 30 天
+  python holder_flow.py 6531 --since 7d           # 近 7 天（d=天 w=週 m=月(30天)）
+  python holder_flow.py 6531 --since 2m           # 近 2 個月
+  python holder_flow.py 6531 --since 11/1         # 指定日（MM/DD 或 YYYY-MM-DD）
+  python holder_flow.py 6531 --since 11/1 --until 11/30   # 指定區間（結束日省略 = 到最新）
   python holder_flow.py 6531 --etf 00982A --history   # 該 ETF 過去「砍一半」後的下場
 
 單位一律「張」(= 1000 股)。
+日期以「最新快照日」為今天；--since 若落在非交易日，往後取第一個交易日。
 基準 = 起始日之後該 ETF 第一份快照的 prevShares（等於前一交易日收盤持股）。
-目前持股 = data_<ETF>.json（最新），快照只用來還原歷史。
+目前持股 = data_<ETF>.json（最新）；指定 --until 時改用該日快照。
 """
-import argparse, collections, glob, json, os, re, sys
+import argparse, collections, datetime, glob, json, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), *['..'] * 4))
 os.chdir(ROOT)
@@ -26,12 +30,32 @@ def zhang(n):
     return int(round(n / 1000))
 
 
-def load_snapshots(since):
-    """回傳 [(date, {etf: {'meta':..., 'holdings':[...]}})]，只含 since 以後。"""
+def latest_snapshot_date():
+    return max(os.path.basename(p)[:-5] for p in glob.glob('snapshots/20*.json'))
+
+
+def resolve_date(s, ref):
+    """'30d' '4w' '2m' → ref 往前推；'11/1' '11-01' → 最近一個不晚於 ref 的該日；'2026-11-02' 原樣。"""
+    ref_d = datetime.date.fromisoformat(ref)
+    m = re.fullmatch(r'(\d+)([dwm])', s.strip().lower())
+    if m:
+        n, u = int(m.group(1)), m.group(2)
+        return (ref_d - datetime.timedelta(days=n * {'d': 1, 'w': 7, 'm': 30}[u])).isoformat()
+    m = re.fullmatch(r'(\d{1,2})[/-](\d{1,2})', s.strip())
+    if m:
+        d = datetime.date(ref_d.year, int(m.group(1)), int(m.group(2)))
+        if d > ref_d:
+            d = d.replace(year=d.year - 1)
+        return d.isoformat()
+    return datetime.date.fromisoformat(s.strip()).isoformat()
+
+
+def load_snapshots(since, until=None):
+    """回傳 [(date, {etf: {'meta':..., 'holdings':[...]}})]，只含 since~until。"""
     out = []
-    for p in sorted(glob.glob('snapshots/2026-*.json')):
+    for p in sorted(glob.glob('snapshots/20*.json')):
         d = os.path.basename(p)[:-5]
-        if d >= since:
+        if d >= since and (until is None or d <= until):
             out.append((d, load_json(p)))
     return out
 
@@ -44,7 +68,7 @@ def load_current():
     return cur
 
 
-def investigate(code, since, snaps, cur, names, context):
+def investigate(code, since, snaps, cur, names, context, until=None):
     # series[etf][date] = (prev, shares, weight, price)
     series = collections.defaultdict(dict)
     last = {}
@@ -65,20 +89,26 @@ def investigate(code, since, snaps, cur, names, context):
     for etf, dd in cur.items():
         data_dates[etf] = dd['meta'].get('dataDate')
         hit = [h for h in dd['holdings'] if h['code'] == code]
-        if hit and etf not in series:
+        if hit and etf not in series and until is None:
             stock_name = stock_name or hit[0]['name']
             series[etf] = {}
-    newest = max(data_dates.values()) if data_dates else None
+    newest = max(data_dates.values()) if data_dates and until is None else None
 
-    print(f'\n===== {code} {stock_name or ""} （{since} 起，單位：張）=====')
+    first_day = snaps[0][0] if snaps else since
+    last_day = snaps[-1][0] if snaps else since
+    print(f'\n===== {code} {stock_name or ""} （{first_day} ~ {last_day}，基準=前一交易日收盤，單位：張）=====')
     rows, agg = [], collections.defaultdict(int)
     t0 = t1 = 0
     for etf, sr in series.items():
         ds = sorted(sr)
         base = sr[ds[0]][0] if ds else None
-        now_hit = [h for h in cur.get(etf, {}).get('holdings', []) if h['code'] == code]
-        now = now_hit[0]['shares'] if now_hit else 0
-        wt = now_hit[0]['todayWeight'] if now_hit else 0
+        if until is None:                        # 區間到最新 → 用 data_*.json
+            now_hit = [h for h in cur.get(etf, {}).get('holdings', []) if h['code'] == code]
+            now = now_hit[0]['shares'] if now_hit else 0
+            wt = now_hit[0]['todayWeight'] if now_hit else 0
+        else:                                    # 指定結束日 → 區間最後一筆快照
+            now = last.get(etf, 0)
+            wt = sr[ds[-1]][2] if ds else 0
         if base is None:                         # 整段期間沒變動
             base = now
         peak = max([base] + [v[1] for v in sr.values()])
@@ -86,13 +116,13 @@ def investigate(code, since, snaps, cur, names, context):
         for d, ch in events:
             agg[d] += ch
         t0 += base; t1 += now
-        stale = data_dates.get(etf) != newest
+        stale = until is None and data_dates.get(etf) != newest
         rows.append((now - base, etf, base, now, peak, wt, events, stale, data_dates.get(etf)))
     rows.sort()  # 淨賣最多排最前
     for chg, etf, base, now, peak, wt, events, stale, dd in rows:
         tag = ' ⚠資料只到 ' + str(dd) if stale else ''
         status = '清倉' if now == 0 and base > 0 else ('新建倉' if base == 0 and now > 0 else '')
-        print(f'{etf} {names.get(etf, "")}: 11/1={zhang(base)} → 現在={zhang(now)} '
+        print(f'{etf} {names.get(etf, "")}: 期初={zhang(base)} → 期末={zhang(now)} '
               f'(Δ{zhang(chg):+d}) 高點={zhang(peak)} 權重={wt}% {status}{tag}')
         if events:
             print('    ', ' '.join(f'{d[5:]}:{ch:+d}' for d, ch in events))
@@ -144,16 +174,20 @@ def history(etf, snaps, cur, names, window=8, ahead=10):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('codes', nargs='+')
-    ap.add_argument('--since', default='2026-11-02')
+    ap.add_argument('--since', default='30d', help='30d/4w/2m 或 11/1 或 2026-11-01')
+    ap.add_argument('--until', default=None, help='結束日，省略=最新')
     ap.add_argument('--no-context', action='store_true')
     ap.add_argument('--etf', help='搭配 --history')
     ap.add_argument('--history', action='store_true')
     a = ap.parse_args()
     names = {e['code']: e['name'] for e in load_json('etfs.json')}
-    snaps = load_snapshots(a.since if not a.history else '2026-01-01')
+    ref = latest_snapshot_date()
+    since = resolve_date(a.since, ref)
+    until = resolve_date(a.until, ref) if a.until else None
+    snaps = load_snapshots(since if not a.history else '2026-01-01', until if not a.history else None)
     cur = load_current()
     if a.history:
         history(a.etf or a.codes[0], snaps, cur, names)
     else:
         for c in a.codes:
-            investigate(c, a.since, snaps, cur, names, not a.no_context)
+            investigate(c, since, snaps, cur, names, not a.no_context, until)

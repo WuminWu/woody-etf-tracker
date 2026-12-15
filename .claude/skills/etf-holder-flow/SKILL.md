@@ -23,16 +23,24 @@ description: 調查某檔個股（如 6531 愛普、2327 國巨）被哪些主�
 ## 一鍵執行
 
 ```powershell
-python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531
-python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 2327 2449 --since 2026-11-02
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531                  # 預設近 30 天
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 2327 --since 7d  # 近 7 天
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 2m       # 近 2 個月
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 11/1     # 指定起始日
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 11/1 --until 11/30  # 指定區間
 python .claude/skills/etf-holder-flow/scripts/holder_flow.py x --history --etf 00982A
 ```
 
-輸出：每檔 ETF 的「基準 → 現在、高點、權重、清倉/新建倉、逐日異動」，賣方會附上「賣出視窗內基金單位與持股檔數變化」，最後是合計與每日 ETF 淨買賣。
+**日期參數**：`--since` 可寫 `30d`（天）、`4w`（週）、`2m`（月=30 天）、`11/1`、`2026-11-01`；`--until` 省略 = 到最新。
+使用者沒講期間時，預設近 30 天；使用者講「近一個月/兩週/從 X 日起」就換算成對應參數，**不要固定用 11/1**。
+
+輸出：每檔 ETF 的「期初 → 期末、高點、權重、清倉/新建倉、逐日異動」，賣方會附上「賣出視窗內基金單位與持股檔數變化」，最後是合計與每日 ETF 淨買賣。
 
 ## 調查流程（照順序做）
 
-1. **定基準日**：使用者說「11/1」時，若是非交易日，基準 = 其後第一份快照的 `prevShares`（= 前一交易日收盤）。腳本已處理。不要拿「11/2 收盤」當基準，會漏掉 11/2 當天的異動。
+1. **定期間與基準日**：依使用者說法決定 `--since`/`--until`。起始日若是非交易日（如週日 11/1），基準 = 其後第一份快照的 `prevShares`（= 前一交易日收盤）。腳本已處理。不要拿起始日收盤當基準，會漏掉當天的異動。
+   - 指定 `--until` 時，「期末」用該日快照而非 `data_*.json`，且不會有資料落後警示。
+   - 區間內已經清倉的 ETF 若在區間開始前就清了，不會出現在輸出（期初＝期末＝0）；要看就把 `--since` 拉長。
 2. **列目前持有**：讀 `data_*.json`，列出所有持有該股的 ETF（股數、權重）。權重＝占該 ETF 淨值。
 3. **算期間變化**：每檔 ETF 的 基準 → 現在，標出 **清倉 / 新建倉 / 淨增 / 淨減**，並列出每個有異動的日期與張數。
    - 快照裡該股消失 = 當天清倉（腳本以「上次有、這次沒有」判定）。
