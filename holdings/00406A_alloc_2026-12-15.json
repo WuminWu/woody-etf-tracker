@@ -1,0 +1,45 @@
+{
+ "source": "ctbc",
+ "dataDate": "2026-12-15",
+ "netAsset": 173257496433,
+ "stockPct": 78.83,
+ "cashPct": 14.7,
+ "cashAmount": 25481413150,
+ "futuresMarginPct": 10.02,
+ "netReceivablePct": -1.12,
+ "futuresNotionalPct": 24.18,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 4970,
+   "weight": 20.73,
+   "month": "202701"
+  },
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 830,
+   "weight": 3.45,
+   "month": "202612"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "code": "TXX",
+   "name": "臺指選擇權第三週週五到期契約（買權）",
+   "contracts": -9800,
+   "weight": -4.02,
+   "month": "202612"
+  },
+  {
+   "code": "TXO",
+   "name": "臺指選擇權（買權）",
+   "contracts": -23559,
+   "weight": -7.83,
+   "month": "202612"
+  }
+ ],
+ "optionsPct": -11.85
+}
