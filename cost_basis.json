@@ -37,7 +37,8 @@
   "00421A": "2026-12-11",
   "00422A": "2026-12-11",
   "00423A": "2026-12-11",
-  "00425A": "2026-12-11"
+  "00425A": "2026-12-11",
+  "00983A": "2026-12-14"
  },
  "00980A": {
   "3081": {
@@ -8112,6 +8113,208 @@
    "avgCost": 10583.93,
    "shares": 213,
    "since": "2026-12-11"
+  }
+ },
+ "00983A": {
+  "SPCX US": {
+   "avgCost": 4855.87,
+   "shares": 14491,
+   "since": "2026-12-14"
+  },
+  "TSLA US": {
+   "avgCost": 11980.91,
+   "shares": 5580,
+   "since": "2026-12-14"
+  },
+  "SHOP US": {
+   "avgCost": 5426.88,
+   "shares": 8253,
+   "since": "2026-12-14"
+  },
+  "AMZN US": {
+   "avgCost": 8369.49,
+   "shares": 4823,
+   "since": "2026-12-14"
+  },
+  "META US": {
+   "avgCost": 21780.89,
+   "shares": 1716,
+   "since": "2026-12-14"
+  },
+  "PLTR US": {
+   "avgCost": 5812.18,
+   "shares": 5649,
+   "since": "2026-12-14"
+  },
+  "AMD US": {
+   "avgCost": 13498.64,
+   "shares": 2360,
+   "since": "2026-12-14"
+  },
+  "MSFT US": {
+   "avgCost": 14149.28,
+   "shares": 2229,
+   "since": "2026-12-14"
+  },
+  "TEM US": {
+   "avgCost": 1811.49,
+   "shares": 16833,
+   "since": "2026-12-14"
+  },
+  "GOOG US": {
+   "avgCost": 8692.0,
+   "shares": 3073,
+   "since": "2026-12-14"
+  },
+  "TWST US": {
+   "avgCost": 3249.59,
+   "shares": 7108,
+   "since": "2026-12-14"
+  },
+  "XYZ US": {
+   "avgCost": 2424.8,
+   "shares": 9207,
+   "since": "2026-12-14"
+  },
+  "TSM US": {
+   "avgCost": 10679.95,
+   "shares": 1955,
+   "since": "2026-12-14"
+  },
+  "TXG US": {
+   "avgCost": 1994.23,
+   "shares": 10203,
+   "since": "2026-12-14"
+  },
+  "NET US": {
+   "avgCost": 10294.65,
+   "shares": 1771,
+   "since": "2026-12-14"
+  },
+  "LLY US": {
+   "avgCost": 45051.08,
+   "shares": 358,
+   "since": "2026-12-14"
+  },
+  "CRSP US": {
+   "avgCost": 1302.94,
+   "shares": 12194,
+   "since": "2026-12-14"
+  },
+  "HOOD US": {
+   "avgCost": 2212.32,
+   "shares": 7037,
+   "since": "2026-12-14"
+  },
+  "CRCL US": {
+   "avgCost": 1432.47,
+   "shares": 10393,
+   "since": "2026-12-14"
+  },
+  "NVDA US": {
+   "avgCost": 4084.95,
+   "shares": 3607,
+   "since": "2026-12-14"
+  },
+  "BEAM US": {
+   "avgCost": 893.52,
+   "shares": 15480,
+   "since": "2026-12-14"
+  },
+  "GOOGL US": {
+   "avgCost": 8809.31,
+   "shares": 1389,
+   "since": "2026-12-14"
+  },
+  "RKLB US": {
+   "avgCost": 1880.89,
+   "shares": 6312,
+   "since": "2026-12-14"
+  },
+  "CRWD US": {
+   "avgCost": 7512.31,
+   "shares": 1512,
+   "since": "2026-12-14"
+  },
+  "AVGO US": {
+   "avgCost": 11503.42,
+   "shares": 879,
+   "since": "2026-12-14"
+  },
+  "NTRA US": {
+   "avgCost": 9571.31,
+   "shares": 1061,
+   "since": "2026-12-14"
+  },
+  "NTLA US": {
+   "avgCost": 303.35,
+   "shares": 32862,
+   "since": "2026-12-14"
+  },
+  "HEI US": {
+   "avgCost": 12060.87,
+   "shares": 644,
+   "since": "2026-12-14"
+  },
+  "RXRX US": {
+   "avgCost": 91.53,
+   "shares": 82918,
+   "since": "2026-12-14"
+  },
+  "ESLT US": {
+   "avgCost": 26448.41,
+   "shares": 239,
+   "since": "2026-12-14"
+  },
+  "BWXT US": {
+   "avgCost": 4229.35,
+   "shares": 1437,
+   "since": "2026-12-14"
+  },
+  "ANT US": {
+   "avgCost": 4071.4,
+   "shares": 1131,
+   "since": "2026-12-14"
+  },
+  "SNOW US": {
+   "avgCost": 9189.65,
+   "shares": 476,
+   "since": "2026-12-14"
+  },
+  "BLSH US": {
+   "avgCost": 703.52,
+   "shares": 5634,
+   "since": "2026-12-14"
+  },
+  "TDY US": {
+   "avgCost": 21384.68,
+   "shares": 181,
+   "since": "2026-12-14"
+  },
+  "DE US": {
+   "avgCost": 20689.76,
+   "shares": 181,
+   "since": "2026-12-14"
+  },
+  "BMNR US": {
+   "avgCost": 373.73,
+   "shares": 9828,
+   "since": "2026-12-14"
+  },
+  "WGS US": {
+   "avgCost": 1657.18,
+   "shares": 2064,
+   "since": "2026-12-14"
+  },
+  "SOFI US": {
+   "avgCost": 411.4,
+   "shares": 2775,
+   "since": "2026-12-14"
+  },
+  "TER US": {
+   "avgCost": 7270.76,
+   "shares": 66,
+   "since": "2026-12-14"
   }
  }
 }

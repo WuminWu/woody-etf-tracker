@@ -818,5 +818,25 @@
     },
     "risk": "RR4",
     "riskVerified": false
+  },
+  {
+    "code": "00983A",
+    "name": "主動中信ARK創新",
+    "fullName": "主動中信ARK創新",
+    "shortName": "中信ARK創新",
+    "group": "overseas",
+    "t1": true,
+    "ipo": [
+      "2025-06-18",
+      10.0
+    ],
+    "dist": {
+      "freq": "待確認",
+      "months": [],
+      "day": 0,
+      "note": "配息頻率待確認（中信官網清單標「不配息」、基金簡介寫「年配息」；2025/06/18上市）"
+    },
+    "risk": "RR4",
+    "riskVerified": true
   }
 ]
