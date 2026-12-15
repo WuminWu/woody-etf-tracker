@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-backfill_gap.py — 補回「某一交易日」遺失的持股（群益系：來源仍可查歷史日期）。
+backfill_gap.py — 補回「某一交易日」遺失的持股（來源仍可查歷史日期者）。
+  - 群益系：模組的 download_xlsx / parse_holdings_from_xlsx / parse_aum_from_xlsx
+  - API 型：模組提供 fetch_day('YYYY-MM-DD') → (holdings, aum_ntd, units) 就優先用它（例：00400A 國泰 cwapi）
 
 與 backfill_day.py 的差異：backfill_day 會跑完整 main()，把 data_*.json 覆寫成舊日期，
 只適合補「最近一天」。本工具專補更早的缺口：只寫 holdings/{code}_holdings_{date}.json
@@ -92,15 +94,19 @@ def backfill(code, date_str, apply=False):
     if os.path.exists(out_json):
         print("  已存在，跳過"); return
 
-    path = mod.download_xlsx(form)
-    if not path or not os.path.exists(path):
-        print("  下載失敗（來源可能已無此日期）"); return
-    try:
-        holdings = mod.parse_holdings_from_xlsx(path)
-        aum_ntd, units = mod.parse_aum_from_xlsx(path)
-    finally:
-        if os.path.exists(path):
-            os.remove(path)
+    if hasattr(mod, "fetch_day"):
+        # API 型來源（例：00400A 國泰 cwapi）：模組自己提供 fetch_day('YYYY-MM-DD') → (holdings, aum, units)
+        holdings, aum_ntd, units = mod.fetch_day(date_str)
+    else:
+        path = mod.download_xlsx(form)
+        if not path or not os.path.exists(path):
+            print("  下載失敗（來源可能已無此日期）"); return
+        try:
+            holdings = mod.parse_holdings_from_xlsx(path)
+            aum_ntd, units = mod.parse_aum_from_xlsx(path)
+        finally:
+            if os.path.exists(path):
+                os.remove(path)
     if not holdings:
         print("  解析不到持股"); return
 

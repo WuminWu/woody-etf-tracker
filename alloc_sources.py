@@ -198,7 +198,21 @@ def _estimate_cash(alloc):
 
 # ---- 國泰 cwapi ----
 CATHAY_API = "https://cwapi.cathaysite.com.tw/api/ETF"
-CATHAY_HDR = {"Referer": "https://www.cathaysite.com.tw/"}
+# 2026-12-11 起 cwapi 前面的 Akamai 會擋「不像瀏覽器」的請求（403 Access Denied）：
+# 實測沒有 Accept 就 403；UA 若自稱 Chrome，還要帶齊 Accept-Language／Origin／Sec-Fetch-* 才放行
+# （只帶 Chrome UA＋Accept 仍 403）。整組照官網前端 XHR 帶，不需 token／cookie。
+# 不送 Accept-Encoding：urllib 不會自動解壓縮。00400A 爬蟲也共用這組 header。
+CATHAY_HDR = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Origin": "https://www.cathaysite.com.tw",
+    "Referer": "https://www.cathaysite.com.tw/",
+    "Sec-Fetch-Site": "same-site",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
+}
 
 
 def parse_cathay(bal_rows, fut_rows, net, data_date=""):
@@ -235,13 +249,13 @@ def fetch_cathay(fund_code, data_date):
     fut = _get_json(f"{CATHAY_API}/GetETFDetailFutureList?{q}", CATHAY_HDR).get("result") or []
     if not bal:
         return {}
-    # BalList 只有金額；淨資產用 GetETFAssets（只給最新一天）或 股票金額/股票% 反推
+    # BalList 只有金額；淨資產用 股票金額/股票% 反推，不行再用 GetETFAssets（也吃 SearchDate，可查歷史日）
     net = None
     stock_row = next((r for r in bal if str(r.get("item")).strip() == "股票"), None)
     if stock_row and _pct(stock_row.get("ntMkval")):
         net = _num(stock_row["amount"]) / (_pct(stock_row["ntMkval"]) / 100)
     if not net:
-        res = _get_json(f"{CATHAY_API}/GetETFAssets?fundCode={fund_code}", CATHAY_HDR).get("result") or {}
+        res = _get_json(f"{CATHAY_API}/GetETFAssets?{q}", CATHAY_HDR).get("result") or {}
         if (res.get("preDate") or "").replace("/", "-") == data_date:
             net = _num(res.get("fundNav"))
     if not net:

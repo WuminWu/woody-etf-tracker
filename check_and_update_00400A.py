@@ -5,8 +5,10 @@ Logic (類型 J：cathaysite cwapi JSON API):
 1. GET https://cwapi.cathaysite.com.tw/api/ETF/GetETFDetailStockList?FundCode=EA&SearchDate=YYYY/MM/DD
    - 回傳 [{stockCode, stockName(中文), volumn("440,000"), weights("8.54")}, ...]
    - 查無該日資料時 returnCode=4005 → 視為尚未更新
-2. GET .../api/ETF/GetETFAssets?fundCode=EA
+2. GET .../api/ETF/GetETFAssets?FundCode=EA&SearchDate=YYYY/MM/DD
    - preDate（資料日期）、fundNav（淨資產）、fundOutstandingShares（在外流通單位數）
+   - 也吃 SearchDate → 可查歷史日（不帶則回最新一天）
+   ※ 2026-12-11 起 Akamai 擋非瀏覽器請求（403），header 用 alloc_sources.CATHAY_HDR
 3. 驗證 preDate == 今天才寫入
 4. 比對前一日、抓股價、產生 data_00400A.json、寫入 Sheets、發 Telegram
 
@@ -59,7 +61,7 @@ if not os.path.exists(HOLDINGS_DIR):
     os.makedirs(HOLDINGS_DIR)
 
 # --- 共用核心（等價重構，見 etf_core.py 檔頭）---
-from alloc_sources import get_alloc   # 🧩 各投信資產配置（現金／期貨／保證金…）
+from alloc_sources import get_alloc, CATHAY_HDR   # 🧩 各投信資產配置；CATHAY_HDR＝過 Akamai 的瀏覽器 header
 from etf_core import (
     notification_text, FundConfig, build_data_json, get_price, fmt_zhang, today_tw,
     holdings_exist_for, load_prev_holdings, save_holdings, is_trading_day, prev_trading_day,
@@ -74,11 +76,7 @@ CFG = FundConfig(code="00400A", name="國泰動能高息", manager="梁恩溢",
 # --------------- Helpers ---------------
 
 def api_get(path):
-    req = urllib.request.Request(
-        f"{API_BASE}/{path}",
-        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                 "Referer": "https://www.cathaysite.com.tw/"}
-    )
+    req = urllib.request.Request(f"{API_BASE}/{path}", headers=CATHAY_HDR)
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
 
@@ -108,14 +106,28 @@ def fetch_holdings(search_date_str):
     return holdings
 
 
-def fetch_assets():
-    """Returns (data_date_str 'YYYY-MM-DD', aum_ntd, units)。"""
-    d = api_get(f"ETF/GetETFAssets?fundCode={FUND_CODE}")
+def fetch_assets(search_date_str=None):
+    """search_date_str: "YYYY/MM/DD"（None＝最新一天）。Returns (data_date_str 'YYYY-MM-DD', aum_ntd, units)。"""
+    q = {"FundCode": FUND_CODE}
+    if search_date_str:
+        q["SearchDate"] = search_date_str
+    d = api_get(f"ETF/GetETFAssets?{urllib.parse.urlencode(q)}")
     res = d.get("result") or {}
     pre_date = (res.get("preDate") or "").replace("/", "-")
     aum = int((res.get("fundNav") or "0").replace(",", "") or 0)
     units = int((res.get("fundOutstandingShares") or "0").replace(",", "") or 0)
     return pre_date, aum, units
+
+
+def fetch_day(date_str):
+    """補缺口用（backfill_gap.py）：date_str 'YYYY-MM-DD' → (holdings, aum_ntd, units)；
+    來源查無該日或日期對不上回傳 ([], 0, 0)。"""
+    sd = date_str.replace("-", "/")
+    holdings = fetch_holdings(sd)
+    assets_date, aum_ntd, units = fetch_assets(sd)
+    if not holdings or assets_date != date_str:
+        return [], 0, 0
+    return holdings, aum_ntd, units
 
 
 def build_notification(wrapper, first_day=False):
@@ -139,7 +151,7 @@ def main():
 
     try:
         today_holdings = fetch_holdings(search_date_str)
-        assets_date, aum_ntd, units = fetch_assets()
+        assets_date, aum_ntd, units = fetch_assets(search_date_str)
     except Exception as e:
         log.error(f"API fetch failed: {e}")
         send_telegram(f"⏳ 00400A 國泰台股動能高息 持股尚未更新\n📅 資料日期：{data_date_str}\n🔄 將於 30 分鐘後再次檢查...")
