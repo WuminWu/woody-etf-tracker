@@ -102,22 +102,48 @@ HEADER_ROW = ["日期", "ETF代號", "股票代號", "股票名稱",
                "基金市值(億)", "基金股數(張)"]
 
 
-def _get_service():
-    """Build and return a Google Sheets service object, or None on failure."""
-    creds_json = os.environ.get("GOOGLE_SHEETS_CREDENTIALS", "")
+NO_SHEETS_ENV = "ETF_NO_SHEETS"
+SA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "google_sa.json")
+
+
+def credentials_json():
+    """服務帳戶金鑰（JSON 字串）：先看環境變數 GOOGLE_SHEETS_CREDENTIALS（run_update.ps1、GitHub Actions 設定），
+    沒有就直接讀專案根目錄的 google_sa.json。
+    以前只看環境變數：手動跑爬蟲／backfill 時試算表會「靜默跳過」（回 no_service，不算失敗、不進待補清單），
+    那天就缺在試算表裡（2026-12-15 00400A 補資料、00986A／00989A 新增時都踩到）。
+    環境變數 ETF_NO_SHEETS=1 → 一律視為沒有憑證（backup_dry_run.py 試跑用，避免本機試跑讀到 google_sa.json 寫進真試算表）。"""
+    if os.environ.get(NO_SHEETS_ENV) == "1":
+        return ""
+    s = os.environ.get("GOOGLE_SHEETS_CREDENTIALS", "")
+    if s:
+        return s
+    try:
+        with open(SA_FILE, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+def get_service(scopes=None, purpose="skipping Sheets update"):
+    """Build and return a Google Sheets service object, or None on failure.
+    scopes 預設讀寫；只匯出的腳本傳 readonly。purpose 只用於沒有憑證時的 log。"""
+    creds_json = credentials_json()
     if not creds_json:
-        log.warning("GOOGLE_SHEETS_CREDENTIALS not set — skipping Sheets update.")
+        log.warning(f"沒有 Google 憑證（GOOGLE_SHEETS_CREDENTIALS 未設定且找不到 google_sa.json）— {purpose}.")
         return None
     try:
         from google.oauth2.service_account import Credentials
         from googleapiclient.discovery import build
         creds = Credentials.from_service_account_info(
-            json.loads(creds_json), scopes=SCOPES
+            json.loads(creds_json), scopes=scopes or SCOPES
         )
         return build("sheets", "v4", credentials=creds, cache_discovery=False)
     except Exception as e:
         log.warning(f"Google Sheets auth failed: {e}")
         return None
+
+
+_get_service = get_service   # 舊名（sheets_reconcile 等沿用）
 
 
 def _get_sheet_id(service):

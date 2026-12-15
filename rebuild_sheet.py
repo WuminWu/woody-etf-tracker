@@ -30,13 +30,11 @@ DATA_LATEST_DATE = "2026-08-07"  # data_*.json 補上 snapshot 之後的最後�
 
 
 def _load_creds_env():
-    """若尚未設定 GOOGLE_SHEETS_CREDENTIALS，從 google_sa.json 載入。"""
-    if os.environ.get("GOOGLE_SHEETS_CREDENTIALS"):
-        return
-    sa = os.path.join(os.path.dirname(os.path.abspath(__file__)), "google_sa.json")
-    if os.path.exists(sa):
-        with open(sa, "r", encoding="utf-8") as f:
-            os.environ["GOOGLE_SHEETS_CREDENTIALS"] = f.read()
+    """若尚未設定 GOOGLE_SHEETS_CREDENTIALS，從 google_sa.json 載入（同 sheets_helper.credentials_json）。"""
+    from sheets_helper import credentials_json
+    s = credentials_json()
+    if s:
+        os.environ["GOOGLE_SHEETS_CREDENTIALS"] = s
 
 
 def _service():

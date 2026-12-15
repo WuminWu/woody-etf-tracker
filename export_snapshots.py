@@ -46,18 +46,9 @@ OUTPUT_DIR = Path("snapshots")
 
 
 def _get_service():
-    creds_json = os.environ.get("GOOGLE_SHEETS_CREDENTIALS", "")
-    if not creds_json:
-        log.warning("GOOGLE_SHEETS_CREDENTIALS not set — cannot export.")
-        return None
-    try:
-        from google.oauth2.service_account import Credentials
-        from googleapiclient.discovery import build
-        creds = Credentials.from_service_account_info(json.loads(creds_json), scopes=SCOPES)
-        return build("sheets", "v4", credentials=creds, cache_discovery=False)
-    except Exception as e:
-        log.warning(f"Google Sheets auth failed: {e}")
-        return None
+    # 憑證：環境變數，沒有就讀 google_sa.json（sheets_helper.credentials_json，手動執行也能用）
+    from sheets_helper import get_service
+    return get_service(SCOPES, "cannot export")
 
 
 def _to_float(v, default=0.0):
