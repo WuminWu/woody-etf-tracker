@@ -6,9 +6,13 @@ backup_dry_run.py — 雲端備援試跑（.github/workflows/backup_dry_run.yml�
 Python 和不少爬蟲也改過；投信網站會不會擋 GitHub 的美國 IP 也不知道。
 等電腦真的壞了才發現備援不能用就太晚了。
 
-做法：每檔刪掉 repo 裡最新一天的持股檔，讓爬蟲重新下載、解析一次。
-  - 爬蟲執行時拿不到任何憑證：不發持股通知、不寫試算表；也不 commit
-    （另設 ETF_NO_SHEETS=1、ETF_NO_TELEGRAM=1：本機試跑時 google_sa.json 與 .env 會把憑證讀回來）
+做法：把 repo 複製到暫存資料夾（make_sandbox），在複本裡每檔刪掉最新一天的持股檔，
+讓爬蟲重新下載、解析一次；跑完整個複本丟掉。
+  - **真正的 repo 一個檔都不動**：以前直接在 repo 裡刪檔重抓，本機試跑時來源若還沒更新、
+    重抓失敗，那天的持股檔就沒了，data_*.json 也會被覆寫（雲端 checkout 用完即丟才沒事）
+  - 爬蟲都以自身位置為基準（os.chdir(dirname(__file__))），所以複本裡的爬蟲只會讀寫複本
+  - 複本不含 .env、google_sa.json、.git、venv；子程序再拿掉 TELEGRAM_*／GOOGLE_SHEETS_CREDENTIALS，
+    並設 ETF_NO_SHEETS=1、ETF_NO_TELEGRAM=1：不發持股通知、不寫試算表、不 commit
   - 有重新產生持股檔、而且結束碼 0 才算成功
   - 結果寫進 Actions 的 Summary；加 --report 時另外發一則 Telegram 摘要（只有這一則）
 
@@ -20,7 +24,9 @@ Python 和不少爬蟲也改過；投信網站會不會擋 GitHub 的美國 IP �
 import glob
 import io
 import os
+import shutil
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -55,13 +61,31 @@ def first_trading_day_of_month(day):
         is_trading_day(day.replace(day=d)) for d in range(1, day.day))
 
 
-def holdings_files(code):
-    return set(glob.glob(os.path.join("holdings", f"{code}_holdings_????-??-??.json")))
+ROOT = os.path.dirname(os.path.abspath(__file__))
+# 不複製到試跑複本的：機密（保險：連讀都讀不到）、版本庫／虛擬環境，以及爬蟲用不到的大資料夾
+SANDBOX_SKIP = {".git", "venv", ".venv", ".claude", "__pycache__", ".pytest_cache", "node_modules",
+                "logs", "institutional", "period_flow_out", ".env", "google_sa.json"}
 
 
-def try_one(entry, env):
+def _sandbox_ignore(_dir, names):
+    return [n for n in names if n in SANDBOX_SKIP or n.endswith((".log", ".pyc"))]
+
+
+def make_sandbox(dest, src=ROOT):
+    """把 repo 複製到 dest/repo（不含 SANDBOX_SKIP），回傳複本路徑。"""
+    work = os.path.join(dest, "repo")
+    shutil.copytree(src, work, ignore=_sandbox_ignore)
+    return work
+
+
+def holdings_files(code, root):
+    return set(glob.glob(os.path.join(root, "holdings", f"{code}_holdings_????-??-??.json")))
+
+
+def try_one(entry, env, root):
+    """在 root（試跑複本）裡刪掉 code 最新的持股檔再跑一次爬蟲。"""
     code = entry["code"]
-    before = holdings_files(code)
+    before = holdings_files(code, root)
     latest = max(before) if before else None
     if latest:
         os.remove(latest)                  # 讓爬蟲以為還沒抓過，重新下載最新一天
@@ -69,10 +93,10 @@ def try_one(entry, env):
     print(f"::group::{code} {entry['script']}（刪掉 {os.path.basename(latest) if latest else '無'} 後重抓）", flush=True)
     tee = _Tee()
     t0 = time.time()
-    rc = run([entry["script"]], TIMEOUT, env=env, out=tee)
+    rc = run([os.path.join(root, entry["script"])], TIMEOUT, env=env, out=tee, cwd=root)
     sec = round(time.time() - t0)
     print("::endgroup::", flush=True)
-    new = sorted(holdings_files(code) - before)
+    new = sorted(holdings_files(code, root) - before)
     if rc == 0 and new:
         return code, True, f"{os.path.basename(new[-1])[-15:-5]}（{sec}s）"
     if rc == TIMEOUT_EXIT:
@@ -93,7 +117,8 @@ def report(results, send):
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
             f.write("\n".join(md) + "\n")
-    print("\n".join(md))
+    from notify import safe_print   # 本機主控台是 cp950，直接 print ✅ 會 UnicodeEncodeError
+    safe_print("\n".join(md))
     if send:
         from notify import send_telegram
         lines = [f"☁️ 雲端備援試跑：{len(ok)}/{len(results)} 檔能在 GitHub 上正常抓取"]
@@ -117,7 +142,11 @@ def main(argv):
     env["ETF_NO_SHEETS"] = "1"      # sheets_helper 會退回讀 google_sa.json
     env["ETF_NO_TELEGRAM"] = "1"    # 爬蟲一開頭 load_dotenv(.env) 會讀回 TELEGRAM_*
     # 只設在子程序的 env：本程序 --report 的摘要照常發送
-    results = [try_one(e, env) for e in etfs() if not only or e["code"] in only]
+    # ignore_cleanup_errors：Windows 上 Playwright 等子程序偶爾還握著檔案，刪不乾淨不影響結果
+    with tempfile.TemporaryDirectory(prefix="etf_dryrun_", ignore_cleanup_errors=True) as tmp:
+        work = make_sandbox(tmp)
+        print(f"[dry-run] 試跑複本：{work}（跑完即刪，不動 {ROOT}）", flush=True)
+        results = [try_one(e, env, work) for e in etfs() if not only or e["code"] in only]
     return report(results, send="--report" in argv)
 
 

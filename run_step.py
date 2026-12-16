@@ -48,9 +48,10 @@ def _say(msg):
     sys.stdout.buffer.flush()
 
 
-def run(cmd, timeout, env=None, out=None):
+def run(cmd, timeout, env=None, out=None, cwd=None):
     """執行 cmd（list），回傳結束碼；逾時回 TIMEOUT_EXIT。
-    env：子程序的環境變數（預設沿用目前的）；out：輸出寫到哪（binary file-like，預設 stdout）。"""
+    env：子程序的環境變數（預設沿用目前的）；out：輸出寫到哪（binary file-like，預設 stdout）；
+    cwd：子程序的工作目錄（預設沿用目前的）。"""
     out = out or sys.stdout.buffer
     if cmd and cmd[0].lower().endswith(".py"):
         cmd = [sys.executable] + cmd
@@ -61,7 +62,7 @@ def run(cmd, timeout, env=None, out=None):
     env = dict(os.environ if env is None else env, PYTHONUNBUFFERED="1")
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                stdin=subprocess.DEVNULL, env=env, **kw)
+                                stdin=subprocess.DEVNULL, env=env, cwd=cwd, **kw)
     except OSError as e:
         _say(f"[run_step] 無法執行 {cmd!r}：{e}")
         return 127
