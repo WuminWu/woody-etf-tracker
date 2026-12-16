@@ -1,0 +1,818 @@
+[
+    {
+        "code": "CS FP",
+        "name": "AXA SA",
+        "shares": 1369,
+        "weight": 0.78
+    },
+    {
+        "code": "WN CT",
+        "name": "GEORGE WESTON LTD",
+        "shares": 766,
+        "weight": 0.73
+    },
+    {
+        "code": "3659 JP",
+        "name": "NEXON CO LTD",
+        "shares": 2900,
+        "weight": 0.7
+    },
+    {
+        "code": "TPR US",
+        "name": "TAPESTRY INC",
+        "shares": 505,
+        "weight": 0.68
+    },
+    {
+        "code": "3653",
+        "name": "健策",
+        "shares": 30,
+        "weight": 0.05
+    },
+    {
+        "code": "6446",
+        "name": "藥華醫藥",
+        "shares": 150,
+        "weight": 0.06
+    },
+    {
+        "code": "CW US",
+        "name": "CURTISS-WRIGHT CORP",
+        "shares": 136,
+        "weight": 0.74
+    },
+    {
+        "code": "CI US",
+        "name": "THE CIGNA GROUP",
+        "shares": 13,
+        "weight": 0.04
+    },
+    {
+        "code": "2357",
+        "name": "華碩",
+        "shares": 1300,
+        "weight": 0.32
+    },
+    {
+        "code": "EIX US",
+        "name": "EDISON INTERNATIONAL",
+        "shares": 1004,
+        "weight": 0.73
+    },
+    {
+        "code": "PNDORA DC",
+        "name": "PANDORA",
+        "shares": 475,
+        "weight": 0.72
+    },
+    {
+        "code": "CRM US",
+        "name": "SALESFORCE INC",
+        "shares": 413,
+        "weight": 0.76
+    },
+    {
+        "code": "4961",
+        "name": "天鈺科技",
+        "shares": 4500,
+        "weight": 0.27
+    },
+    {
+        "code": "MQG AT",
+        "name": "MACQUARIE GROUP LTD",
+        "shares": 400,
+        "weight": 0.67
+    },
+    {
+        "code": "MSFT US",
+        "name": "微軟公司",
+        "shares": 429,
+        "weight": 2.08
+    },
+    {
+        "code": "AIBG ID",
+        "name": "AIB GROUP PLC",
+        "shares": 5461,
+        "weight": 0.68
+    },
+    {
+        "code": "EXPE US",
+        "name": "EXPEDIA GROUP INC",
+        "shares": 253,
+        "weight": 0.66
+    },
+    {
+        "code": "EG US",
+        "name": "EVEREST GROUP LTD",
+        "shares": 154,
+        "weight": 0.68
+    },
+    {
+        "code": "CBOE US",
+        "name": "CBOE GLOBAL MARKETS INC",
+        "shares": 98,
+        "weight": 0.42
+    },
+    {
+        "code": "KLAC US",
+        "name": "KLA Corp",
+        "shares": 535,
+        "weight": 0.81
+    },
+    {
+        "code": "A US",
+        "name": "AGILENT TECHNOLOGIES INC",
+        "shares": 364,
+        "weight": 0.73
+    },
+    {
+        "code": "2454",
+        "name": "聯發科",
+        "shares": 425,
+        "weight": 0.49
+    },
+    {
+        "code": "SGE LN",
+        "name": "SAGE GROUP PLC/THE",
+        "shares": 4219,
+        "weight": 0.71
+    },
+    {
+        "code": "NTGY SM",
+        "name": "NATURGY ENERGY GROUP SA",
+        "shares": 1850,
+        "weight": 0.72
+    },
+    {
+        "code": "REGN US",
+        "name": "Regeneron Pharmaceuticals In",
+        "shares": 37,
+        "weight": 0.43
+    },
+    {
+        "code": "ADBE US",
+        "name": "ADOBE INC",
+        "shares": 318,
+        "weight": 0.72
+    },
+    {
+        "code": "MA US",
+        "name": "萬事達卡",
+        "shares": 160,
+        "weight": 1.17
+    },
+    {
+        "code": "6173",
+        "name": "信昌電子陶瓷股份有限公司",
+        "shares": 6000,
+        "weight": 0.29
+    },
+    {
+        "code": "APH US",
+        "name": "安費諾",
+        "shares": 988,
+        "weight": 0.8
+    },
+    {
+        "code": "JPM US",
+        "name": "摩根大通銀行",
+        "shares": 20,
+        "weight": 0.07
+    },
+    {
+        "code": "TEAM US",
+        "name": "ATLASSIAN CORP PLC-CLASS A",
+        "shares": 472,
+        "weight": 0.67
+    },
+    {
+        "code": "SNDK US",
+        "name": "晟碟公司（德拉瓦州）",
+        "shares": 522,
+        "weight": 0.49
+    },
+    {
+        "code": "ADP US",
+        "name": "AUTOMATIC DATA PROCESSING INC",
+        "shares": 228,
+        "weight": 0.79
+    },
+    {
+        "code": "TSLA US",
+        "name": "TESLA INC(特斯拉公司)",
+        "shares": 80,
+        "weight": 0.34
+    },
+    {
+        "code": "IMO CT",
+        "name": "IMPERIAL OIL LTD",
+        "shares": 522,
+        "weight": 0.65
+    },
+    {
+        "code": "UTHR US",
+        "name": "UNITED THERAPEUTICS CORP",
+        "shares": 53,
+        "weight": 0.33
+    },
+    {
+        "code": "DIS US",
+        "name": "WALT DISNEY CO/THE",
+        "shares": 621,
+        "weight": 0.92
+    },
+    {
+        "code": "7550 JP",
+        "name": "ZENSHO HOLDINGS CO LTD",
+        "shares": 700,
+        "weight": 0.6
+    },
+    {
+        "code": "TNE5 GY",
+        "name": "TELEFONICA SA",
+        "shares": 17239,
+        "weight": 0.76
+    },
+    {
+        "code": "LUG CT",
+        "name": "LUNDIN GOLD INC",
+        "shares": 125,
+        "weight": 0.1
+    },
+    {
+        "code": "CNC US",
+        "name": "CENTENE CORP",
+        "shares": 1000,
+        "weight": 0.68
+    },
+    {
+        "code": "HWM US",
+        "name": "Howmet航太公司",
+        "shares": 306,
+        "weight": 0.83
+    },
+    {
+        "code": "MPWR US",
+        "name": "MONOLITHIC POWER SYSTEMS INC",
+        "shares": 32,
+        "weight": 0.47
+    },
+    {
+        "code": "BMY US",
+        "name": "BRISTOL MYERS SQUIBB COMPANY",
+        "shares": 1130,
+        "weight": 0.69
+    },
+    {
+        "code": "2603",
+        "name": "長榮海運",
+        "shares": 3500,
+        "weight": 0.3
+    },
+    {
+        "code": "6414",
+        "name": "樺漢科技",
+        "shares": 2600,
+        "weight": 0.26
+    },
+    {
+        "code": "ILMN US",
+        "name": "ILLUMINA INC",
+        "shares": 309,
+        "weight": 0.75
+    },
+    {
+        "code": "HIG US",
+        "name": "THE HARTFORD INSURANCE GROUP INC",
+        "shares": 489,
+        "weight": 0.69
+    },
+    {
+        "code": "C US",
+        "name": "CITIGROUP INC",
+        "shares": 671,
+        "weight": 0.8
+    },
+    {
+        "code": "BR US",
+        "name": "BROADRIDGE FINANCIAL SOLUTIONS INC",
+        "shares": 356,
+        "weight": 0.78
+    },
+    {
+        "code": "REP SM",
+        "name": "REPSOL SA",
+        "shares": 2093,
+        "weight": 0.67
+    },
+    {
+        "code": "2308",
+        "name": "台達電",
+        "shares": 150,
+        "weight": 0.05
+    },
+    {
+        "code": "2885",
+        "name": "元大金融控股",
+        "shares": 19000,
+        "weight": 0.36
+    },
+    {
+        "code": "7272 JP",
+        "name": "YAMAHA MOTOR COMPANY LIMITED",
+        "shares": 3000,
+        "weight": 0.37
+    },
+    {
+        "code": "2503 JP",
+        "name": "KIRIN HOLDINGS CO LTD",
+        "shares": 3000,
+        "weight": 0.66
+    },
+    {
+        "code": "AVGO US",
+        "name": "Broadcom Inc",
+        "shares": 168,
+        "weight": 0.67
+    },
+    {
+        "code": "6178 JP",
+        "name": "JAPAN POST HOLDINGS CO LTD",
+        "shares": 4100,
+        "weight": 0.63
+    },
+    {
+        "code": "SAN FP",
+        "name": "SANOFI",
+        "shares": 668,
+        "weight": 0.81
+    },
+    {
+        "code": "2377",
+        "name": "微星",
+        "shares": 7000,
+        "weight": 0.28
+    },
+    {
+        "code": "QBE AT",
+        "name": "Q B E INSURANCE GROUP LIMITED",
+        "shares": 3190,
+        "weight": 0.65
+    },
+    {
+        "code": "CME US",
+        "name": "CME GROUP INC",
+        "shares": 227,
+        "weight": 0.81
+    },
+    {
+        "code": "MU US",
+        "name": "Micron Technology Inc",
+        "shares": 178,
+        "weight": 1.52
+    },
+    {
+        "code": "2851",
+        "name": "中央再保險股份有限公司",
+        "shares": 18000,
+        "weight": 0.27
+    },
+    {
+        "code": "CAH US",
+        "name": "CARDINAL HEALTH INC",
+        "shares": 54,
+        "weight": 0.16
+    },
+    {
+        "code": "6 HK",
+        "name": "POWER ASSETS HOLDINGS LTD",
+        "shares": 7000,
+        "weight": 0.66
+    },
+    {
+        "code": "CPG LU",
+        "name": "COMPASS GROUP PLC",
+        "shares": 476,
+        "weight": 0.2
+    },
+    {
+        "code": "VEEV US",
+        "name": "VEEVA SYSTEMS INC A SHRS",
+        "shares": 240,
+        "weight": 0.72
+    },
+    {
+        "code": "3036",
+        "name": "文曄",
+        "shares": 5000,
+        "weight": 0.28
+    },
+    {
+        "code": "2618",
+        "name": "長榮航",
+        "shares": 15000,
+        "weight": 0.23
+    },
+    {
+        "code": "2006",
+        "name": "東和鋼鐵",
+        "shares": 9000,
+        "weight": 0.27
+    },
+    {
+        "code": "TEL US",
+        "name": "TE CONNECTIVITY PLC",
+        "shares": 91,
+        "weight": 0.21
+    },
+    {
+        "code": "ULTA US",
+        "name": "ULTA BEAUTY INC",
+        "shares": 98,
+        "weight": 0.67
+    },
+    {
+        "code": "META US",
+        "name": "META PLATFORMS INC(Meta平台公司)",
+        "shares": 79,
+        "weight": 0.6
+    },
+    {
+        "code": "1802 JP",
+        "name": "OBAYASHI CORP",
+        "shares": 2800,
+        "weight": 0.68
+    },
+    {
+        "code": "6782",
+        "name": "視陽",
+        "shares": 2300,
+        "weight": 0.26
+    },
+    {
+        "code": "BRK-B US",
+        "name": "BERKSHIRE HATHAWAY INC",
+        "shares": 8,
+        "weight": 0.05
+    },
+    {
+        "code": "6213",
+        "name": "聯茂",
+        "shares": 1900,
+        "weight": 0.28
+    },
+    {
+        "code": "EME US",
+        "name": "EMCOR GROUP INC",
+        "shares": 98,
+        "weight": 0.72
+    },
+    {
+        "code": "AAPL US",
+        "name": "蘋果公司",
+        "shares": 995,
+        "weight": 3.74
+    },
+    {
+        "code": "AMZN US",
+        "name": "AMAZON.COM INC(亞馬遜公司)",
+        "shares": 537,
+        "weight": 1.55
+    },
+    {
+        "code": "GM US",
+        "name": "GENERAL MOTORS CO",
+        "shares": 315,
+        "weight": 0.29
+    },
+    {
+        "code": "GOOGL US",
+        "name": "ALPHABET INC-CL A(Alphabet公司)",
+        "shares": 474,
+        "weight": 1.43
+    },
+    {
+        "code": "IAG CT",
+        "name": "IA FINANCIAL CORP INC",
+        "shares": 425,
+        "weight": 0.71
+    },
+    {
+        "code": "2376",
+        "name": "技嘉科技",
+        "shares": 700,
+        "weight": 0.05
+    },
+    {
+        "code": "APA AT",
+        "name": "APA GR STAPLED SECURITY (EACH UNIT CONSIST OF 1 AUSTRALIAN PIPELINE TST & 1 APT INV TST)",
+        "shares": 7803,
+        "weight": 0.61
+    },
+    {
+        "code": "AMGN US",
+        "name": "AMGEN INC",
+        "shares": 102,
+        "weight": 0.54
+    },
+    {
+        "code": "2330",
+        "name": "台積電",
+        "shares": 10700,
+        "weight": 7.41
+    },
+    {
+        "code": "IQV US",
+        "name": "IQVIA HOLDINGS INC",
+        "shares": 251,
+        "weight": 0.74
+    },
+    {
+        "code": "VRT US",
+        "name": "維諦控股公司",
+        "shares": 66,
+        "weight": 0.13
+    },
+    {
+        "code": "3402 JP",
+        "name": "TORAY INDUSTRIES INC",
+        "shares": 6500,
+        "weight": 0.66
+    },
+    {
+        "code": "VRSN US",
+        "name": "VERISIGN INCORPORATION",
+        "shares": 36,
+        "weight": 0.13
+    },
+    {
+        "code": "6723 JP",
+        "name": "Renesas Electronics Corp",
+        "shares": 2000,
+        "weight": 0.39
+    },
+    {
+        "code": "GLE FP",
+        "name": "SOCIETE GENERALE DE PARIS",
+        "shares": 493,
+        "weight": 0.39
+    },
+    {
+        "code": "4188 JP",
+        "name": "MITSUBISHI CHEMICAL GROUP CORPORATION",
+        "shares": 8600,
+        "weight": 0.64
+    },
+    {
+        "code": "1605 JP",
+        "name": "INPEX CORP",
+        "shares": 1700,
+        "weight": 0.39
+    },
+    {
+        "code": "3231",
+        "name": "緯創",
+        "shares": 7000,
+        "weight": 0.34
+    },
+    {
+        "code": "6491",
+        "name": "晶碩光學",
+        "shares": 400,
+        "weight": 0.05
+    },
+    {
+        "code": "WKL NA",
+        "name": "WOLTERS KLUWER N.V.",
+        "shares": 645,
+        "weight": 0.76
+    },
+    {
+        "code": "GILD US",
+        "name": "吉利德科學公司",
+        "shares": 259,
+        "weight": 0.46
+    },
+    {
+        "code": "APP US",
+        "name": "APPLOVIN CORP-CLASS A",
+        "shares": 181,
+        "weight": 0.9
+    },
+    {
+        "code": "WDC US",
+        "name": "Western Digital Corp",
+        "shares": 214,
+        "weight": 0.77
+    },
+    {
+        "code": "4967",
+        "name": "十銓科技股份有限公司",
+        "shares": 3800,
+        "weight": 0.25
+    },
+    {
+        "code": "3044",
+        "name": "健鼎",
+        "shares": 1600,
+        "weight": 0.26
+    },
+    {
+        "code": "CL US",
+        "name": "COLGATE PALMOLIVE COMPANY",
+        "shares": 694,
+        "weight": 0.75
+    },
+    {
+        "code": "FPH NZ",
+        "name": "FISHER & PAYKEL HEALTHCARE COR",
+        "shares": 403,
+        "weight": 0.12
+    },
+    {
+        "code": "DANSKE DC",
+        "name": "DANSKE BANK A/S",
+        "shares": 267,
+        "weight": 0.15
+    },
+    {
+        "code": "AMP US",
+        "name": "AMERIPRISE FINANCIAL INC",
+        "shares": 54,
+        "weight": 0.28
+    },
+    {
+        "code": "6479 JP",
+        "name": "MINEBEA MITSUMI INC",
+        "shares": 3400,
+        "weight": 0.74
+    },
+    {
+        "code": "HUM US",
+        "name": "HUMANA INC",
+        "shares": 157,
+        "weight": 0.75
+    },
+    {
+        "code": "CRDO US",
+        "name": "CREDO TECHNOLOGY GROUP HOLDI",
+        "shares": 627,
+        "weight": 0.61
+    },
+    {
+        "code": "2404",
+        "name": "漢唐",
+        "shares": 900,
+        "weight": 0.26
+    },
+    {
+        "code": "NVDA US",
+        "name": "NVIDIA Corp",
+        "shares": 2296,
+        "weight": 3.14
+    },
+    {
+        "code": "1801 JP",
+        "name": "TAISEI CORP",
+        "shares": 800,
+        "weight": 0.65
+    },
+    {
+        "code": "3443",
+        "name": "創意",
+        "shares": 150,
+        "weight": 0.31
+    },
+    {
+        "code": "CM CT",
+        "name": "CANADIAN IMPERIAL BANK OF COMMERCE",
+        "shares": 306,
+        "weight": 0.35
+    },
+    {
+        "code": "SOON SW",
+        "name": "SONOVA HOLDING AG - REG",
+        "shares": 182,
+        "weight": 0.74
+    },
+    {
+        "code": "1303",
+        "name": "南亞",
+        "shares": 200,
+        "weight": 0.01
+    },
+    {
+        "code": "CNA LN",
+        "name": "CENTRICA PLC",
+        "shares": 31324,
+        "weight": 0.74
+    },
+    {
+        "code": "2317",
+        "name": "鴻海",
+        "shares": 1600,
+        "weight": 0.11
+    },
+    {
+        "code": "FTNT US",
+        "name": "防特網公司",
+        "shares": 404,
+        "weight": 0.8
+    },
+    {
+        "code": "MO US",
+        "name": "ALTRIA GROUP INC",
+        "shares": 925,
+        "weight": 0.78
+    },
+    {
+        "code": "DBS SG",
+        "name": "DBS GROUP HOLDINGS LTD",
+        "shares": 1310,
+        "weight": 0.71
+    },
+    {
+        "code": "2892",
+        "name": "第一金",
+        "shares": 1000,
+        "weight": 0.01
+    },
+    {
+        "code": "CF US",
+        "name": "CF INDS HLDGS INC",
+        "shares": 213,
+        "weight": 0.26
+    },
+    {
+        "code": "ZM US",
+        "name": "ZOOM COMMUNICATIONS INC",
+        "shares": 715,
+        "weight": 0.73
+    },
+    {
+        "code": "V US",
+        "name": "Visa Inc",
+        "shares": 11,
+        "weight": 0.05
+    },
+    {
+        "code": "ABBV US",
+        "name": "艾伯維公司",
+        "shares": 240,
+        "weight": 0.77
+    },
+    {
+        "code": "LLY US",
+        "name": "禮來公司",
+        "shares": 110,
+        "weight": 1.7
+    },
+    {
+        "code": "BBY US",
+        "name": "BEST BUY COMPANY INC",
+        "shares": 609,
+        "weight": 0.64
+    },
+    {
+        "code": "9104 JP",
+        "name": "MITSUI OSK LINES LTD",
+        "shares": 1400,
+        "weight": 0.65
+    },
+    {
+        "code": "BIM FP",
+        "name": "BIOMERIEUX",
+        "shares": 640,
+        "weight": 0.73
+    },
+    {
+        "code": "RO SW",
+        "name": "ROCHE HOLDING",
+        "shares": 32,
+        "weight": 0.17
+    },
+    {
+        "code": "HEIO NA",
+        "name": "HEINEKEN HLDG NV",
+        "shares": 701,
+        "weight": 0.71
+    },
+    {
+        "code": "GOOG US",
+        "name": "Alphabet Inc",
+        "shares": 157,
+        "weight": 0.47
+    },
+    {
+        "code": "PLTR US",
+        "name": "PALANTIR TECHNOLOGIES INC-A",
+        "shares": 530,
+        "weight": 1.08
+    },
+    {
+        "code": "MTD US",
+        "name": "METTLER-TOLEDO INTERNATIONAL I",
+        "shares": 38,
+        "weight": 0.7
+    }
+]

@@ -1,0 +1,19 @@
+{
+ "source": "fundassets",
+ "dataDate": "2026-12-16",
+ "netAsset": 8243172427,
+ "stockPct": 97.49,
+ "futuresNotionalPct": 2.06,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "台指期貨",
+   "contracts": 23,
+   "weight": 2.07,
+   "month": "2027/01"
+  }
+ ],
+ "hasFutures": true,
+ "cashPct": 2.51,
+ "cashEstimated": true
+}
