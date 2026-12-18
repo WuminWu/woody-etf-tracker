@@ -152,9 +152,15 @@ def build_message(r, waits=None):
     ranked = [(e, ms) for e, ms in ranked if sum(abs(m["amt"]) for m in ms) >= MIN_YI]
     if ranked:
         L += ["", "🧩 被動 ETF 主要動作（已從殘留扣掉）"]
+        try:
+            import passive_rebalance as pr
+            tags = pr.tags_for(r["date"])
+        except Exception:
+            tags = {}
         for etf, ms in ranked[:4]:
             top = sorted(ms, key=lambda m: -abs(m["amt"]))[:3]
-            L.append(f"{etf} {ms[0]['etf_name']}：" + "、".join(f"{m['name']}{m['sh']:+,.0f}張" for m in top))
+            tag = f"［{tags[etf]}］" if etf in tags else ""
+            L.append(f"{etf} {ms[0]['etf_name']}{tag}：" + "、".join(f"{m['name']}{m['sh']:+,.0f}張" for m in top))
     big = sorted((x for x in r["etf_rows"] if abs(x["trust"]) >= MIN_YI), key=lambda x: -abs(x["trust"]))[:3]
     if big:
         L += ["", "📦 投信直接買賣的 ETF：" + "、".join(f"{x['name']}{x['trust']:+.1f}億" for x in big)]

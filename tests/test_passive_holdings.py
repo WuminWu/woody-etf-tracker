@@ -112,14 +112,16 @@ def _fake_result():
                 pas_moves=[dict(etf="00927", etf_name="群益半導體收益", code="2344", name="華邦電", sh=24796.0, amt=28.0)])
 
 
-def test_report_message_contents():
+def test_report_message_contents(monkeypatch):
     import non_active_report as nr
+    import passive_rebalance as pr
+    monkeypatch.setattr(pr, "tags_for", lambda d: {"00927": "換股｜12/16公告"})      # 不讀真實的 passive_rebalances.json
     msg = nr.build_message(_fake_result(), waits=["被動 ETF 存檔 14/15"])
+    assert "00927 群益半導體收益［換股｜12/16公告］：華邦電+24,796張" in msg
     assert "12/17（四）" in msg and "華邦電 2344" in msg
     assert "被動+28.0（00927）" in msg                       # 買超前幾名要寫出是哪檔 ETF 買的
     assert "智邦 2345　+18.1億" in msg and "🔥" in msg        # 殘留買超且漲幅 >=5%
     assert "台灣大 3045　-4.1億" in msg                       # 殘留賣超
-    assert "00927 群益半導體收益：華邦電+24,796張" in msg
     assert "主動 ETF 未更新到當日：00400A" in msg and "被動 ETF 存檔 14/15" in msg
     assert "等比例變動" in msg and "0050（缺前一日）" in msg
     assert len(msg) < 4000
