@@ -228,6 +228,7 @@ $scripts = @("sync_tw_holidays.py") + $etfScripts + @(
     "fund_flow_alert.py",  # 折價過大／單日大量贖回另發 ⚠️ 警示（讀 data_*.json meta，state 共用 alert_state.json）
     "daily_digest.py",
     "weekly_digest.py",
+    "etf_reports.py",     # 網頁「每日分析」的個別 ETF 日報／週報（由 snapshots 重算，存 etf_reports/；沒變的檔不改寫）
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
     "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
     "passive_rebalance.py",  # 被動 ETF 換股紀錄：官方公告（臺灣指數公司、臺灣證交所×富時）＋從每日持股偵測實際換股，存 passive_rebalances.json；有新公告發 Telegram
@@ -277,6 +278,7 @@ if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null
 if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
 if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
 if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
+if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
 if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
 if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
 if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模

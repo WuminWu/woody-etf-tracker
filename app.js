@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (activeTab === 'holdings' && etfSelector.value) q.set('etf', etfSelector.value);
         if (activeTab === 'digest') {
             q.set('dtype', digestType);
+            if (digestEtf) q.set('detf', digestEtf);
             if (digestCurrentDate) q.set('ddate', digestCurrentDate);
         }
         const h = q.toString();
@@ -1670,6 +1671,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     let digestData = null;          // { 'YYYY-MM-DD': text }
     let digestDates = [];           // sorted desc
     let digestCurrentDate = null;
+    // 個別 ETF 日報／週報：etf_reports/{代號}.json（etf_reports.py 由 snapshots 產生），格式 {daily:{日期:文字}, weekly:{...}}
+    const ETF_KIND = { etf_daily: 'daily', etf_weekly: 'weekly' };
+    let digestEtf = '';             // '' = 全市場彙總；否則是 ETF 代號（此時 digestType 為 etf_daily / etf_weekly）
+    let etfReportIndex = null;      // etf_reports/index.json 的 etfs
+    const etfReportCache = {};      // 代號 → { at, data }
 
     // 「非主動 ETF 買賣超」：🟥多（買）整塊標紅、🟩空（賣）整塊標綠，一眼分出多空（台股習慣：紅買綠賣）
     const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1722,14 +1728,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         const na = digestType === 'tw_nonactive';
         const ttl = document.getElementById('digest-title');
         const sub = document.getElementById('digest-sub');
-        if (ttl) ttl.textContent = na ? '投信多空一覽' : '主動 ETF 經理人都在買什麼';
-        if (sub) sub.textContent = na ? '投信買賣超扣掉主動／被動 ETF；晚間資料齊了才更新'
-                                      : '每日收盤後由經理人持股異動自動彙整';
+        const eName = digestEtf ? (etfReportIndex?.[digestEtf]?.name || '') : '';
+        const eWord = digestType === 'etf_weekly' ? '週報' : '日報';
+        if (ttl) ttl.textContent = digestEtf ? `${digestEtf} ${eName} ${eWord}`
+            : na ? '投信多空一覽' : '主動 ETF 經理人都在買什麼';
+        if (sub) sub.textContent = digestEtf ? '這一檔的持股異動、買賣超金額與前十大持股；收盤後由持股快照自動產生'
+            : na ? '投信買賣超扣掉主動／被動 ETF；晚間資料齊了才更新'
+                 : '每日收盤後由經理人持股異動自動彙整';
         const pre = document.getElementById('digest-text');
         const badge = document.getElementById('digest-badge');
         if (!pre) return;
         if (!digestData || digestDates.length === 0) {
-            pre.textContent = '目前尚無分析資料。收盤後產生第一份分析後即會出現。';
+            pre.textContent = digestEtf
+                ? (digestType === 'etf_weekly'
+                    ? '這檔 ETF 還沒有週報（需要「本週」與「上週」都有持股資料，且該週已結束）。'
+                    : '這檔 ETF 還沒有日報資料。')
+                : '目前尚無分析資料。收盤後產生第一份分析後即會出現。';
             if (badge) badge.textContent = '無資料';
             return;
         }
@@ -1743,13 +1757,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (badge) badge.textContent = `共 ${digestDates.length} ${unit}`;
     };
 
+    const loadEtfReport = code => {
+        const hit = etfReportCache[code];
+        if (hit && Date.now() - hit.at < 5 * 60 * 1000) return Promise.resolve(hit.data);   // 日報↔週報切換不必重抓
+        return fetch(`etf_reports/${code}.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data) etfReportCache[code] = { at: Date.now(), data }; return data; });
+    };
+
     const loadDigests = (force = false) => {
         if (digestData && !force) { renderDigest(); return; }
         const pre = document.getElementById('digest-text');
         if (pre) pre.textContent = '載入中...';
-        fetch(`${DIGEST_FILES[digestType]}?t=${Date.now()}`, { cache: 'no-store' })
-            .then(r => r.ok ? r.json() : null)
+        const etfAtStart = digestEtf, typeAtStart = digestType;
+        const source = etfAtStart
+            ? loadEtfReport(etfAtStart).then(rep => rep ? (rep[ETF_KIND[typeAtStart]] || {}) : null)
+            : fetch(`${DIGEST_FILES[digestType]}?t=${Date.now()}`, { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null);
+        source
             .then(data => {
+                if (etfAtStart !== digestEtf || typeAtStart !== digestType) return;   // 載入途中使用者又換了
+
                 digestData = data || {};
                 digestDates = Object.keys(digestData).sort().reverse();   // 最新在前
                 if (!digestCurrentDate || !digestData[digestCurrentDate]) {
@@ -1778,6 +1806,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const digestTypePicker = document.getElementById('digest-type-picker');
+    const digestEtfPicker = document.getElementById('digest-etf-picker');
+    const aggTypeOptions = digestTypePicker ? digestTypePicker.innerHTML : '';   // 彙總模式的 5 種報告
+    // 選了個別 ETF 時，「報告」只剩日報／週報兩項；選回「全部」就還原。兩個下拉的選取值都由這裡對齊狀態
+    const syncDigestPickers = () => {
+        if (digestTypePicker) {
+            digestTypePicker.innerHTML = digestEtf
+                ? '<option value="etf_daily">日報</option><option value="etf_weekly">週報</option>'
+                : aggTypeOptions;
+            digestTypePicker.value = digestType;
+        }
+        if (digestEtfPicker && digestEtfPicker.value !== digestEtf) digestEtfPicker.value = digestEtf;
+    };
+    const initEtfPicker = () => {
+        if (!digestEtfPicker) return;
+        fetch(`etf_reports/index.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => {
+                etfReportIndex = (d && d.etfs) || {};
+                const codes = Object.keys(etfReportIndex).sort();
+                const opt = c => `<option value="${c}">${escHtml(c)} ${escHtml(etfReportIndex[c].name)}</option>`;
+                const grp = (label, g) => {
+                    const cs = codes.filter(c => (etfReportIndex[c].group || 'tw') === g);
+                    return cs.length ? `<optgroup label="${label}">${cs.map(opt).join('')}</optgroup>` : '';
+                };
+                digestEtfPicker.innerHTML = '<option value="">全部（市場彙總）</option>'
+                    + grp('台股型', 'tw') + grp('海外／混合型', 'overseas');
+                digestEtfPicker.value = digestEtf;
+                if (digestEtf && activeTab === 'digest') renderDigest();   // 標題要用到 ETF 名稱
+            })
+            .catch(() => {});
+    };
     if (digestTypePicker) {
         digestTypePicker.addEventListener('change', e => {
             digestType = e.target.value;
@@ -1787,6 +1846,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             writeRoute();
         });
     }
+    if (digestEtfPicker) {
+        digestEtfPicker.addEventListener('change', e => {
+            digestEtf = e.target.value;
+            // 日報↔週報的選擇帶著走：看著週報換 ETF，還是週報
+            const weekly = digestType.endsWith('weekly');
+            digestType = digestEtf ? (weekly ? 'etf_weekly' : 'etf_daily') : (weekly ? 'tw_weekly' : 'tw_daily');
+            digestData = null;
+            digestCurrentDate = null;
+            syncDigestPickers();
+            loadDigests(true);
+            writeRoute();
+        });
+    }
+    initEtfPicker();
 
     // ── Stock History Modal（原生 <dialog>，見 index.html #history-modal）──────────
     // showModal() 由瀏覽器處理：焦點限制在視窗內、Esc / 返回手勢關閉、背景頁面不可操作、關閉後焦點回原處。
@@ -1941,11 +2014,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             etfSelector.value = etf;
             etfSelector.dispatchEvent(new Event('change'));
         }
-        if (DIGEST_FILES[r.dtype] && r.dtype !== digestType) {
+        const detf = (r.detf || '').toUpperCase();
+        if (ETF_KIND[r.dtype] && /^[0-9A-Z]{4,8}$/.test(detf)) {
+            if (r.dtype !== digestType || detf !== digestEtf) {
+                digestEtf = detf;
+                digestType = r.dtype;
+                digestData = null;
+                digestCurrentDate = null;
+                syncDigestPickers();
+            }
+        } else if (DIGEST_FILES[r.dtype] && (r.dtype !== digestType || digestEtf)) {
+            digestEtf = '';
             digestType = r.dtype;
             digestData = null;
             digestCurrentDate = null;   // 換報告類型：沒指定日期就看最新一份
-            if (digestTypePicker) digestTypePicker.value = r.dtype;
+            syncDigestPickers();
         }
         if (/^\d{4}-\d{2}-\d{2}$/.test(r.ddate || '')) digestCurrentDate = r.ddate;
         const btn = tabBtns.find(b => b.dataset.tab === (r.tab || (etf ? 'holdings' : '')));

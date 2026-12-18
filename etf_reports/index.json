@@ -1,0 +1,298 @@
+{
+ "etfs": {
+  "00400A": {
+   "name": "國泰動能高息",
+   "group": "tw",
+   "daily": 129,
+   "weekly": 27,
+   "last": "2026-12-18"
+  },
+  "00401A": {
+   "name": "摩根台灣鑫收",
+   "group": "tw",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-18"
+  },
+  "00402A": {
+   "name": "安聯美國科技",
+   "group": "overseas",
+   "daily": 46,
+   "weekly": 9,
+   "last": "2026-12-17"
+  },
+  "00403A": {
+   "name": "統一升級50",
+   "group": "tw",
+   "daily": 152,
+   "weekly": 31,
+   "last": "2026-12-18"
+  },
+  "00404A": {
+   "name": "聯博動能50",
+   "group": "tw",
+   "daily": 5,
+   "weekly": 0,
+   "last": "2026-12-18"
+  },
+  "00405A": {
+   "name": "富邦台灣龍耀",
+   "group": "tw",
+   "daily": 127,
+   "weekly": 26,
+   "last": "2026-12-18"
+  },
+  "00406A": {
+   "name": "中信台灣收益成長",
+   "group": "tw",
+   "daily": 36,
+   "weekly": 7,
+   "last": "2026-12-18"
+  },
+  "00407A": {
+   "name": "凱基台灣",
+   "group": "tw",
+   "daily": 64,
+   "weekly": 13,
+   "last": "2026-12-18"
+  },
+  "00408A": {
+   "name": "第一金優股息",
+   "group": "tw",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-18"
+  },
+  "00409A": {
+   "name": "復華全球50",
+   "group": "overseas",
+   "daily": 63,
+   "weekly": 13,
+   "last": "2026-12-17"
+  },
+  "00410A": {
+   "name": "永豐科技趨勢",
+   "group": "tw",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-18"
+  },
+  "00411A": {
+   "name": "統一前沿科技",
+   "group": "overseas",
+   "daily": 64,
+   "weekly": 13,
+   "last": "2026-12-17"
+  },
+  "00412A": {
+   "name": "安聯亞洲半導體",
+   "group": "overseas",
+   "daily": 47,
+   "weekly": 9,
+   "last": "2026-12-18"
+  },
+  "00413A": {
+   "name": "玉山關鍵科技",
+   "group": "tw",
+   "daily": 28,
+   "weekly": 5,
+   "last": "2026-12-18"
+  },
+  "00415A": {
+   "name": "群益核心50",
+   "group": "tw",
+   "daily": 33,
+   "weekly": 6,
+   "last": "2026-12-18"
+  },
+  "00416A": {
+   "name": "台新臺灣中小",
+   "group": "tw",
+   "daily": 34,
+   "weekly": 6,
+   "last": "2026-12-18"
+  },
+  "00418A": {
+   "name": "復華台灣新星",
+   "group": "tw",
+   "daily": 28,
+   "weekly": 5,
+   "last": "2026-12-18"
+  },
+  "00419A": {
+   "name": "施羅德AI台股",
+   "group": "tw",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-18"
+  },
+  "00420A": {
+   "name": "野村亞洲科技",
+   "group": "overseas",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-17"
+  },
+  "00421A": {
+   "name": "摩根日本鑫收",
+   "group": "overseas",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-17"
+  },
+  "00422A": {
+   "name": "摩根歐洲鑫收",
+   "group": "overseas",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-17"
+  },
+  "00423A": {
+   "name": "聯博全球高息",
+   "group": "overseas",
+   "daily": 4,
+   "weekly": 0,
+   "last": "2026-12-17"
+  },
+  "00425A": {
+   "name": "聯博未來龍頭",
+   "group": "overseas",
+   "daily": 4,
+   "weekly": 0,
+   "last": "2026-12-17"
+  },
+  "00980A": {
+   "name": "野村智慧優選",
+   "group": "tw",
+   "daily": 165,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00981A": {
+   "name": "統一台股增長",
+   "group": "tw",
+   "daily": 165,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00982A": {
+   "name": "群益台灣強棒",
+   "group": "tw",
+   "daily": 166,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00983A": {
+   "name": "中信ARK創新",
+   "group": "overseas",
+   "daily": 4,
+   "weekly": 0,
+   "last": "2026-12-17"
+  },
+  "00984A": {
+   "name": "安聯台灣高息",
+   "group": "tw",
+   "daily": 33,
+   "weekly": 6,
+   "last": "2026-12-18"
+  },
+  "00985A": {
+   "name": "野村台灣50",
+   "group": "tw",
+   "daily": 164,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00986A": {
+   "name": "台新龍頭成長",
+   "group": "overseas",
+   "daily": 4,
+   "weekly": 0,
+   "last": "2026-12-17"
+  },
+  "00987A": {
+   "name": "台新優勢成長",
+   "group": "tw",
+   "daily": 167,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00988A": {
+   "name": "統一全球創新",
+   "group": "overseas",
+   "daily": 160,
+   "weekly": 34,
+   "last": "2026-12-17"
+  },
+  "00989A": {
+   "name": "摩根美國科技",
+   "group": "overseas",
+   "daily": 4,
+   "weekly": 0,
+   "last": "2026-12-17"
+  },
+  "00990A": {
+   "name": "元大全球AI新經濟",
+   "group": "overseas",
+   "daily": 83,
+   "weekly": 18,
+   "last": "2026-12-17"
+  },
+  "00991A": {
+   "name": "復華未來50",
+   "group": "tw",
+   "daily": 165,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00992A": {
+   "name": "群益科技創新",
+   "group": "tw",
+   "daily": 166,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00993A": {
+   "name": "安聯台灣",
+   "group": "tw",
+   "daily": 164,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00994A": {
+   "name": "第一金台股優",
+   "group": "tw",
+   "daily": 7,
+   "weekly": 1,
+   "last": "2026-12-18"
+  },
+  "00995A": {
+   "name": "中信台灣卓越",
+   "group": "tw",
+   "daily": 165,
+   "weekly": 34,
+   "last": "2026-12-18"
+  },
+  "00996A": {
+   "name": "兆豐台灣豐收",
+   "group": "tw",
+   "daily": 129,
+   "weekly": 27,
+   "last": "2026-12-18"
+  },
+  "00997A": {
+   "name": "群益美國增長",
+   "group": "overseas",
+   "daily": 124,
+   "weekly": 25,
+   "last": "2026-12-18"
+  },
+  "00999A": {
+   "name": "野村臺灣高息",
+   "group": "tw",
+   "daily": 33,
+   "weekly": 6,
+   "last": "2026-12-18"
+  }
+ }
+}

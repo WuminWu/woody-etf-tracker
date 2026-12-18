@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="stylesheet" href="style.css?v=23">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -318,19 +318,30 @@
                 </div>
                 <div class="last-update-bar" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
                     <span><i class="fa-regular fa-clock"></i> <span id="digest-sub">每日收盤後由經理人持股異動自動彙整</span></span>
-                    <span style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
-                        <i class="fa-solid fa-file-lines" style="color:var(--text-secondary);font-size:0.85rem;"></i>
-                        <label for="digest-type-picker" style="color:var(--text-secondary);font-size:0.85rem;">報告：</label>
-                        <select id="digest-type-picker" class="etf-select" style="min-width:130px;font-size:0.85rem;padding:0.3rem 0.6rem;">
-                            <option value="tw_daily">日報（台股）</option>
-                            <option value="ov_daily">日報（海外/混合）</option>
-                            <option value="tw_weekly">週報（台股）</option>
-                            <option value="ov_weekly">週報（海外/混合）</option>
-                            <option value="tw_nonactive">非主動 ETF 買賣超（台股）</option>
-                        </select>
-                        <i class="fa-solid fa-calendar-days" style="color:var(--text-secondary);font-size:0.85rem;margin-left:0.4rem;"></i>
-                        <label for="digest-date-picker" style="color:var(--text-secondary);font-size:0.85rem;">查看日期：</label>
-                        <select id="digest-date-picker" class="etf-select" style="min-width:160px;font-size:0.85rem;padding:0.3rem 0.6rem;"></select>
+                    <span style="display:flex;align-items:center;gap:0.4rem 0.9rem;flex-wrap:wrap;">
+                        <span class="dg-ctl">
+                            <i class="fa-solid fa-chart-pie" style="color:var(--text-secondary);font-size:0.85rem;"></i>
+                            <label for="digest-etf-picker" style="color:var(--text-secondary);font-size:0.85rem;">個別 ETF：</label>
+                            <select id="digest-etf-picker" class="etf-select" style="min-width:150px;max-width:240px;font-size:0.85rem;padding:0.3rem 0.6rem;">
+                                <option value="">全部（市場彙總）</option>
+                            </select>
+                        </span>
+                        <span class="dg-ctl">
+                            <i class="fa-solid fa-file-lines" style="color:var(--text-secondary);font-size:0.85rem;"></i>
+                            <label for="digest-type-picker" style="color:var(--text-secondary);font-size:0.85rem;">報告：</label>
+                            <select id="digest-type-picker" class="etf-select" style="min-width:130px;font-size:0.85rem;padding:0.3rem 0.6rem;">
+                                <option value="tw_daily">日報（台股）</option>
+                                <option value="ov_daily">日報（海外/混合）</option>
+                                <option value="tw_weekly">週報（台股）</option>
+                                <option value="ov_weekly">週報（海外/混合）</option>
+                                <option value="tw_nonactive">非主動 ETF 買賣超（台股）</option>
+                            </select>
+                        </span>
+                        <span class="dg-ctl">
+                            <i class="fa-solid fa-calendar-days" style="color:var(--text-secondary);font-size:0.85rem;"></i>
+                            <label for="digest-date-picker" style="color:var(--text-secondary);font-size:0.85rem;">查看日期：</label>
+                            <select id="digest-date-picker" class="etf-select" style="min-width:160px;font-size:0.85rem;padding:0.3rem 0.6rem;"></select>
+                        </span>
                     </span>
                 </div>
                 <div id="digest-na-link" hidden><button type="button" class="dg-na-btn"></button></div>
@@ -575,6 +586,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=75"></script>
+    <script src="app.js?v=76"></script>
 </body>
 </html>

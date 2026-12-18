@@ -1123,3 +1123,13 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
 .dg-na-btn { margin: 0.6rem 0 0.2rem; padding: 0.45rem 0.9rem; border-radius: 999px; cursor: pointer; font-size: 0.9rem;
     color: var(--text-primary); background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.5); text-align: left; }
 .dg-na-btn:hover { background: rgba(59, 130, 246, 0.3); }
+
+/* 每日分析：「圖示＋標籤＋下拉」成組，手機換行時整組一起走，不會把圖示孤立在行尾 */
+.dg-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.dg-ctl label {
+    white-space: nowrap;
+}
