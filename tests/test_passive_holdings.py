@@ -121,7 +121,7 @@ def test_report_message_contents(monkeypatch):
     # 判斷性資金＝主動＋基金（扣掉被動）：+2.7 + 14.2 = +16.9，在 ±30 內 → 中性
     assert "⬜中性" in msg and "淨買 +16.9 億" in msg and "被動 ETF +28.0 是指數換股／申購，不算多空" in msg
     # 偏多／偏空：一眼看得出方向（顏色＋「多／空」字樣＋色塊長度）
-    assert "🟥多 智邦 2345　+20.8億 ███████" in msg and "主動+2.7　基金+18.1　▲7.6%" in msg
+    assert "🟥多 智邦 2345　+20.8億 ███" in msg and "主動+2.7　基金+18.1　▲7.6%" in msg
     assert "🟩空 台灣大 3045　-4.1億 █" in msg and "▼1.9%" in msg
     # 華邦電的投信買超幾乎全是被動 ETF：不能出現在偏多，要放在「其實是被動」那區
     assert "🟥多 華邦電" not in msg
@@ -148,7 +148,7 @@ def test_report_verdict_and_divergence():
 
 def test_report_bar_length():
     import non_active_report as nr
-    assert nr._bar(0.4) == "█" and nr._bar(3) == "█" and nr._bar(30) == "█" * 10 and nr._bar(300) == "█" * 10
+    assert nr._bar(0.4) == "█" and nr._bar(8) == "█" and nr._bar(30) == "█" * 4 and nr._bar(300) == "█" * 4
 
 
 def test_report_zero_format():
@@ -168,3 +168,13 @@ def test_report_institutional_ready(tmp_path, monkeypatch):
     assert not ok and "tpex_stk" in why
     p.write_text(json.dumps({"parts": sorted(nr.REQUIRED_PARTS)}), encoding="utf-8")
     assert nr.institutional_ready("2026-12-17")[0]
+
+
+def test_report_save_web_merges_and_sorts(tmp_path):
+    import non_active_report as nr
+    p = str(tmp_path / "digests_nonactive.json")
+    nr.save_web("2026-12-18", "B", p)
+    nr.save_web("2026-12-17", "A", p)
+    nr.save_web("2026-12-18", "B2", p)                                  # 重跑以最新版覆蓋
+    data = json.load(open(p, encoding="utf-8"))
+    assert data == {"2026-12-17": "A", "2026-12-18": "B2"} and list(data) == sorted(data)

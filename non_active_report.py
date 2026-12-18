@@ -17,6 +17,7 @@ run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；�
   python non_active_report.py                  # 排程用：條件齊了、今天還沒發才發
   python non_active_report.py --date 2026-12-17 --force   # 指定日期、不管有沒有發過、不等條件
   python non_active_report.py --dry-run        # 只印出訊息，不發、不記錄
+  python non_active_report.py --date 2026-12-17 --web-only   # 只更新網頁（digests_nonactive.json），不發 Telegram
 結束碼：計算或發送失敗 → 1（run_summary 會通知）；還沒到發送時機 → 0。
 """
 
@@ -38,6 +39,7 @@ import tw_calendar
 
 TPE = timezone(timedelta(hours=8))
 STATE = os.path.join("logs", "non_active_sent.json")
+WEB_FILE = "digests_nonactive.json"      # 網頁「每日分析」分頁讀的檔（格式同 digests.json：{日期: 文字}）
 REQUIRED_PARTS = {"closes", "twse_sum", "tpex_sum", "twse_stk", "tpex_stk"}
 LATE_HOUR = 22
 TOP = 8
@@ -73,6 +75,22 @@ def other_waits(d):
     return waits
 
 
+def save_web(date_iso, msg, path=WEB_FILE):
+    """把這天的日報文字寫進網頁用的 digests_nonactive.json（與 Telegram 同內容，重跑以最新版覆蓋）。"""
+    data = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+    data[date_iso] = msg
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(data.items())), f, ensure_ascii=False, indent=0)
+    os.replace(tmp, path)
+
+
 def load_state():
     if os.path.exists(STATE):
         with open(STATE, encoding="utf-8") as f:
@@ -93,8 +111,8 @@ def save_state(st):
 # --------------------------------------------------------------------------
 # 台股習慣：紅＝買超／上漲、綠＝賣超／下跌；同時寫「多／空」兩個字，不靠顏色也看得懂
 BUY, SELL = "🟥多", "🟩空"
-BAR_YI = 3.0            # 一格 █ ＝ 約 3 億
-BAR_MAX = 10
+BAR_YI = 8.0            # 一格 █ ＝ 約 8 億（手機版一行放得下：最多 4 格）
+BAR_MAX = 4
 NEUTRAL_YI = 30.0       # 判斷性資金淨額在 ±30 億內視為中性
 
 
@@ -216,6 +234,7 @@ def main():
     ap.add_argument("--date", help="指定資料日 YYYY-MM-DD（預設：最近一個已收盤交易日）")
     ap.add_argument("--force", action="store_true", help="不管發過沒、條件齊不齊都發（要搭配 --date 或最新一天）")
     ap.add_argument("--dry-run", action="store_true", help="只印出訊息，不發送、不記錄")
+    ap.add_argument("--web-only", action="store_true", help="只更新網頁用的 digests_nonactive.json，不發 Telegram、不記錄已發送")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -245,6 +264,10 @@ def main():
     msg = build_message(r, waits)
     if args.dry_run:
         print(msg)
+        return 0
+    save_web(d, msg)                        # 網頁先寫：即使 Telegram 暫時失敗，網站也有這份
+    if args.web_only:
+        print(f"[{d}] 已寫入 {WEB_FILE}（{len(msg)} 字）。")
         return 0
     from notify import send_telegram
     if not send_telegram(msg):

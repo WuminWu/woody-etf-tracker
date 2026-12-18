@@ -277,6 +277,7 @@ if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null
 if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
 if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
 if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
+if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
 if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
 if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
 if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }

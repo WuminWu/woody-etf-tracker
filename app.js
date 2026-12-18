@@ -1664,13 +1664,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         ov_daily:  'digests_overseas.json',
         tw_weekly: 'digests_weekly.json',
         ov_weekly: 'digests_weekly_overseas.json',
+        tw_nonactive: 'digests_nonactive.json',    // 投信買賣超扣掉主動／被動 ETF 的多空一覽（non_active_report.py）
     };
     let digestType = 'tw_daily';    // 報告類型（日報/週報 × 台股/海外）
     let digestData = null;          // { 'YYYY-MM-DD': text }
     let digestDates = [];           // sorted desc
     let digestCurrentDate = null;
 
+    // 「非主動 ETF 買賣超」：🟥多（買）整塊標紅、🟩空（賣）整塊標綠，一眼分出多空（台股習慣：紅買綠賣）
+    const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const colorizeNonActive = text => {
+        let cur = '';
+        return text.split('\n').map(line => {
+            const e = escHtml(line);
+            if (/^(🟥多 |🧭 🟥)/.test(line)) { cur = 'dg-buy'; return `<span class="dg-buy">${e}</span>`; }
+            if (/^(🟩空 |🧭 🟩)/.test(line)) { cur = 'dg-sell'; return `<span class="dg-sell">${e}</span>`; }
+            if (cur && /^　/.test(line)) return `<span class="dg-sub ${cur}-sub">${e}</span>`;   // 該檔的第二行（主動、基金、漲跌）
+            cur = '';
+            return e;
+        }).join('\n');
+    };
+
     const renderDigest = () => {
+        const na = digestType === 'tw_nonactive';
+        const ttl = document.getElementById('digest-title');
+        const sub = document.getElementById('digest-sub');
+        if (ttl) ttl.textContent = na ? '投信多空一覽' : '主動 ETF 經理人都在買什麼';
+        if (sub) sub.textContent = na ? '投信買賣超扣掉主動／被動 ETF；晚間資料齊了才更新'
+                                      : '每日收盤後由經理人持股異動自動彙整';
         const pre = document.getElementById('digest-text');
         const badge = document.getElementById('digest-badge');
         if (!pre) return;
@@ -1681,7 +1702,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const d = digestCurrentDate && digestData[digestCurrentDate]
             ? digestCurrentDate : digestDates[0];
-        pre.textContent = digestData[d] || '（該日無分析）';
+        const txt = digestData[d] || '（該日無分析）';
+        if (digestType === 'tw_nonactive') pre.innerHTML = colorizeNonActive(txt);
+        else pre.textContent = txt;
         const unit = digestType.endsWith('weekly') ? '週' : '天';
         if (badge) badge.textContent = `共 ${digestDates.length} ${unit}`;
     };

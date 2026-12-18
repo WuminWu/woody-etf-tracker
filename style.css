@@ -1113,3 +1113,10 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+/* 每日分析 → 非主動 ETF 買賣超：紅＝多（買）、綠＝空（賣），與三大法人分頁同色 */
+.dg-buy { color: #ff6b6b; font-weight: 600; }
+.dg-sell { color: #4ade80; font-weight: 600; }
+.dg-sub { color: var(--text-secondary); }
+.dg-buy-sub { border-left: 3px solid #ff6b6b; padding-left: 0.4rem; margin-left: -0.55rem; }
+.dg-sell-sub { border-left: 3px solid #4ade80; padding-left: 0.4rem; margin-left: -0.55rem; }

@@ -32,6 +32,7 @@ OPTIONAL = [
     "favicon.svg", "manager_00981A.jpg",
     "data_index.json", "cost_basis.json", "history.json",
     "digests.json", "digests_overseas.json", "digests_weekly.json", "digests_weekly_overseas.json",
+    "digests_nonactive.json",
 ]
 GLOBS = [
     "data_00*A.json",

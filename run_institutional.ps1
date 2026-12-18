@@ -63,12 +63,14 @@ Write-Out (& python $step --timeout 300 institutional.py 2>&1)
 # 非主動 ETF 買賣超的 Telegram 日報：三大法人個股晚間才齊時由這一輪補發（已發過的日子自動略過；狀態在 logs\non_active_sent.json，不進 git）
 Write-Out (& python $step --timeout 240 non_active_report.py 2>&1)
 
+# digests_nonactive.json：晚間才補發的非主動 ETF 日報會改到它，不一起提交的話工作目錄變髒，下一輪 git pull --rebase 會失敗
 git add institutional/ 2>&1 | Out-Null
-git diff --staged --quiet -- institutional/
+if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }
+git diff --staged --quiet -- institutional/ digests_nonactive.json
 if ($LASTEXITCODE -ne 0) {
     $msg = "Auto-update institutional data {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
     # 只提交 institutional/，不會把暫存區裡其他東西一起帶進去
-    Write-Out (git commit -m $msg -- institutional/ 2>&1)
+    Write-Out (git commit -m $msg -- institutional/ digests_nonactive.json 2>&1)
     if ($LASTEXITCODE -eq 0) {
         Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
         if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }
