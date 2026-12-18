@@ -1685,6 +1685,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('\n');
     };
 
+    // 日報（台股）頁上放一個入口，連到同一天（沒有就連最新一天）的「投信多空一覽」，不必自己去下拉找
+    let naDates = null;                 // digests_nonactive.json 有哪些日期（載一次）
+    const loadNaDates = () => naDates ? Promise.resolve(naDates)
+        : fetch(`digests_nonactive.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : {})
+            .catch(() => ({}))
+            .then(d => (naDates = Object.keys(d || {}).sort().reverse()));
+    const updateNaLink = date => {
+        const box = document.getElementById('digest-na-link');
+        if (!box) return;
+        box.hidden = true;
+        if (digestType !== 'tw_daily') return;
+        loadNaDates().then(dates => {
+            if (digestType !== 'tw_daily' || !dates.length) return;
+            const target = dates.includes(date) ? date : dates[0];
+            const btn = box.querySelector('button');
+            btn.dataset.date = target;
+            btn.textContent = `📊 看 ${target.slice(5).replace('-', '/')} 投信多空一覽（誰在買、誰在賣，扣掉主動／被動 ETF）→`;
+            box.hidden = false;
+        });
+    };
+    document.getElementById('digest-na-link')?.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        digestType = 'tw_nonactive';
+        digestData = null;
+        digestCurrentDate = btn.dataset.date;
+        const tp = document.getElementById('digest-type-picker');
+        if (tp) tp.value = 'tw_nonactive';
+        loadDigests(true);
+        writeRoute();
+    });
+
     const renderDigest = () => {
         const na = digestType === 'tw_nonactive';
         const ttl = document.getElementById('digest-title');
@@ -1705,6 +1738,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const txt = digestData[d] || '（該日無分析）';
         if (digestType === 'tw_nonactive') pre.innerHTML = colorizeNonActive(txt);
         else pre.textContent = txt;
+        updateNaLink(d);
         const unit = digestType.endsWith('weekly') ? '週' : '天';
         if (badge) badge.textContent = `共 ${digestDates.length} ${unit}`;
     };
