@@ -475,6 +475,21 @@ def run(args):
 # --------------------------------------------------------------------------
 # 比對：--diff
 # --------------------------------------------------------------------------
+def looks_proportional(now, was, units_now, units_was):
+    """持股變動是否「整份清單等比例放大／縮小」（比例與基金單位數變動一致）。
+    這是申購／買回造成的清單縮放：實物申購時股票沒有經過市場，不會出現在投信買賣超；
+    現金申購時 ETF 會照比例在市場買進，才會出現在投信買賣超 —— 光看持股分辨不出是哪一種。
+    now／was：{代號: 股數}。"""
+    if not units_now or not units_was or units_now == units_was:
+        return False
+    uchg = units_now / units_was - 1
+    changed = [c for c in set(now) | set(was) if now.get(c, 0) != was.get(c, 0)]
+    ratios = [now[c] / was[c] - 1 for c in changed if now.get(c) and was.get(c)]
+    if len(ratios) < 5 or len(changed) < 0.8 * len(now):
+        return False
+    return statistics.median(abs(r - uchg) for r in ratios) < 0.003
+
+
 def diff_report(code, d=None):
     dates = saved_dates()
     if d:
@@ -497,13 +512,10 @@ def diff_report(code, d=None):
         s0, s1 = pa.get(c, {}).get("shares", 0), pb.get(c, {}).get("shares", 0)
         if s0 != s1:
             rows.append((c, (pb.get(c) or pa.get(c))["name"], s0, s1))
-    common = [(s1 / s0 - 1) for _, _, s0, s1 in rows if s0 and s1]
     unchanged = len([c for c in pa if c in pb and pa[c]["shares"] == pb[c]["shares"]])
     print(f"持股 {len(pa)} → {len(pb)} 檔；股數有變 {len(rows)} 檔、沒變 {unchanged} 檔")
-    if uchg is not None and len(common) >= 5:
-        dev = statistics.median(abs(r - uchg) for r in common)
-        if dev < 0.003 and len(rows) >= 0.8 * len(pb):
-            print(f"⚠ 多數持股變動比例與單位數變動（{uchg:+.3%}）幾乎一致 → 疑似申購／買回的實物交付，不是經理人買賣")
+    if looks_proportional({c: h["shares"] for c, h in pa.items()}, {c: h["shares"] for c, h in pb.items()}, u0, u1):
+        print(f"⚠ 多數持股變動比例與單位數變動（{uchg:+.3%}）幾乎一致 → 疑似申購／買回的實物交付，不是經理人買賣")
     rows.sort(key=lambda r: -abs(r[3] - r[2]))
     print(f"{'代號':<7}{'名稱':<10}{'前':>14}{'後':>14}{'增減(張)':>11}{'%':>9}")
     for c, n, s0, s1 in rows[:30]:

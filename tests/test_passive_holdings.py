@@ -86,3 +86,14 @@ def test_diff_no_flag_for_real_trades(tmp_path, monkeypatch, capsys):
     ph.diff_report("0056")
     out = capsys.readouterr().out
     assert "實物交付" not in out and "股數有變 2 檔" in out
+
+
+def test_looks_proportional():
+    was = {str(2300 + i): (1000 + i * 100) * 1000 for i in range(10)}
+    scaled = {c: int(s * 1.01) for c, s in was.items()}
+    assert ph.looks_proportional(scaled, was, 1_010_000, 1_000_000)
+    # 單位沒變、或只有少數檔變動 → 不是縮放
+    assert not ph.looks_proportional(scaled, was, 1_000_000, 1_000_000)
+    few = dict(was, **{"2300": was["2300"] - 50_000, "2301": was["2301"] - 50_000})
+    assert not ph.looks_proportional(few, was, 1_000_000, 1_000_000)
+    assert not ph.looks_proportional(few, was, 1_010_000, 1_000_000)

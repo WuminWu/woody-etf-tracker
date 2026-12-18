@@ -8,11 +8,12 @@ non_active_flow.py — 找出「投信買賣超裡，不是主動式 ETF 造成�
 算法（單位：股；金額＝股數 × 當日收盤價，個股金額官方不公布）：
   殘留 = 投信買賣超（institutional/{日期}.json）
          − 主動式 ETF 當日淨異動（snapshots/{日期}.json 對前一個快照；持股消失視為清倉）
-         − 可抓到的被動 ETF 淨異動（--passive，預設開）：
-             國泰 00878/00881/00922/00701（cwapi，與 00400A 同一支 API）
-             復華 00929（fhtrust assetsExcel ETF21）
-             群益 00919/00923（官網 xlsx，需 Playwright，約 1 分鐘）
-  殘留 ≈ 一般共同基金 ＋ 沒抓的被動 ETF（元大 0050/0056、富邦 006208 等只回最新一天，無前一日可比）。
+         − 被動 ETF 淨異動（預設開，--no-passive 關閉）：
+             passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，元大／富邦也在內，從存檔起算的隔天才有前一日可比）
+             ＋ 00701、00923（沒存檔，即時向來源抓當日與前一日；只有有日期參數的來源能補過去）
+             存檔缺當日或前一日、且來源只有最新一天（元大、富邦）的 ETF 會略過並列出
+             --inkind（預設 0050,006208）：這幾檔整份清單等比例放大時視為實物申購，不計入扣除
+  殘留 ≈ 一般共同基金 ＋ 沒納入的被動 ETF（規模 < 500 億的、略過的、以及 15 檔以外的）。
 
 注意：
   - 主動 ETF 今天沒更新的（多為海外型）不在內；腳本會列出。
@@ -25,22 +26,16 @@ non_active_flow.py — 找出「投信買賣超裡，不是主動式 ETF 造成�
     python non_active_flow.py --no-passive     # 不抓被動 ETF（快、不開瀏覽器）
 """
 import argparse
-import io
 import json
 import os
 import re
 import sys
-import urllib.parse
-import urllib.request
 from datetime import date, datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-# 國泰 cwapi 的基金代碼（GetETFList 查得）
-CATHAY = {"00878": "CN", "00881": "CR", "00922": "DO", "00701": "AD"}
-CAPITAL = {"00919": 195, "00923": 365}   # 群益官網基金編號
-FH_00929 = "https://www.fhtrust.com.tw/api/assetsExcel/ETF21/{ymd}"
+import passive_holdings as ph   # 被動 ETF 每日持股存檔與各投信抓取（匯入時會 chdir 到專案根目錄）
 
 
 def say(msg=""):
@@ -92,104 +87,53 @@ def active_deltas(d):
 
 
 # ---------------- 被動 ETF ----------------
-def _cathay(fc, ymd_slash):
-    from alloc_sources import CATHAY_HDR
-    base = "https://cwapi.cathaysite.com.tw/api/ETF/"
-
-    def g(p, q):
-        req = urllib.request.Request(base + p + "?" + urllib.parse.urlencode(q), headers=CATHAY_HDR)
-        return json.loads(urllib.request.urlopen(req, timeout=30).read())
-    r = g("GetETFDetailStockList", {"FundCode": fc, "SearchDate": ymd_slash})
-    if r.get("returnCode") != "2000":
-        return None, 0
-    h = {}
-    for it in r["result"]:
-        c = (it.get("stockCode") or "").strip()
-        if re.fullmatch(r"\d{4,6}[A-Z]?", c):
-            h[c] = int(it["volumn"].replace(",", ""))
-    a = g("GetETFAssets", {"FundCode": fc, "SearchDate": ymd_slash})["result"]
-    if a.get("preDate") != ymd_slash:       # 查無該日時會回別天，必須核對
-        return None, 0
-    return h, int(a["fundOutstandingShares"].replace(",", ""))
+# passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，見 passive_holdings.PASSIVE）＋ 兩檔額外即時抓的小檔
+EXTRA = {"00701": ("cathay", {"fund": "AD"}), "00923": ("capital", {"fund": "365"})}
+# 這幾檔若整份清單等比例放大／縮小，視為實物申購／買回（股票沒經過市場、不進投信買賣超），不計入扣除。
+# 推測：0050、006208 是自營商以股票籃實物申購；12/17 的 0050（台積電 +2,498 張＝單位 +0.363%）符合，尚未用更多天驗證
+INKIND_DEFAULT = "0050,006208"
 
 
-def _fh929(ymd):
-    import pandas as pd
-    raw = urllib.request.urlopen(urllib.request.Request(FH_00929.format(ymd=ymd), headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()
-    if raw[:2] != b"PK":
-        return None, 0
-    df = pd.read_excel(io.BytesIO(raw), header=None, dtype=str)
-    units = int(df.iloc[6, 0].replace(",", ""))
-    h = {}
-    for _, r in df.iloc[11:].iterrows():
-        c = str(r[0]).strip()
-        if c and c[0].isdigit() and str(r[2]) != "nan":
-            h[c] = int(str(r[2]).replace(",", ""))
-    return h, units
+def _holdings(etf, d):
+    """(持股 {代號: 股數}, 單位數) 或 None。先讀 passive_snapshots；沒有再向來源補（只有支援日期參數的來源）。"""
+    e = ((ph.load_day(d) or {}).get("etfs") or {}).get(etf)
+    if e:
+        return {h["code"]: h["shares"] for h in e["holdings"]}, e.get("units")
+    issuer, params = ph.PASSIVE[etf][1:3] if etf in ph.PASSIVE else EXTRA[etf]
+    if issuer in ("yuanta", "fubon"):
+        return None                       # 來源只有最新一天，補不了過去
+    res = ph.FETCHERS[issuer](etf, params, date.fromisoformat(d))
+    if not res:
+        return None
+    return {h["code"]: h["shares"] for h in res["holdings"]}, res["units"]
 
 
-def _capital(fid, input_date, tmp):
-    """群益：輸入日期 D 拿到 D 前一個交易日的持股（見 capitalfund.py）。"""
-    import pandas as pd
-    from capitalfund import download_holdings_xlsx
-    p = download_holdings_xlsx(f"https://www.capitalfund.com.tw/etf/product/detail/{fid}/portfolio", input_date, tmp)
-    if not p:
-        return None, 0
-    df = pd.read_excel(p, sheet_name=1, header=0)
-    h = {}
-    for _, row in df.iterrows():
-        c = str(row.iloc[0]).strip()
-        try:
-            h[c] = int(float(str(row.iloc[3]).replace(",", "")))
-        except ValueError:
-            pass
-    d0 = pd.read_excel(p, sheet_name=0, header=None)
-    units = 0
-    for i in range(len(d0)):
-        if "已發行受益權單位總數" in str(d0.iloc[i, 0]):
-            units = int(float(str(d0.iloc[i, 1]).replace(",", "").replace("TWD", "").strip()))
-    return h, units
-
-
-def passive_deltas(d, notes):
-    import tempfile
+def passive_deltas(d, notes, inkind=()):
     import tw_calendar
-    dt = datetime.strptime(d, "%Y-%m-%d").date()
-    pd_ = tw_calendar.prev_trading_day(dt)
-    nd = tw_calendar.next_trading_day(dt)
+    pd_ = tw_calendar.prev_trading_day(datetime.strptime(d, "%Y-%m-%d").date()).isoformat()
     out = {}     # 代號 -> {etf: Δ}
-
-    def add(etf, a, b, ua, ub):
+    missing = []
+    for etf in list(ph.PASSIVE) + list(EXTRA):
+        try:
+            a, b = _holdings(etf, d), _holdings(etf, pd_)
+        except Exception as e:
+            notes.append(f"{etf}：抓取失敗 {type(e).__name__}: {e}")
+            continue
         if a is None or b is None:
-            notes.append(f"{etf}：來源查無 {d} 或前一日資料，略過")
-            return
-        notes.append(f"{etf}：單位 {ub:,} → {ua:,}（{ua - ub:+,}），{sum(1 for c in set(a) | set(b) if a.get(c, 0) != b.get(c, 0))} 檔持股異動")
-        for c in set(a) | set(b):
-            x = a.get(c, 0) - b.get(c, 0)
-            if x:
-                out.setdefault(c, {})[etf] = x
-
-    for etf, fc in CATHAY.items():
-        try:
-            a, ua = _cathay(fc, dt.strftime("%Y/%m/%d"))
-            b, ub = _cathay(fc, pd_.strftime("%Y/%m/%d"))
-            add(etf, a, b, ua, ub)
-        except Exception as e:
-            notes.append(f"{etf}：抓取失敗 {type(e).__name__}: {e}")
-    try:
-        a, ua = _fh929(dt.strftime("%Y%m%d"))
-        b, ub = _fh929(pd_.strftime("%Y%m%d"))
-        add("00929", a, b, ua, ub)
-    except Exception as e:
-        notes.append(f"00929：抓取失敗 {type(e).__name__}: {e}")
-    tmp = os.path.join(tempfile.gettempdir(), "_nonactive_cap.xlsx")
-    for etf, fid in CAPITAL.items():
-        try:
-            a, ua = _capital(fid, nd.strftime("%Y/%m/%d"), tmp)
-            b, ub = _capital(fid, dt.strftime("%Y/%m/%d"), tmp)
-            add(etf, a, b, ua, ub)
-        except Exception as e:
-            notes.append(f"{etf}：抓取失敗 {type(e).__name__}: {e}")
+            missing.append(f"{etf}（缺{'當日' if a is None else '前一日'}）")
+            continue
+        (sa, ua), (sb, ub) = a, b
+        changed = [c for c in set(sa) | set(sb) if sa.get(c, 0) != sb.get(c, 0)]
+        units = f"單位 {ub:,} → {ua:,}（{ua - ub:+,}）" if ua and ub else "單位不明"
+        if etf in inkind and ph.looks_proportional(sa, sb, ua, ub):
+            notes.append(f"{etf}：{units}，{len(changed)} 檔持股等比例放大 → 視為實物申購，不計入扣除")
+            continue
+        flag = "；整份清單等比例變動（若為實物申購，殘留會被多扣）" if ph.looks_proportional(sa, sb, ua, ub) else ""
+        notes.append(f"{etf}：{units}，{len(changed)} 檔持股異動{flag}")
+        for c in changed:
+            out.setdefault(c, {})[etf] = sa.get(c, 0) - sb.get(c, 0)
+    if missing:
+        notes.append("略過（存檔與來源都沒有）：" + "、".join(missing))
     return out
 
 
@@ -200,13 +144,15 @@ def main():
     ap.add_argument("--min", type=float, default=1.0, help="殘留金額門檻（億），預設 1.0")
     ap.add_argument("--top", type=int, default=20)
     ap.add_argument("--no-passive", action="store_true")
+    ap.add_argument("--inkind", default=INKIND_DEFAULT,
+                    help="整份清單等比例變動時視為實物申購、不計入扣除的 ETF（逗號分隔，空字串＝都計入），預設 " + INKIND_DEFAULT)
     args = ap.parse_args()
     d = args.date or sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "institutional")) if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f))[-1]
 
     trust, summ = load_trust(d)
     act, covered, stale = active_deltas(d)
     notes = []
-    pas = {} if args.no_passive else passive_deltas(d, notes)
+    pas = {} if args.no_passive else passive_deltas(d, notes, tuple(x for x in args.inkind.split(",") if x))
     prevc = prev_close_map(d)
 
     tn = sum(summ[m]["trust"]["net"] for m in ("twse", "tpex")) / 1e8
