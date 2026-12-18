@@ -1,0 +1,12 @@
+{
+ "source": "mega",
+ "dataDate": "2026-12-18",
+ "netAsset": 4444503282,
+ "stockPct": 94.64,
+ "cashPct": 5.21,
+ "cashAmount": 231392245,
+ "futuresMarginPct": 1.89,
+ "netReceivablePct": -1.71,
+ "futures": [],
+ "hasFutures": false
+}
