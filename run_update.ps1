@@ -229,12 +229,14 @@ $scripts = @("sync_tw_holidays.py") + $etfScripts + @(
     "daily_digest.py",
     "weekly_digest.py",
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
+    "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
+    "passive_aum_watch.py",  # 每天檢查有沒有新的被動 ETF 規模突破 500 億（一天只真的檢查一次；新的才發 Telegram）
     "sanitize_data.py",  # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
     "cleanup_logs.py"    # 刪除 logs/ 裡超過 60 天的每日日誌（爬蟲日誌由 log_setup.py 自己輪替）
 )
 
 # 逾時（秒）：歷史最長——爬蟲 97、送通知 146、週報 98。送通知被砍也安全（佇列每送一則就存檔）
-$stepTimeout = @{ "send_queued_notifications.py" = 480; "daily_digest.py" = 300; "weekly_digest.py" = 300 }
+$stepTimeout = @{ "send_queued_notifications.py" = 480; "daily_digest.py" = 300; "weekly_digest.py" = 300; "passive_holdings.py" = 420 }
 $defaultTimeout = 240
 # 爬蟲階段的時間預算：開跑 18 分鐘後剩下的爬蟲留給下一輪（30 分鐘後），
 # 確保這一輪在下一次觸發前把已抓到的資料推上去並回報（後續步驟＋push 約 3–8 分鐘）。
@@ -272,6 +274,8 @@ if (Test-Path "alert_state.json") { git add alert_state.json 2>&1 | Out-Null }  
 if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null }   # 海外台股部位已計入哪天日報（防重複計算）
 if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
 if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
+if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
+if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
 if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }
 if (Test-Path "digests_weekly.json") { git add digests_weekly.json 2>&1 | Out-Null }
 if (Test-Path "digests_weekly_overseas.json") { git add digests_weekly_overseas.json 2>&1 | Out-Null }
