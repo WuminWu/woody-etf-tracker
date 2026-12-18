@@ -231,6 +231,7 @@ $scripts = @("sync_tw_holidays.py") + $etfScripts + @(
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
     "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
     "passive_aum_watch.py",  # 每天檢查有沒有新的被動 ETF 規模突破 500 億（一天只真的檢查一次；新的才發 Telegram）
+    "non_active_report.py",  # 投信買賣超扣掉主動／被動 ETF 的殘留 → Telegram（資料齊了才發、一天一次；未齊 22:00 後照發；晚間補抓那輪也會呼叫）
     "sanitize_data.py",  # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
     "cleanup_logs.py"    # 刪除 logs/ 裡超過 60 天的每日日誌（爬蟲日誌由 log_setup.py 自己輪替）
 )

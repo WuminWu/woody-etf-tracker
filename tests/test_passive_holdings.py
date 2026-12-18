@@ -97,3 +97,48 @@ def test_looks_proportional():
     few = dict(was, **{"2300": was["2300"] - 50_000, "2301": was["2301"] - 50_000})
     assert not ph.looks_proportional(few, was, 1_000_000, 1_000_000)
     assert not ph.looks_proportional(few, was, 1_010_000, 1_000_000)
+
+
+# ---- non_active_report ----
+def _fake_result():
+    row = lambda code, name, trust, act, pas, res, chg: dict(
+        code=code, name=name, px=100.0, chg=chg, trust=trust, act=act, pas=pas, res=res, rs=res * 10, ts=trust * 10,
+        act_by={"00985A": 1} if act else {}, pas_by={"00927": 1} if pas else {})
+    rows = [row("2344", "華邦電", 28.2, 0.0, 28.0, 0.2, 9.8), row("2345", "智邦", 20.8, 2.7, 0.0, 18.1, 7.6),
+            row("3045", "台灣大", -4.1, 0.0, 0.0, -4.1, -1.9)]
+    return dict(date="2026-12-17", official=201.3, tot=dict(trust=44.9, act=2.7, pas=28.0, res=14.2),
+                notes=["略過（存檔與來源都沒有）：0050（缺前一日）", "00878：單位 1 → 2（+1），3 檔持股異動；整份清單等比例變動（…）"],
+                covered=set(), stale=["00400A"], rows=rows, etf_rows=[],
+                pas_moves=[dict(etf="00927", etf_name="群益半導體收益", code="2344", name="華邦電", sh=24796.0, amt=28.0)])
+
+
+def test_report_message_contents():
+    import non_active_report as nr
+    msg = nr.build_message(_fake_result(), waits=["被動 ETF 存檔 14/15"])
+    assert "12/17（四）" in msg and "華邦電 2344" in msg
+    assert "被動+28.0（00927）" in msg                       # 買超前幾名要寫出是哪檔 ETF 買的
+    assert "智邦 2345　+18.1億" in msg and "🔥" in msg        # 殘留買超且漲幅 >=5%
+    assert "台灣大 3045　-4.1億" in msg                       # 殘留賣超
+    assert "00927 群益半導體收益：華邦電+24,796張" in msg
+    assert "主動 ETF 未更新到當日：00400A" in msg and "被動 ETF 存檔 14/15" in msg
+    assert "等比例變動" in msg and "0050（缺前一日）" in msg
+    assert len(msg) < 4000
+
+
+def test_report_zero_format():
+    import non_active_report as nr
+    assert nr._f(-0.04) == "0.0" and nr._f(1.26) == "+1.3" and nr._f(-2.0) == "-2.0"
+
+
+def test_report_institutional_ready(tmp_path, monkeypatch):
+    import non_active_report as nr
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "institutional").mkdir()
+    ok, why = nr.institutional_ready("2026-12-17")
+    assert not ok and "還沒產生" in why
+    p = tmp_path / "institutional" / "2026-12-17.json"
+    p.write_text(json.dumps({"parts": ["closes", "twse_sum"]}), encoding="utf-8")
+    ok, why = nr.institutional_ready("2026-12-17")
+    assert not ok and "tpex_stk" in why
+    p.write_text(json.dumps({"parts": sorted(nr.REQUIRED_PARTS)}), encoding="utf-8")
+    assert nr.institutional_ready("2026-12-17")[0]

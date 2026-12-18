@@ -60,6 +60,9 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Out (& python $step --timeout 300 institutional.py 2>&1)
 
+# 非主動 ETF 買賣超的 Telegram 日報：三大法人個股晚間才齊時由這一輪補發（已發過的日子自動略過；狀態在 logs\non_active_sent.json，不進 git）
+Write-Out (& python $step --timeout 240 non_active_report.py 2>&1)
+
 git add institutional/ 2>&1 | Out-Null
 git diff --staged --quiet -- institutional/
 if ($LASTEXITCODE -ne 0) {

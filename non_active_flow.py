@@ -92,6 +92,7 @@ EXTRA = {"00701": ("cathay", {"fund": "AD"}), "00923": ("capital", {"fund": "365
 # 這幾檔若整份清單等比例放大／縮小，視為實物申購／買回（股票沒經過市場、不進投信買賣超），不計入扣除。
 # 推測：0050、006208 是自營商以股票籃實物申購；12/17 的 0050（台積電 +2,498 張＝單位 +0.363%）符合，尚未用更多天驗證
 INKIND_DEFAULT = "0050,006208"
+EXTRA_NAMES = {"00701": "國泰股利精選30", "00923": "群益台ESG低碳50"}
 
 
 def _holdings(etf, d):
@@ -138,6 +139,72 @@ def passive_deltas(d, notes, inkind=()):
 
 
 # ---------------- 主程式 ----------------
+def analyze(d, passive=True, inkind=()):
+    """計算 d 這天每檔個股的 投信／主動 ETF／被動 ETF／殘留。回傳 dict（主控台與 Telegram 報告共用）。
+    金額單位：億（股數 × 當日收盤價）；*_sh 是張（1000 股）。"""
+    trust, summ = load_trust(d)
+    act, covered, stale = active_deltas(d)
+    notes = []
+    pas = passive_deltas(d, notes, inkind) if passive else {}
+    prevc = prev_close_map(d)
+    names = {c: v[0] for c, v in ph.PASSIVE.items()}
+    names.update(EXTRA_NAMES)
+
+    rows, etf_rows, pas_moves = [], [], []
+    for c, t in trust.items():
+        a = sum(act.get(c, {}).values())
+        p = sum(pas.get(c, {}).values())
+        res = t["trust"] - a - p
+        px = t["close"]
+        pc = prevc.get(c)
+        chg = (px / pc - 1) * 100 if px and pc else None
+        row = dict(code=c, name=t["name"], px=px, chg=chg, trust=t["trust"] * px / 1e8, act=a * px / 1e8,
+                   pas=p * px / 1e8, res=res * px / 1e8, rs=res / 1000, ts=t["trust"] / 1000,
+                   act_by=act.get(c, {}), pas_by=pas.get(c, {}))
+        # 00 開頭是 ETF（被動 ETF 本身被投信買賣，不是個股），另列
+        (etf_rows if re.match(r"^00\d", c) else rows).append(row)
+        for etf, x in pas.get(c, {}).items():
+            pas_moves.append(dict(etf=etf, etf_name=names.get(etf, etf), code=c, name=t["name"], sh=x / 1000,
+                                  amt=x * px / 1e8))
+    tot = {k: sum(r[k] for r in rows) for k in ("trust", "act", "pas", "res")}
+    return dict(date=d, official=sum(summ[m]["trust"]["net"] for m in ("twse", "tpex")) / 1e8, tot=tot,
+                notes=notes, covered=covered, stale=stale, rows=rows, etf_rows=etf_rows, pas_moves=pas_moves)
+
+
+def render_console(r, min_yi, top):
+    say(f"# {r['date']} 投信買賣超殘留分析（投信現貨合計 {r['official']:+.1f} 億）")
+    say(f"主動 ETF 有資料 {len(r['covered'])} 檔；台股型沒更新到當日：{', '.join(r['stale']) or '無'}")
+    for n in r["notes"]:
+        say("  被動 " + n)
+    rows, tot = r["rows"], r["tot"]
+    say(f"合計：投信 {tot['trust']:+.1f}｜主動 ETF {tot['act']:+.1f}｜被動 ETF(已抓) {tot['pas']:+.1f}｜殘留 {tot['res']:+.1f}（億）")
+
+    def show(title, sel):
+        say(f"\n## {title}")
+        say("代號 名稱 | 投信(億/張) | 主動ETF | 被動ETF | 殘留(億/張) 占投信 | 當日漲跌")
+        for x in sel[:top]:
+            share = f"{x['res'] / x['trust'] * 100:.0f}%" if abs(x["trust"]) > 0.05 else "-"
+            chg = f"{x['chg']:+.1f}%" if x["chg"] is not None else "-"
+            say(f"{x['code']} {x['name']} | {x['trust']:+.1f}/{x['ts']:+.0f} | {x['act']:+.1f} | {x['pas']:+.1f} | "
+                f"{x['res']:+.1f}/{x['rs']:+.0f} {share} | {chg}")
+
+    say("（個股金額＝股數×收盤價，加總會和官方總額差約 10 億上下）")
+    show(f"殘留賣超（<= -{min_yi} 億）", sorted((x for x in rows if x["res"] <= -min_yi), key=lambda x: x["res"]))
+    show(f"殘留買超（>= +{min_yi} 億）", sorted((x for x in rows if x["res"] >= min_yi), key=lambda x: -x["res"]))
+    mv = sorted((x for x in rows if x["chg"] is not None and abs(x["chg"]) >= 5 and abs(x["res"]) >= min_yi and (x["res"] > 0) == (x["chg"] > 0)),
+                key=lambda x: -abs(x["res"]))
+    show("大漲大跌（>=5%）且殘留方向同向 — 非主動 ETF 的資金在推", mv)
+    big = sorted((x for x in r["etf_rows"] if abs(x["trust"]) >= min_yi), key=lambda x: x["trust"])
+    if big:
+        say("\n## 投信直接買賣的 ETF 本身（不列入個股）")
+        for x in big:
+            say(f"{x['code']} {x['name']} | {x['trust']:+.1f} 億 / {x['ts']:+.0f} 張")
+
+
+def default_date():
+    return sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "institutional")) if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f))[-1]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", help="YYYY-MM-DD，預設最新一個有三大法人資料的日子")
@@ -147,55 +214,9 @@ def main():
     ap.add_argument("--inkind", default=INKIND_DEFAULT,
                     help="整份清單等比例變動時視為實物申購、不計入扣除的 ETF（逗號分隔，空字串＝都計入），預設 " + INKIND_DEFAULT)
     args = ap.parse_args()
-    d = args.date or sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "institutional")) if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f))[-1]
-
-    trust, summ = load_trust(d)
-    act, covered, stale = active_deltas(d)
-    notes = []
-    pas = {} if args.no_passive else passive_deltas(d, notes, tuple(x for x in args.inkind.split(",") if x))
-    prevc = prev_close_map(d)
-
-    tn = sum(summ[m]["trust"]["net"] for m in ("twse", "tpex")) / 1e8
-    say(f"# {d} 投信買賣超殘留分析（投信現貨合計 {tn:+.1f} 億）")
-    say(f"主動 ETF 有資料 {len(covered)} 檔；台股型沒更新到當日：{', '.join(stale) or '無'}")
-    for n in notes:
-        say("  被動 " + n)
-
-    rows, etf_rows = [], []
-    for c, t in trust.items():
-        a = sum(act.get(c, {}).values())
-        p = sum(pas.get(c, {}).values())
-        res = t["trust"] - a - p
-        px = t["close"]
-        pc = prevc.get(c)
-        chg = (px / pc - 1) * 100 if px and pc else None
-        row = dict(code=c, name=t["name"], px=px, chg=chg, trust=t["trust"] * px / 1e8, act=a * px / 1e8,
-                   pas=p * px / 1e8, res=res * px / 1e8, rs=res / 1000, ts=t["trust"] / 1000)
-        # 00 開頭是 ETF（被動 ETF 本身被投信買賣，不是個股），另列
-        (etf_rows if re.match(r"^00\d", c) else rows).append(row)
-    tot = lambda k: sum(r[k] for r in rows)
-    say(f"合計：投信 {tot('trust'):+.1f}｜主動 ETF {tot('act'):+.1f}｜被動 ETF(已抓) {tot('pas'):+.1f}｜殘留 {tot('res'):+.1f}（億）")
-
-    def show(title, sel):
-        say(f"\n## {title}")
-        say("代號 名稱 | 投信(億/張) | 主動ETF | 被動ETF | 殘留(億/張) 占投信 | 當日漲跌")
-        for r in sel[: args.top]:
-            share = f"{r['res'] / r['trust'] * 100:.0f}%" if abs(r["trust"]) > 0.05 else "-"
-            chg = f"{r['chg']:+.1f}%" if r["chg"] is not None else "-"
-            say(f"{r['code']} {r['name']} | {r['trust']:+.1f}/{r['ts']:+.0f} | {r['act']:+.1f} | {r['pas']:+.1f} | "
-                f"{r['res']:+.1f}/{r['rs']:+.0f} {share} | {chg}")
-
-    say("（個股金額＝股數×收盤價，加總會和官方總額差約 10 億上下）")
-    show(f"殘留賣超（<= -{args.min} 億）", sorted((r for r in rows if r["res"] <= -args.min), key=lambda r: r["res"]))
-    show(f"殘留買超（>= +{args.min} 億）", sorted((r for r in rows if r["res"] >= args.min), key=lambda r: -r["res"]))
-    mv = sorted((r for r in rows if r["chg"] is not None and abs(r["chg"]) >= 5 and abs(r["res"]) >= args.min and (r["res"] > 0) == (r["chg"] > 0)),
-                key=lambda r: -abs(r["res"]))
-    show("大漲大跌（>=5%）且殘留方向同向 — 非主動 ETF 的資金在推", mv)
-    big = sorted((r for r in etf_rows if abs(r["trust"]) >= args.min), key=lambda r: r["trust"])
-    if big:
-        say("\n## 投信直接買賣的 ETF 本身（不列入個股）")
-        for r in big:
-            say(f"{r['code']} {r['name']} | {r['trust']:+.1f} 億 / {r['ts']:+.0f} 張")
+    d = args.date or default_date()
+    r = analyze(d, not args.no_passive, tuple(x for x in args.inkind.split(",") if x))
+    render_console(r, args.min, args.top)
 
 
 if __name__ == "__main__":
