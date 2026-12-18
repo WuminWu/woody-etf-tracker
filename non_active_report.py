@@ -91,18 +91,21 @@ def save_state(st):
 # --------------------------------------------------------------------------
 # 訊息
 # --------------------------------------------------------------------------
-def _line(x):
-    chg = x["chg"]
-    chgs = f"{chg:+.1f}%" if chg is not None else "-"
-    fire = "🔥" if chg is not None and abs(chg) >= 5 and (x["res"] > 0) == (chg > 0) else ""
-    share = f"{abs(x['res'] / x['trust']) * 100:.0f}%" if abs(x["trust"]) > 0.05 else "-"
-    parts = [f"投信{x['trust']:+.1f}"]
-    if abs(x["act"]) >= 0.05:
-        parts.append(f"主動{x['act']:+.1f}")
-    if abs(x["pas"]) >= 0.05:
-        parts.append(f"被動{x['pas']:+.1f}")
-    return (f"{x['name']} {x['code']}　{x['res']:+.1f}億（{x['rs']:+,.0f}張）占{share}\n"
-            f"　{' '.join(parts)}｜{chgs}{fire}")
+# 台股習慣：紅＝買超／上漲、綠＝賣超／下跌；同時寫「多／空」兩個字，不靠顏色也看得懂
+BUY, SELL = "🟥多", "🟩空"
+BAR_YI = 3.0            # 一格 █ ＝ 約 3 億
+BAR_MAX = 10
+NEUTRAL_YI = 30.0       # 判斷性資金淨額在 ±30 億內視為中性
+
+
+def _f(v):
+    """帶正負號、一位小數；-0.0 顯示成 0.0。"""
+    v = round(v, 1)
+    return f"{v:+.1f}" if v else "0.0"
+
+
+def _bar(v):
+    return "█" * max(1, min(BAR_MAX, round(abs(v) / BAR_YI)))
 
 
 def _src(by):
@@ -113,57 +116,81 @@ def _src(by):
     return f"（{ks[0]}" + (f" 等{len(ks)}檔" if len(ks) > 1 else "") + "）"
 
 
-def _f(v):
-    """帶正負號、一位小數；-0.0 顯示成 0.0。"""
-    v = round(v, 1)
-    return f"{(v if v else 0.0):+.1f}" if v else "0.0"
+def judged(x):
+    """判斷性買賣＝主動 ETF（經理人選股）＋一般基金（殘留）＝投信 − 被動 ETF。被動 ETF 是指數換股／申購的機械式買賣，不代表多空。"""
+    return x["trust"] - x["pas"]
 
 
-def _who(x):
-    """投信買賣一檔個股的拆解：投信 ＝ 主動 ＋ 被動 ＋ 殘留。"""
-    return (f"{x['name']} {x['code']}　{_f(x['trust'])} ＝ 主動{_f(x['act'])}{_src(x['act_by'])} "
-            f"＋ 被動{_f(x['pas'])}{_src(x['pas_by'])} ＋ 殘留{_f(x['res'])}")
+def _stock_line(x):
+    j = judged(x)
+    chg = x["chg"]
+    px = f"　{'▲' if chg > 0 else '▼' if chg < 0 else '－'}{abs(chg):.1f}%" if chg is not None else ""
+    flag = ""
+    if abs(x["act"]) >= 1 and abs(x["res"]) >= 1 and (x["act"] > 0) != (x["res"] > 0):
+        flag = "　⚡分歧" + ("（主動買、基金賣）" if x["act"] > 0 else "（主動賣、基金買）")
+    return (f"{BUY if j > 0 else SELL} {x['name']} {x['code']}　{_f(j)}億 {_bar(j)}\n"
+            f"　主動{_f(x['act'])}　基金{_f(x['res'])}{px}{flag}")
+
+
+def _passive_line(x):
+    return (f"⚪ {x['name']} {x['code']}　投信{_f(x['trust'])} ＝ 被動{_f(x['pas'])}{_src(x['pas_by'])}"
+            f" ＋ 其餘{_f(judged(x))}")
 
 
 def build_message(r, waits=None):
     d = datetime.strptime(r["date"], "%Y-%m-%d")
     rows, tot = r["rows"], r["tot"]
-    buys = sorted((x for x in rows if x["res"] >= MIN_YI), key=lambda x: -x["res"])
-    sells = sorted((x for x in rows if x["res"] <= -MIN_YI), key=lambda x: x["res"])
-    L = [f"📊 {d.month}/{d.day}（{WEEKDAY[d.weekday()]}）非主動 ETF 買賣超",
-         f"投信現貨 {r['official']:+.1f} 億（個股加總 {tot['trust']:+.1f}）",
-         f"├ 主動 ETF {tot['act']:+.1f}",
-         f"├ 被動 ETF {tot['pas']:+.1f}",
-         f"└ 殘留 {tot['res']:+.1f}（一般基金＋沒涵蓋的被動 ETF）",
-         "", "🏆 投信買超前 5 名，誰買的（億）"]
-    L += [_who(x) for x in sorted(rows, key=lambda x: -x["trust"])[:5]]
-    L += ["", "💧 投信賣超前 5 名，誰賣的（億）"]
-    L += [_who(x) for x in sorted(rows, key=lambda x: x["trust"])[:5]]
-    L += ["", f"🟢 殘留買超 前{min(TOP, len(buys))}／共{len(buys)}檔（>= {MIN_YI:g} 億）"]
-    L += [f"{i}. {_line(x)}" for i, x in enumerate(buys[:TOP], 1)] or ["（無）"]
-    L += ["", f"🔴 殘留賣超 前{min(TOP, len(sells))}／共{len(sells)}檔"]
-    L += [f"{i}. {_line(x)}" for i, x in enumerate(sells[:TOP], 1)] or ["（無）"]
+    buys = sorted((x for x in rows if judged(x) >= MIN_YI), key=lambda x: -judged(x))
+    sells = sorted((x for x in rows if judged(x) <= -MIN_YI), key=lambda x: judged(x))
+    net = tot["act"] + tot["res"]
+    verdict = "🟥偏多" if net >= NEUTRAL_YI else "🟩偏空" if net <= -NEUTRAL_YI else "⬜中性"
+    up = sum(judged(x) for x in rows if judged(x) > 0)
+    dn = sum(judged(x) for x in rows if judged(x) < 0)
+    L = [f"📊 {d.month}/{d.day}（{WEEKDAY[d.weekday()]}）投信買賣超｜多空一覽",
+         f"🧭 {verdict}：主動 ETF＋一般基金淨{'買' if net >= 0 else '賣'} {_f(net)} 億",
+         f"　主動 ETF {_f(tot['act'])}｜一般基金 {_f(tot['res'])}",
+         f"　買進 {_f(up)}（{sum(1 for x in rows if judged(x) > 0)}檔）／賣出 {_f(dn)}（{sum(1 for x in rows if judged(x) < 0)}檔）",
+         f"　被動 ETF {_f(tot['pas'])} 是指數換股／申購，不算多空",
+         f"　投信現貨合計 {r['official']:+.1f} 億",
+         "", f"🟥多＝淨買　🟩空＝淨賣　█≈{BAR_YI:g}億　基金＝一般基金等"]
 
-    # 被動 ETF 主要動作：依 ETF 彙總，列金額最大的幾檔與其最大的個股
+    L += ["", f"📈 偏多 前{min(TOP, len(buys))}／共{len(buys)}檔（淨買 ≥ {MIN_YI:g} 億）"]
+    L += [_stock_line(x) for x in buys[:TOP]] or ["（無）"]
+    L += ["", f"📉 偏空 前{min(TOP, len(sells))}／共{len(sells)}檔"]
+    L += [_stock_line(x) for x in sells[:TOP]] or ["（無）"]
+
+    # 投信買賣很大、但其實是被動 ETF 換股／申購造成的：不要誤判成多空
+    mech = sorted((x for x in rows if abs(x["pas"]) >= 5 and abs(x["pas"]) >= 0.5 * abs(x["trust"])),
+                  key=lambda x: -abs(x["pas"]))[:6]
+    if mech:
+        L += ["", "⚪ 投信買賣很大，但主要是被動 ETF（不算多空）"]
+        L += [_passive_line(x) for x in mech]
+
+    # 被動 ETF 主要動作：依 ETF 彙總，列買賣最大的個股
     by_etf = {}
     for m in r["pas_moves"]:
         by_etf.setdefault(m["etf"], []).append(m)
     ranked = sorted(by_etf.items(), key=lambda kv: -sum(abs(m["amt"]) for m in kv[1]))
     ranked = [(e, ms) for e, ms in ranked if sum(abs(m["amt"]) for m in ms) >= MIN_YI]
     if ranked:
-        L += ["", "🧩 被動 ETF 主要動作（已從殘留扣掉）"]
+        L += ["", "🧩 被動 ETF 在做什麼"]
         try:
             import passive_rebalance as pr
             tags = pr.tags_for(r["date"])
         except Exception:
             tags = {}
         for etf, ms in ranked[:4]:
-            top = sorted(ms, key=lambda m: -abs(m["amt"]))[:3]
             tag = f"［{tags[etf]}］" if etf in tags else ""
-            L.append(f"{etf} {ms[0]['etf_name']}{tag}：" + "、".join(f"{m['name']}{m['sh']:+,.0f}張" for m in top))
+            buy = [m for m in sorted(ms, key=lambda m: -m["amt"]) if m["sh"] > 0][:3]
+            sell = [m for m in sorted(ms, key=lambda m: m["amt"]) if m["sh"] < 0][:3]
+            L.append(f"⚪ {etf} {ms[0]['etf_name']}{tag}")
+            if buy:
+                L.append("　買 " + "、".join(f"{m['name']}{m['sh']:+,.0f}" for m in buy) + " 張")
+            if sell:
+                L.append("　賣 " + "、".join(f"{m['name']}{m['sh']:+,.0f}" for m in sell) + " 張")
     big = sorted((x for x in r["etf_rows"] if abs(x["trust"]) >= MIN_YI), key=lambda x: -abs(x["trust"]))[:3]
     if big:
-        L += ["", "📦 投信直接買賣的 ETF：" + "、".join(f"{x['name']}{x['trust']:+.1f}億" for x in big)]
+        L += ["", "📦 投信直接買賣的 ETF：" + "、".join(f"{x['name']}{_f(x['trust'])}億" for x in big)]
 
     # 資料缺口與提醒
     warn = []
@@ -172,15 +199,14 @@ def build_message(r, waits=None):
         warn.append("被動" + skip.replace("（存檔與來源都沒有）", ""))
     prop = [n.split("：")[0] for n in r["notes"] if "等比例變動" in n]
     if prop:
-        warn.append("等比例變動（若為實物申購，殘留會被多扣）：" + " ".join(prop))
-    fail = [n for n in r["notes"] if "抓取失敗" in n]
-    warn += fail
+        warn.append("等比例變動（若為實物申購，基金買賣會被多扣）：" + " ".join(prop))
+    warn += [n for n in r["notes"] if "抓取失敗" in n]
     if r["stale"]:
         warn.append("主動 ETF 未更新到當日：" + " ".join(r["stale"]))
     warn += waits or []
     if warn:
         L += [""] + [f"⚠ {w}" for w in warn]
-    L += ["", "🔥＝漲跌 ≥5% 且與殘留同向｜金額＝股數×收盤價估算，加總與官方差約 10 億"]
+    L += ["", f"淨額 ±{NEUTRAL_YI:g} 億內視為中性｜金額＝股數×收盤價估算，加總與官方差約 10 億"]
     return "\n".join(L)
 
 

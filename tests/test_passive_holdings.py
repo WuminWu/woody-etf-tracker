@@ -117,14 +117,38 @@ def test_report_message_contents(monkeypatch):
     import passive_rebalance as pr
     monkeypatch.setattr(pr, "tags_for", lambda d: {"00927": "換股｜12/16公告"})      # 不讀真實的 passive_rebalances.json
     msg = nr.build_message(_fake_result(), waits=["被動 ETF 存檔 14/15"])
-    assert "00927 群益半導體收益［換股｜12/16公告］：華邦電+24,796張" in msg
-    assert "12/17（四）" in msg and "華邦電 2344" in msg
-    assert "被動+28.0（00927）" in msg                       # 買超前幾名要寫出是哪檔 ETF 買的
-    assert "智邦 2345　+18.1億" in msg and "🔥" in msg        # 殘留買超且漲幅 >=5%
-    assert "台灣大 3045　-4.1億" in msg                       # 殘留賣超
+    assert "12/17（四）" in msg and "多空一覽" in msg
+    # 判斷性資金＝主動＋基金（扣掉被動）：+2.7 + 14.2 = +16.9，在 ±30 內 → 中性
+    assert "⬜中性" in msg and "淨買 +16.9 億" in msg and "被動 ETF +28.0 是指數換股／申購，不算多空" in msg
+    # 偏多／偏空：一眼看得出方向（顏色＋「多／空」字樣＋色塊長度）
+    assert "🟥多 智邦 2345　+20.8億 ███████" in msg and "主動+2.7　基金+18.1　▲7.6%" in msg
+    assert "🟩空 台灣大 3045　-4.1億 █" in msg and "▼1.9%" in msg
+    # 華邦電的投信買超幾乎全是被動 ETF：不能出現在偏多，要放在「其實是被動」那區
+    assert "🟥多 華邦電" not in msg
+    assert "⚪ 華邦電 2344　投信+28.2 ＝ 被動+28.0（00927）" in msg
+    assert "⚪ 00927 群益半導體收益［換股｜12/16公告］" in msg and "買 華邦電+24,796 張" in msg
     assert "主動 ETF 未更新到當日：00400A" in msg and "被動 ETF 存檔 14/15" in msg
     assert "等比例變動" in msg and "0050（缺前一日）" in msg
     assert len(msg) < 4000
+
+
+def test_report_verdict_and_divergence():
+    import non_active_report as nr
+    r = _fake_result()
+    r["tot"] = dict(trust=80.0, act=40.0, pas=0.0, res=40.0)           # 淨 +80 → 偏多
+    assert "🟥偏多" in nr.build_message(r)
+    r["tot"] = dict(trust=-80.0, act=-40.0, pas=0.0, res=-40.0)        # 淨 −80 → 偏空，且文字要寫「賣」
+    msg = nr.build_message(r)
+    assert "🟩偏空" in msg and "淨賣 -80.0 億" in msg
+    # 主動買、基金賣（反向）要標分歧
+    x = dict(code="6805", name="富世達", px=1.0, chg=6.6, trust=-3.6, act=1.1, pas=0.0, res=-4.6, rs=-335, ts=-258,
+             act_by={}, pas_by={})
+    assert "⚡分歧（主動買、基金賣）" in nr._stock_line(x)
+
+
+def test_report_bar_length():
+    import non_active_report as nr
+    assert nr._bar(0.4) == "█" and nr._bar(3) == "█" and nr._bar(30) == "█" * 10 and nr._bar(300) == "█" * 10
 
 
 def test_report_zero_format():
