@@ -1,0 +1,220 @@
+# ETF Tracker — AI 接手說明（先讀這份）
+
+> 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
+> 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
+> `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
+> 最後驗證：2026-12-20（`python -m pytest -q tests` → 119 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+
+---
+
+## 1. 這個專案是什麼
+
+追蹤台灣**主動式 ETF**（代號 `00xxxA`）每日持股變化的系統：
+每個交易日傍晚爬各投信官網的持股 → 算加減碼、成本價、規模／申贖 → 寫 JSON → 推上 GitHub → Cloudflare Pages 自動部署靜態網頁，同時發 Telegram 日報／週報／警示。
+
+- 網站：https://woody-etf-tracker.pages.dev （純靜態：`index.html` + `app.js` + `style.css`，沒有後端）
+- Repo：https://github.com/WuminWu/woody-etf-tracker （公開 repo；本機目錄 `D:\Self_Tools\ETF_Tracker`）
+- 語言：Python 3.11+（爬蟲／分析）、PowerShell（排程）、原生 JS（前端，無框架無建置）
+- 使用者習慣：**全程繁體中文**；完成任務就 commit + push，commit message 用中文寫詳細（做了什麼、為什麼、怎麼驗證）；不 force push。
+
+### 資料怎麼流動
+
+```
+各投信官網 ──check_and_update_<代號>.py──▶ holdings/<代號>_holdings_<日>.json（原始快照）
+                                      └─▶ data_<代號>.json（最新一天＋前日比較，網頁主資料）
+data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF 當日持股，歷史查詢用；來源是 Google Sheets）
+            ──export_history.py───▶ history.json（個股加減碼歷史 modal）
+            ──update_cost_basis.py▶ cost_basis.json（平均成本法的經理人估計成本）
+            ──daily/weekly_digest.py─▶ digests*.json ＋ Telegram
+            ──etf_reports.py──────▶ etf_reports/<代號>.json（單檔日報週報，由 snapshots 重算）
+證交所／櫃買 ──institutional.py───▶ institutional/<日>.json（三大法人、融資融券、期貨留倉）
+被動 ETF 官網 ─passive_holdings.py▶ passive_snapshots/<日>.json（規模>=500 億的 15 檔）
+```
+
+**Google Sheets 是中間資料庫**（`sheets_helper.py`）：爬蟲把每日持股寫進試算表，`export_*.py` 再從試算表匯出 `snapshots/`、`history.json`。沒有 `google_sa.json` 時這些匯出會被跳過（見 §7）。
+
+---
+
+## 2. 目錄速查
+
+| 路徑 | 用途 |
+|---|---|
+| `etfs.json` | ★**ETF 清單唯一來源**（陣列順序＝爬蟲執行順序；網頁、排程、摘要全讀它）。欄位說明在 `etf_registry.py` 檔頭 |
+| `etf_registry.py` | 讀 `etfs.json`；直接執行會印出要跑的爬蟲清單 |
+| `check_and_update_<代號>.py` | 每檔 ETF 一支爬蟲，只含「因來源而異」的抓取／解析；共通邏輯在 `etf_core.py` |
+| `etf_core.py` | ★共用核心：`FundConfig`、`build_data_json`、`get_price`、單檔通知文字、`load_prev_holdings` |
+| `capitalfund.py` `tsit.py` `fsitc.py` `jpm.py` `ab.py` `allianz.py` `t0_common.py` | 同一投信多檔共用的來源模組 |
+| `sanity.py` | 持股合理性檢查（解析異常會被擋下不寫檔，`--allow` 放行；退件放 `logs/rejected/`） |
+| `tw_calendar.py` / `holidays.json` / `tw_holidays_twse.json` | **交易日與休市日的唯一來源**；別在別處另存假日表 |
+| `tw_prices.py` | 證交所／櫃買官方收盤價（快取 `price_cache/`，不進 git） |
+| `market_utils.py` | 海外代號 → yfinance 後綴／幣別 |
+| `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
+| `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
+| `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
+| `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報 |
+| `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
+| `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
+| `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
+| `run_institutional.ps1` / `run_watchdog.ps1` / `register_task.ps1` / `setup_new_machine.ps1` / `run_hidden.vbs` | 晚間補抓、新鮮度看門狗、註冊排程、換機重建、隱藏啟動器 |
+| `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
+| `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
+| `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
+| `tests/` | pytest（119 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
+| `.github/workflows/` | 備援／監控 workflow（見 §4） |
+| `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
+
+大量資料目錄：`holdings/`（~3,500 檔原始快照）、`snapshots/`、`institutional/`、`passive_snapshots/`、`etf_reports/`。**不要整個目錄讀進來**，用 Grep／指定日期讀。
+
+---
+
+## 3. 日常指令
+
+```powershell
+# 環境（一次）
+pip install -r requirements.txt -r requirements-dev.txt
+python -m playwright install chromium
+
+# 跑單檔爬蟲（會寫 data_*.json／holdings／Sheets／發 Telegram；已抓到當日就直接結束）
+python check_and_update_00981A.py
+
+# 列出排程會跑哪些爬蟲
+python etf_registry.py
+
+# 測試（改到 .py／etfs.json 之前後都要跑；不連網）
+python -m pytest -q tests
+python tests/golden_master.py --mode wired --out $env:TEMP\now.json --sandbox $env:TEMP\sb
+python tests/cmp_snapshots.py tests/reference_snapshot.json $env:TEMP\now.json
+
+# 本機看網頁（launch.json 已設好 etf-tracker，port 8765）
+python -m http.server 8765 --directory D:\Self_Tools\ETF_Tracker
+# 模擬 Cloudflare 的發布內容
+python build_site.py; python -m http.server 8767 --directory dist
+
+# 手動觸發整輪排程 / 看狀態
+Start-ScheduledTask -TaskName "ETF_Tracker_Daily_Update"
+Get-ScheduledTask -TaskName "ETF_Tracker_Daily_Update" | Get-ScheduledTaskInfo
+```
+
+常用分析（也可直接問 skill，見 §6）：
+
+```powershell
+python non_active_flow.py [--date 2026-12-17] [--min 2 --top 30]    # 投信買賣超殘留
+python passive_rebalance.py --list                                   # 被動 ETF 換股公告
+python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 30d   # 某檔個股被哪些主動 ETF 買賣
+python period_flow_report.py / active_flow_analysis.py              # 研究用，不在排程
+```
+
+**注意**：直接跑爬蟲＝真的寫檔＋發 Telegram＋寫試算表。只想試跑請設環境變數 `ETF_NO_TELEGRAM=1`、`ETF_NO_SHEETS=1`（`backup_dry_run.py` 就是這樣做的），或在暫存複本裡跑。
+
+---
+
+## 4. 排程與自動化（誰在什麼時候跑）
+
+**正式生效的是本機 Windows 工作排程器**（2026-06-16 起；GitHub Actions cron 常延遲數小時甚至跨午夜寫錯日期，所以停用）：
+
+| 工作排程名稱 | 時間 | 內容 |
+|---|---|---|
+| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 通知 → 成本價 → 匯出 → 日週報 → 三大法人 → 被動 ETF → 殘留日報 → sanitize → commit → push |
+| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布） |
+| `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
+
+`run_update.ps1` 的設計重點（改它之前先看懂）：
+- **idempotent**：一天被呼叫 7 次沒問題；已抓到當日的爬蟲直接結束、digest 有 marker 防重發。
+- 守門：本機時間 < 14:00 跳過、週末跳過、休市日（讀 `holidays.json`）跳過。
+- 每步經 `run_step.py` 有逾時（預設 240 秒）；爬蟲階段超過 18 分鐘，剩下的留給下一輪；上一輪卡住 >40 分鐘會被強制結束並通知。
+- 流程最後 `git add`（明確列檔）→ 有 staged 變動才 commit（`Auto-update ETF holdings <日> (local)`）→ 有未推送 commit 就 push。**新增會被排程寫出的檔案／目錄，必須同步加進 `run_update.ps1` 的 `git add` 清單，且若 `run_institutional.ps1` 也會寫它，兩邊都要加**，否則工作目錄變髒會讓下一輪 `git pull --rebase` 失敗。
+- `.ps1` **必須存成 UTF-8 with BOM**，否則 Windows PowerShell 5.1 把中文當 ANSI 而 parser 報錯。
+- Python 在 cp950 主控台印 emoji 會爆；排程已設 `PYTHONIOENCODING=:replace`，自己手動跑記得 `$env:PYTHONIOENCODING="utf-8"`。
+
+**GitHub Actions**（`.github/workflows/`）：
+- 自動：`tests.yml`（改到程式碼就跑 pytest＋golden master）、`heartbeat.yml`（交易日 23:00 若本機沒推 commit 就警報，抓「整台電腦停擺」）、`backup_dry_run.yml`（每月第一個交易日試跑雲端備援）、`check_managers.yml`（每月 1 日查經理人異動）。
+- 手動備援（cron 已註解）：`daily_update.yml`、`daily_update_00988A.yml`、`price_update.yml`（⚠️ yfinance 在 runner 上會被限流寫入 NaN，慎用）、`force_sync.yml`。電腦長期掛掉時，取消 `schedule:` 註解即可讓雲端頂著；新機器就位後要註解回去，避免兩邊重複 push。
+
+---
+
+## 5. 常見任務 SOP
+
+### 5.1 新增一檔 ETF
+詳見 `交接文件.md`「新增 ETF 步驟」。濃縮版：
+1. 找最像的 `check_and_update_*.py`（來源類型 A–Q 對照表在交接文件開頭）複製成 `check_and_update_<新代號>.py`，改常數與 `CFG = FundConfig(...)`。**一定要驗證官網的資料日期**：拿不到或不是預期持股日就不寫入、發「⏳ 尚未更新」，**絕不拿今天或前一交易日頂替**。
+2. `etfs.json` 加一筆（`code/name/fullName/shortName/group/t1/ipo/dist/risk/riskVerified`，海外型 `group="overseas"`，持股日晚一天的 `t1=true`）。
+3. `index.html` 的 `app.js?v=N` +1（破快取）。
+4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。
+5. 跑 `python -m pytest -q tests`（`test_registry.py` 會檢查 etfs.json 與爬蟲檔一致），commit + push。
+- 現況：TWSE 清單已全接完；**D 系列債券／上櫃主動式未盤點**。
+
+### 5.2 改前端
+- 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
+- 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
+- 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。
+- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`insider`（大股東申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
+
+### 5.3 改共用邏輯（`etf_core.py`、`sanity.py` 等）
+- 這些影響全部爬蟲。先跑 golden master（§3）：輸出變了而且「應該」變，才重新產生 `tests/reference_snapshot.json`，並在 commit 說明原因。
+- 雲端 Tests workflow 只在 `.py`、`etfs.json`、`tests/`、requirements 變動時觸發。
+
+### 5.4 補資料／修壞資料
+- 某天漏抓：開機後 `Start-ScheduledTask -TaskName ETF_Tracker_Daily_Update`；需要補過去的日子見 `backfill_day.py`、`backfill_gap.py`、`backfill_digests.py`、`backfill_cost_basis.py`、`force_sync_to_sheets.py --dedup`。
+- `data_*.json` 出現 NaN／Inf（非法 JSON 會讓網頁整頁掛掉）：`python sanitize_data.py`。
+- 試算表與本機對不上：`sheets_reconcile.py`（排程會自動補寫失敗的日子）。
+- 休市日更新：`sync_tw_holidays.py` 在證交所公布次年假日時自動匯入；颱風假等臨時休市要手動在 `tw_calendar.py` 的 `TW_HOLIDAY_REASONS` 加一行。
+
+### 5.5 換機／災難復原
+`交接文件.md`「換機 / 災難復原」：clone → 放回 `.env`、`google_sa.json` → 設 git 認證 → `powershell -ExecutionPolicy Bypass -File setup_new_machine.ps1`；舊機器要 `Unregister-ScheduledTask`。機密檔另有雲端備份（位置寫在交接文件）。
+
+---
+
+## 6. 專案內 Skill（問到這類問題就用）
+
+| Skill | 何時用 | 入口 |
+|---|---|---|
+| `etf-holder-flow` | 「6531 被哪些主動 ETF 持有」「X 月 X 日以來誰在加減碼」「賣壓是誰造成、還會賣多少」 | `.claude/skills/etf-holder-flow/SKILL.md` ＋ `scripts/holder_flow.py` |
+| `non-active-flow` | 「今天投信買賣超不是主動 ETF 買的有哪些」「大跌是誰賣的」「殘留買賣超」 | `.claude/skills/non-active-flow/SKILL.md` ＋ 專案根的 `non_active_flow.py` |
+
+不是 Claude Code 的 AI：直接讀 SKILL.md 當操作手冊即可，裡面有完整的調查流程與判讀規則。單位一律用**張**（1 張 = 1000 股）與**億**，結論先講、再給表。
+
+---
+
+## 7. 機密、環境與安全
+
+- 兩個機密檔**不在 git**：`.env`（`TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`）與 `google_sa.json`（Google 服務帳戶金鑰；`run_update.ps1` 會把內容塞進環境變數 `GOOGLE_SHEETS_CREDENTIALS`）。**不要把它們的內容貼進對話、commit 或 log。**
+- repo 是**公開**的：不要 commit 任何憑證、`.env`、`logs/`。`.gitignore` 已擋，但 `git add` 請列明確路徑，不要 `git add -A`（工作目錄常有 `chart_*.png` 等暫存圖）。
+- 沒有 `google_sa.json`／Telegram 憑證時：爬蟲仍能抓、寫本機 JSON；Sheets 寫入與匯出會被跳過、Telegram 會失敗並記 log。
+- 外部請求只打公開資料來源（投信官網、證交所、櫃買、yfinance），不需要任何 API key。
+
+---
+
+## 8. 已知地雷（踩過的，別再踩）
+
+1. **日期驗證是最高原則**：資料來源給的日期若不是預期的交易日，寧可不寫、發未更新通知。曾因頂替日期寫入帶 NaN 股價的資料而讓網頁整頁掛掉（2026-08-28）。
+2. **交易日／休市日只信 `tw_calendar.py`**。假日表曾在 17 支爬蟲各存一份，漏更新造成真實缺資料（2026-09-13）。
+3. 各投信日期語意不同：群益輸入 D 回傳 `prev_trading_day(D)`，要抓當日持股得填下一個交易日；Nomura `NavDate` 是斜線格式，必須 `.replace("/", "-")` 否則被當子目錄；安聯 `PCFDate` 是下週籃子日期，不是 NAV 日期；海外型（`t1`）持股日是前一交易日。
+4. **Telegram**：不要用 `parse_mode=HTML`（股名有特殊字元會 400）；週五訊息量大會觸發洪水保護，`send_telegram` 已內建節流與 429 重試，別繞過它。
+5. 不要在爬蟲裡呼叫 `git push`；統一由 `run_update.ps1` 最後 commit／push。
+6. `update_prices.py` 只能寫價格相關欄位（`etfPrice/ytd/priceChange/prevPrice/priceDate`），**不能動 `totalShares`、`lastUpdate`**（只由各爬蟲寫）。
+7. AUM／發行單位數一律用官網（XLSX 表頭或 API），**不要用 yfinance**（台灣 ETF 常回 0）。
+8. 安聯 API 需在 Playwright session 內攔截 XHR（CSRF）；中信（CTBC）headless 會被 WAF 擋，用純 HTTP + AuthToken；`tsit.py` 解析要掃全部 `<tr>`。
+9. 被動 ETF 的「換股／配息變現／實物申購」也會出現在投信買賣超，**不等於看壞**；判讀細節在 `non-active-flow` skill。一般基金沒有每日持股，「疑似停損」只能標示為推測。
+10. 前端 fetch 資料檔要帶 `cache: 'no-store'` 與 `?t=` 破快取；任一單檔 fetch 失敗不能拖垮 `Promise.all`（要有 `.catch(() => null)`）。
+
+---
+
+## 9. 待辦／現況備忘（會過期，以 `更新紀錄.md` 為準）
+
+- **人工待辦**：Cloudflare Pages 建置設定改為 Build command `python3 build_site.py`、output directory `dist`（改之前網站仍部署整個 repo 根目錄，功能正常，只是多公開了 .py 與文件）。
+- 尚未追蹤：D 系列債券型、上櫃主動式 ETF 尚未盤點。
+- 被動 ETF 持股存檔目前 15 檔（規模 >= 500 億）；`passive_aum_watch.py` 會在新的 ETF 突破門檻時通知。
+- 修改完成的標準收尾：跑測試 → 前端有改就實際開網頁驗證 → 在 `更新紀錄.md` 最上方加一則（日期、做了什麼、為什麼、怎麼驗證）→ 重大規格變動同步更新 `交接文件.md` → 中文 commit message → push。
+
+---
+
+## 10. 文件地圖
+
+| 文件 | 讀它來… |
+|---|---|
+| **本檔 `AGENTS.md`** | 快速上手、SOP、地雷 |
+| `交接文件.md` | 完整規格：各 ETF 資料來源細節、Sheets 欄位、`data_*.json` 格式、Telegram 格式、重構與 golden master 說明、FAQ 大表（用 Grep 找關鍵字，別整份讀） |
+| `更新紀錄.md` | 每次改動的來龍去脈（為什麼這樣設計、驗證結果）；由新到舊 |
+| `.claude/skills/*/SKILL.md` | 兩個分析 skill 的操作手冊 |
+| 各 `.py` 檔頭 docstring | 該模組的設計理由與用法（這個專案的 docstring 寫得很完整，改之前先讀） |
