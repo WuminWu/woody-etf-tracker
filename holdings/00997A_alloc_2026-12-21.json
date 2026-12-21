@@ -1,0 +1,11 @@
+{
+ "source": "capital",
+ "dataDate": "2026-12-21",
+ "netAsset": 9306281444,
+ "stockPct": 94.87,
+ "cashPct": 7.5,
+ "cashAmount": 698234672,
+ "netReceivablePct": -2.37,
+ "futures": [],
+ "hasFutures": false
+}

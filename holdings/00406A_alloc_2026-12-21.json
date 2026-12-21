@@ -1,0 +1,38 @@
+{
+ "source": "ctbc",
+ "dataDate": "2026-12-21",
+ "netAsset": 194851949699,
+ "stockPct": 82.38,
+ "cashPct": 12.18,
+ "cashAmount": 23741939811,
+ "futuresMarginPct": 10.82,
+ "netReceivablePct": -2.01,
+ "futuresNotionalPct": 24.28,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 5930,
+   "weight": 24.28,
+   "month": "202701"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "code": "TXY",
+   "name": "臺指選擇權第四週週五到期契約（買權）",
+   "contracts": -7200,
+   "weight": -5.7,
+   "month": "202612"
+  },
+  {
+   "code": "TX4",
+   "name": "臺指選擇權第四週週三到期契約（買權）",
+   "contracts": -18000,
+   "weight": -14.93,
+   "month": "202612"
+  }
+ ],
+ "optionsPct": -20.63
+}
