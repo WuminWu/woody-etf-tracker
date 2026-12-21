@@ -200,13 +200,13 @@
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1372/tw",
    "seen": [
     {
-     "date": "2026-12-18",
+     "date": "2026-12-21",
      "etf": "00713",
      "added": [],
      "removed": []
     },
     {
-     "date": "2026-12-21",
+     "date": "2026-12-18",
      "etf": "00713",
      "added": [],
      "removed": []
@@ -306,6 +306,12 @@
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1369/tw",
    "seen": [
     {
+     "date": "2026-12-21",
+     "etf": "00919",
+     "added": [],
+     "removed": []
+    },
+    {
      "date": "2026-12-18",
      "etf": "00919",
      "added": [],
@@ -330,12 +336,6 @@
       "3702",
       "8926"
      ],
-     "removed": []
-    },
-    {
-     "date": "2026-12-21",
-     "etf": "00919",
-     "added": [],
      "removed": []
     }
    ]
@@ -406,6 +406,12 @@
    "url": "https://taiwanindex.com.tw/news/469",
    "seen": [
     {
+     "date": "2026-12-21",
+     "etf": "0056",
+     "added": [],
+     "removed": []
+    },
+    {
      "date": "2026-12-18",
      "etf": "0056",
      "added": [
@@ -415,12 +421,6 @@
       "6505",
       "6669"
      ],
-     "removed": []
-    },
-    {
-     "date": "2026-12-21",
-     "etf": "0056",
-     "added": [],
      "removed": []
     }
    ]
@@ -519,6 +519,14 @@
    "url": "https://taiwanindex.com.tw/news/469",
    "seen": [
     {
+     "date": "2026-12-21",
+     "etf": "0050",
+     "added": [],
+     "removed": [
+      "2449"
+     ]
+    },
+    {
      "date": "2026-12-18",
      "etf": "006208",
      "added": [
@@ -535,14 +543,6 @@
       "1301"
      ],
      "removed": []
-    },
-    {
-     "date": "2026-12-21",
-     "etf": "0050",
-     "added": [],
-     "removed": [
-      "2449"
-     ]
     }
    ]
   },
@@ -3261,7 +3261,7 @@
   "2026-12-18",
   "2026-12-21"
  ],
- "updated": "2026-12-21T18:17:45+08:00",
+ "updated": "2026-12-21T18:32:08+08:00",
  "schedule": [
   {
    "index": "臺灣指數公司特選臺灣TOP50報酬指數",
