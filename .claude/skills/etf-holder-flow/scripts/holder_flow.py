@@ -126,8 +126,9 @@ def investigate(code, since, snaps, cur, names, context, until=None):
               f'(Δ{zhang(chg):+d}) 高點={zhang(peak)} 權重={wt}% {status}{tag}')
         if events:
             print('    ', ' '.join(f'{d[5:]}:{ch:+d}' for d, ch in events))
-        if context and chg < 0:                  # 區分「贖回」vs「經理人主動賣」
-            sells = [d for d, ch in events if ch < 0]
+        sells = [d for d, ch in events if ch < 0]
+        # 零股級微減四捨五入成 0 張時 sells 是空的，要跳過
+        if context and chg < 0 and sells:        # 區分「贖回」vs「經理人主動賣」
             ctx = [(d, s[etf]['meta']['totalShares'], len(s[etf]['holdings']))
                    for d, s in snaps if etf in s and s[etf]['meta'].get('totalShares')]
             # 只比「賣出視窗」：首次賣出的前一筆快照 → 最後一次賣出當天
