@@ -1,0 +1,410 @@
+[
+    {
+        "code": "ANT US",
+        "name": "ANTHROPIC PBC-CL A",
+        "shares": 9030,
+        "weight": 4.64
+    },
+    {
+        "code": "PANW US",
+        "name": "Palo Alto Networks Inc",
+        "shares": 2461,
+        "weight": 4.2
+    },
+    {
+        "code": "AVGO US",
+        "name": "博通公司",
+        "shares": 2798,
+        "weight": 3.87
+    },
+    {
+        "code": "META US",
+        "name": "Meta平台公司",
+        "shares": 1492,
+        "weight": 3.73
+    },
+    {
+        "code": "CRWD US",
+        "name": "Crowdstrike控股公司",
+        "shares": 3715,
+        "weight": 3.29
+    },
+    {
+        "code": "TTWO US",
+        "name": "Take-Two Interactive Software Inc",
+        "shares": 4491,
+        "weight": 3.27
+    },
+    {
+        "code": "NET US",
+        "name": "Cloudflare公司",
+        "shares": 2216,
+        "weight": 3.05
+    },
+    {
+        "code": "TSLA US",
+        "name": "TESLA INC(特斯拉公司)",
+        "shares": 2204,
+        "weight": 2.99
+    },
+    {
+        "code": "SHOP US",
+        "name": "Shopify Inc",
+        "shares": 4757,
+        "weight": 2.86
+    },
+    {
+        "code": "SNOW US",
+        "name": "Snowflake公司",
+        "shares": 2741,
+        "weight": 2.82
+    },
+    {
+        "code": "GOOG US",
+        "name": "Alphabet Inc",
+        "shares": 2725,
+        "weight": 2.7
+    },
+    {
+        "code": "AMD US",
+        "name": "Advanced Micro Devices Inc",
+        "shares": 1522,
+        "weight": 2.66
+    },
+    {
+        "code": "ASML US",
+        "name": "ASML Holding NV",
+        "shares": 500,
+        "weight": 2.44
+    },
+    {
+        "code": "TSM US",
+        "name": "Taiwan Semiconductor Manufacturing Co Ltd",
+        "shares": 1932,
+        "weight": 2.4
+    },
+    {
+        "code": "NVDA US",
+        "name": "NVIDIA Corp",
+        "shares": 4765,
+        "weight": 2.33
+    },
+    {
+        "code": "TXN US",
+        "name": "Texas Instruments Inc",
+        "shares": 2004,
+        "weight": 2.07
+    },
+    {
+        "code": "MSFT US",
+        "name": "微軟公司",
+        "shares": 1288,
+        "weight": 2.05
+    },
+    {
+        "code": "IBM US",
+        "name": "國際商業機器公司",
+        "shares": 2025,
+        "weight": 1.97
+    },
+    {
+        "code": "AMZN US",
+        "name": "AMAZON.COM INC(亞馬遜公司)",
+        "shares": 2047,
+        "weight": 1.91
+    },
+    {
+        "code": "PLTR US",
+        "name": "PALANTIR TECHNOLOGIES INC-A",
+        "shares": 2542,
+        "weight": 1.82
+    },
+    {
+        "code": "CRM US",
+        "name": "SALESFORCE INC",
+        "shares": 3362,
+        "weight": 1.81
+    },
+    {
+        "code": "MPWR US",
+        "name": "MONOLITHIC POWER SYSTEMS INC",
+        "shares": 323,
+        "weight": 1.71
+    },
+    {
+        "code": "ADI US",
+        "name": "Analog Devices Inc",
+        "shares": 1301,
+        "weight": 1.66
+    },
+    {
+        "code": "U US",
+        "name": "Unity軟體公司",
+        "shares": 8502,
+        "weight": 1.59
+    },
+    {
+        "code": "ACN US",
+        "name": "ACCENTURE PLC-CL A",
+        "shares": 1861,
+        "weight": 1.41
+    },
+    {
+        "code": "LRCX US",
+        "name": "Lam Research Corp",
+        "shares": 2065,
+        "weight": 1.37
+    },
+    {
+        "code": "TWLO US",
+        "name": "TWILIO INC - A SHRS",
+        "shares": 2137,
+        "weight": 1.32
+    },
+    {
+        "code": "RIVN US",
+        "name": "RIVIAN AUTOMOTIVE INC-A",
+        "shares": 27110,
+        "weight": 1.3
+    },
+    {
+        "code": "TEM US",
+        "name": "Tempus AI Inc",
+        "shares": 5049,
+        "weight": 1.25
+    },
+    {
+        "code": "SPCX US",
+        "name": "太空探索科技公司",
+        "shares": 2330,
+        "weight": 1.22
+    },
+    {
+        "code": "DDOG US",
+        "name": "數據狗公司",
+        "shares": 1726,
+        "weight": 1.22
+    },
+    {
+        "code": "INTC US",
+        "name": "Intel Corp",
+        "shares": 5833,
+        "weight": 1.2
+    },
+    {
+        "code": "ILMN US",
+        "name": "ILLUMINA INC",
+        "shares": 1404,
+        "weight": 1.16
+    },
+    {
+        "code": "VEEV US",
+        "name": "VEEVA SYSTEMS INC A SHRS",
+        "shares": 1206,
+        "weight": 1.12
+    },
+    {
+        "code": "HOOD US",
+        "name": "羅賓漢市場公司",
+        "shares": 4310,
+        "weight": 1.12
+    },
+    {
+        "code": "SWKS US",
+        "name": "SKYWORKS SOLUTIONS INC",
+        "shares": 3786,
+        "weight": 1.04
+    },
+    {
+        "code": "HUBS US",
+        "name": "HUBSPOT INC",
+        "shares": 1776,
+        "weight": 0.99
+    },
+    {
+        "code": "SNPS US",
+        "name": "SYNOPSYS INC",
+        "shares": 599,
+        "weight": 0.98
+    },
+    {
+        "code": "OKTA US",
+        "name": "OKTA INC",
+        "shares": 1228,
+        "weight": 0.95
+    },
+    {
+        "code": "TEAM US",
+        "name": "ATLASSIAN CORP PLC-CLASS A",
+        "shares": 2033,
+        "weight": 0.91
+    },
+    {
+        "code": "ZM US",
+        "name": "ZOOM COMMUNICATIONS INC",
+        "shares": 2994,
+        "weight": 0.91
+    },
+    {
+        "code": "TXG US",
+        "name": "10X Genomics Inc",
+        "shares": 3262,
+        "weight": 0.83
+    },
+    {
+        "code": "ROK US",
+        "name": "ROCKWELL AUTOMATION INC",
+        "shares": 585,
+        "weight": 0.81
+    },
+    {
+        "code": "CDNS US",
+        "name": "Cadence Design Systems Inc",
+        "shares": 720,
+        "weight": 0.8
+    },
+    {
+        "code": "TWST US",
+        "name": "TWIST BIOSCIENCE CORP",
+        "shares": 1647,
+        "weight": 0.79
+    },
+    {
+        "code": "LITE US",
+        "name": "Lumentum Holdings Inc",
+        "shares": 322,
+        "weight": 0.77
+    },
+    {
+        "code": "COHR US",
+        "name": "Coherent Corp",
+        "shares": 759,
+        "weight": 0.75
+    },
+    {
+        "code": "ESTC US",
+        "name": "ELASTIC NV",
+        "shares": 2633,
+        "weight": 0.74
+    },
+    {
+        "code": "GWRE US",
+        "name": "GUIDEWIRE SOFTWARE INC",
+        "shares": 1513,
+        "weight": 0.7
+    },
+    {
+        "code": "LMND US",
+        "name": "LEMONADE INC",
+        "shares": 4146,
+        "weight": 0.64
+    },
+    {
+        "code": "MDB US",
+        "name": "MongoDB Inc",
+        "shares": 657,
+        "weight": 0.63
+    },
+    {
+        "code": "CIEN US",
+        "name": "Ciena Corp",
+        "shares": 620,
+        "weight": 0.63
+    },
+    {
+        "code": "MTSI US",
+        "name": "MACOM TECHNOLOGY SOLUTIONS H",
+        "shares": 624,
+        "weight": 0.57
+    },
+    {
+        "code": "WRBY US",
+        "name": "WARBY PARKER INC-CLASS A",
+        "shares": 8004,
+        "weight": 0.53
+    },
+    {
+        "code": "JBL US",
+        "name": "JABIL INC",
+        "shares": 465,
+        "weight": 0.5
+    },
+    {
+        "code": "CRDO US",
+        "name": "CREDO TECHNOLOGY GROUP HOLDI",
+        "shares": 1432,
+        "weight": 0.5
+    },
+    {
+        "code": "MRVL US",
+        "name": "Marvell Technology Inc",
+        "shares": 793,
+        "weight": 0.48
+    },
+    {
+        "code": "CBRS US",
+        "name": "CEREBRAS SYSTEMS INC - A",
+        "shares": 961,
+        "weight": 0.47
+    },
+    {
+        "code": "CRWV US",
+        "name": "COREWEAVE INC",
+        "shares": 2444,
+        "weight": 0.46
+    },
+    {
+        "code": "LSCC US",
+        "name": "萊迪斯半導體公司",
+        "shares": 687,
+        "weight": 0.45
+    },
+    {
+        "code": "SYM US",
+        "name": "SYMBOTIC INC",
+        "shares": 3600,
+        "weight": 0.43
+    },
+    {
+        "code": "ANET US",
+        "name": "Arista網路公司",
+        "shares": 510,
+        "weight": 0.41
+    },
+    {
+        "code": "ENTG US",
+        "name": "ENTEGRIS INC",
+        "shares": 658,
+        "weight": 0.36
+    },
+    {
+        "code": "NU US",
+        "name": "NU HOLDINGS LTD/CAYMAN ISL-A",
+        "shares": 7564,
+        "weight": 0.34
+    },
+    {
+        "code": "GTLB US",
+        "name": "GITLAB INC-CL A",
+        "shares": 1672,
+        "weight": 0.31
+    },
+    {
+        "code": "TTMI US",
+        "name": "TTM TECHNOLOGIES",
+        "shares": 1135,
+        "weight": 0.29
+    },
+    {
+        "code": "TER US",
+        "name": "Teradyne Inc",
+        "shares": 337,
+        "weight": 0.29
+    },
+    {
+        "code": "GENB US",
+        "name": "GENERATE BIOMEDICINES INC",
+        "shares": 2245,
+        "weight": 0.1
+    }
+]
