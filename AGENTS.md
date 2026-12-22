@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-22（`python -m pytest -q tests` → 122 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-22（`python -m pytest -q tests` → 125 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -60,7 +60,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（122 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（125 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |

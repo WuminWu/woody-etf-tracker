@@ -13,6 +13,9 @@ run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；�
   22:00 之後（或補發前一天）條件 2、3 沒齊也照發，訊息裡註明缺哪幾檔。
 已發過的日子記在 logs/non_active_sent.json（在 .gitignore 的 logs/ 裡，不進 git，避免弄髒工作目錄讓 git pull 失敗）。
 
+晚到的主動 ETF：海外／混合型的持股隔一個交易日才公布，當天的報告只能把它們的台股買賣算在一般基金（訊息裡有 ⚠）。
+之後每輪排程發現缺的那幾檔到了，就重算那天的網頁版（不重發 Telegram）。缺哪幾檔記在同一個狀態檔的 missing，只追最近 5 天。
+
 用法：
   python non_active_report.py                  # 排程用：條件齊了、今天還沒發才發
   python non_active_report.py --date 2026-12-17 --force   # 指定日期、不管有沒有發過、不等條件
@@ -44,6 +47,7 @@ REQUIRED_PARTS = {"closes", "twse_sum", "tpex_sum", "twse_stk", "tpex_stk"}
 LATE_HOUR = 22
 TOP = 8
 MIN_YI = 1.0
+MISSING_KEEP = 5        # 網頁版缺主動 ETF 的日子最多追幾天
 WEEKDAY = "一二三四五六日"
 
 
@@ -106,6 +110,35 @@ def save_state(st):
     os.replace(tmp, STATE)
 
 
+def publish_web(r, msg, st):
+    """寫網頁版，並記下這份少了哪幾檔主動 ETF（之後到齊就由 refresh_web 重算）。"""
+    d = r["date"]
+    save_web(d, msg)
+    pending = st.setdefault("missing", {})
+    if r.get("missing"):
+        pending[d] = r["missing"]
+    else:
+        pending.pop(d, None)
+    st["missing"] = dict(sorted(pending.items())[-MISSING_KEEP:])
+    save_state(st)
+
+
+def refresh_web(st):
+    """之前寫的網頁版缺主動 ETF、現在有到的，就重算覆蓋。不發 Telegram。"""
+    for d, before in sorted((st.get("missing") or {}).items()):
+        _, covered, _ = naf.active_deltas(d)
+        arrived = sorted(set(before) & covered)
+        if not arrived:
+            continue
+        r = naf.analyze(d, True, inkind())
+        publish_web(r, build_message(r, other_waits(d), refreshed=True), st)
+        print(f"[{d}] 網頁版補算：{len(arrived)} 檔主動 ETF 到了（{' '.join(arrived)}），還缺 {len(r['missing'])} 檔。")
+
+
+def inkind():
+    return tuple(x for x in naf.INKIND_DEFAULT.split(",") if x)
+
+
 # --------------------------------------------------------------------------
 # 訊息
 # --------------------------------------------------------------------------
@@ -155,7 +188,7 @@ def _passive_line(x):
             f" ＋ 其餘{_f(judged(x))}")
 
 
-def build_message(r, waits=None):
+def build_message(r, waits=None, refreshed=False):
     d = datetime.strptime(r["date"], "%Y-%m-%d")
     rows, tot = r["rows"], r["tot"]
     buys = sorted((x for x in rows if judged(x) >= MIN_YI), key=lambda x: -judged(x))
@@ -166,11 +199,17 @@ def build_message(r, waits=None):
     dn = sum(judged(x) for x in rows if judged(x) < 0)
     L = [f"📊 {d.month}/{d.day}（{WEEKDAY[d.weekday()]}）投信買賣超｜多空一覽",
          f"🧭 {verdict}：主動 ETF＋一般基金淨{'買' if net >= 0 else '賣'} {_f(net)} 億",
-         f"　主動 ETF {_f(tot['act'])}｜一般基金 {_f(tot['res'])}",
-         f"　買進 {_f(up)}（{sum(1 for x in rows if judged(x) > 0)}檔）／賣出 {_f(dn)}（{sum(1 for x in rows if judged(x) < 0)}檔）",
-         f"　被動 ETF {_f(tot['pas'])} 是指數換股／申購，不算多空",
-         f"　投信現貨合計 {r['official']:+.1f} 億",
-         "", f"🟥多＝淨買　🟩空＝淨賣　█≈{BAR_YI:g}億　基金＝一般基金等"]
+         f"　主動 ETF {_f(tot['act'])}｜一般基金 {_f(tot['res'])}"]
+    late = [e for e in r.get("missing", []) if e not in r["stale"]]
+    if late:
+        L.append(f"　⚠ 海外／混合型主動 ETF {len(late)} 檔未公布，台股買賣暫算在一般基金（到齊後網頁版重算）")
+    if refreshed:
+        L.append("　ℹ 補算版：含發送後才公布的主動 ETF，數字和當天 Telegram 不同")
+    L += [
+        f"　買進 {_f(up)}（{sum(1 for x in rows if judged(x) > 0)}檔）／賣出 {_f(dn)}（{sum(1 for x in rows if judged(x) < 0)}檔）",
+        f"　被動 ETF {_f(tot['pas'])} 是指數換股／申購，不算多空",
+        f"　投信現貨合計 {r['official']:+.1f} 億",
+        "", f"🟥多＝淨買　🟩空＝淨賣　█≈{BAR_YI:g}億　基金＝一般基金等"]
 
     L += ["", f"📈 偏多 前{min(TOP, len(buys))}／共{len(buys)}檔（淨買 ≥ {MIN_YI:g} 億）"]
     L += [_stock_line(x) for x in buys[:TOP]] or ["（無）"]
@@ -229,19 +268,8 @@ def build_message(r, waits=None):
 
 
 # --------------------------------------------------------------------------
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--date", help="指定資料日 YYYY-MM-DD（預設：最近一個已收盤交易日）")
-    ap.add_argument("--force", action="store_true", help="不管發過沒、條件齊不齊都發（要搭配 --date 或最新一天）")
-    ap.add_argument("--dry-run", action="store_true", help="只印出訊息，不發送、不記錄")
-    ap.add_argument("--web-only", action="store_true", help="只更新網頁用的 digests_nonactive.json，不發 Telegram、不記錄已發送")
-    args = ap.parse_args()
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")
-
-    now = datetime.now(TPE)
+def send_today(args, st, now):
     d = args.date or ph.target_date(now).isoformat()
-    st = load_state()
     if not args.force and not args.dry_run and d in st["sent"]:
         print(f"[{d}] 已發過（{st['sent'][d]}），略過。")
         return 0
@@ -260,12 +288,12 @@ def main():
         print(f"[{d}] 沒有主動 ETF 快照，無法計算。")
         return 1 if (late or args.force) else 0
 
-    r = naf.analyze(d, True, tuple(x for x in naf.INKIND_DEFAULT.split(",") if x))
+    r = naf.analyze(d, True, inkind())
     msg = build_message(r, waits)
     if args.dry_run:
         print(msg)
         return 0
-    save_web(d, msg)                        # 網頁先寫：即使 Telegram 暫時失敗，網站也有這份
+    publish_web(r, msg, st)                 # 網頁先寫：即使 Telegram 暫時失敗，網站也有這份
     if args.web_only:
         print(f"[{d}] 已寫入 {WEB_FILE}（{len(msg)} 字）。")
         return 0
@@ -278,6 +306,28 @@ def main():
     save_state(st)
     print(f"[{d}] 已發送（{len(msg)} 字）。")
     return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--date", help="指定資料日 YYYY-MM-DD（預設：最近一個已收盤交易日）")
+    ap.add_argument("--force", action="store_true", help="不管發過沒、條件齊不齊都發（要搭配 --date 或最新一天）")
+    ap.add_argument("--dry-run", action="store_true", help="只印出訊息，不發送、不記錄")
+    ap.add_argument("--web-only", action="store_true", help="只更新網頁用的 digests_nonactive.json，不發 Telegram、不記錄已發送")
+    args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+
+    now = datetime.now(TPE)
+    st = load_state()
+    rc = 0
+    if not args.date and not args.dry_run:      # 只有排程那種跑法才順手補算；失敗不擋今天的發送
+        try:
+            refresh_web(st)
+        except Exception as e:
+            print(f"網頁版補算失敗：{type(e).__name__}: {e}")
+            rc = 1
+    return send_today(args, st, now) or rc
 
 
 if __name__ == "__main__":

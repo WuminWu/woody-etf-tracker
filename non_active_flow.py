@@ -87,6 +87,13 @@ def active_deltas(d):
     return out, set(cur), stale
 
 
+def missing_active(d, covered):
+    """d 那天已掛牌、但 snapshots/{d} 還沒有的主動 ETF（多為海外／混合型：持股隔一個交易日才公布）。
+    它們的台股買賣沒被扣掉，暫時算在殘留裡。"""
+    return [e["code"] for e in jload(os.path.join(ROOT, "etfs.json"))
+            if e["code"] not in covered and (not e.get("ipo") or e["ipo"][0] <= d)]
+
+
 # ---------------- 被動 ETF ----------------
 # passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，見 passive_holdings.PASSIVE）＋ 兩檔額外即時抓的小檔
 EXTRA = {"00701": ("cathay", {"fund": "AD"}), "00923": ("capital", {"fund": "365"})}
@@ -172,12 +179,16 @@ def analyze(d, passive=True, inkind=()):
                                   amt=x * px / 1e8))
     tot = {k: sum(r[k] for r in rows) for k in ("trust", "act", "pas", "res")}
     return dict(date=d, official=sum(summ[m]["trust"]["net"] for m in ("twse", "tpex")) / 1e8, tot=tot,
-                notes=notes, covered=covered, stale=stale, rows=rows, etf_rows=etf_rows, pas_moves=pas_moves)
+                notes=notes, covered=covered, stale=stale, missing=missing_active(d, covered), rows=rows,
+                etf_rows=etf_rows, pas_moves=pas_moves)
 
 
 def render_console(r, min_yi, top):
     say(f"# {r['date']} 投信買賣超殘留分析（投信現貨合計 {r['official']:+.1f} 億）")
     say(f"主動 ETF 有資料 {len(r['covered'])} 檔；台股型沒更新到當日：{', '.join(r['stale']) or '無'}")
+    late = [e for e in r["missing"] if e not in r["stale"]]
+    if late:
+        say(f"海外／混合型尚未公布 {len(late)} 檔（它們的台股買賣暫時算在殘留裡）：{', '.join(late)}")
     for n in r["notes"]:
         say("  被動 " + n)
     rows, tot = r["rows"], r["tot"]

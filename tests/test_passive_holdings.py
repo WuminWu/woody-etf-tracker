@@ -195,3 +195,52 @@ def test_report_save_web_merges_and_sorts(tmp_path):
     nr.save_web("2026-12-18", "B2", p)                                  # 重跑以最新版覆蓋
     data = json.load(open(p, encoding="utf-8"))
     assert data == {"2026-12-17": "A", "2026-12-18": "B2"} and list(data) == sorted(data)
+
+
+def test_report_missing_overseas_warning():
+    import non_active_report as nr
+    r = _fake_result()                                                  # stale=["00400A"]
+    r["missing"] = ["00400A", "00988A", "00990A"]
+    msg = nr.build_message(r)
+    assert "海外／混合型主動 ETF 2 檔未公布" in msg and "補算版" not in msg
+    r["missing"] = []
+    msg = nr.build_message(r, refreshed=True)
+    assert "未公布" not in msg and "補算版" in msg
+
+
+def test_missing_active_skips_not_yet_listed(tmp_path, monkeypatch):
+    import non_active_flow as naf
+    (tmp_path / "etfs.json").write_text(json.dumps([
+        {"code": "00AAA"}, {"code": "00BBB"}, {"code": "00CCC", "ipo": ["2026-12-30", 10.0]}]), encoding="utf-8")
+    monkeypatch.setattr(naf, "ROOT", str(tmp_path))
+    assert naf.missing_active("2026-12-21", {"00AAA"}) == ["00BBB"]
+
+
+def test_report_refresh_web_only_when_etfs_arrive(tmp_path, monkeypatch):
+    import non_active_report as nr
+    import non_active_flow as naf
+    import notify
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(notify, "send_telegram", lambda *a, **k: pytest.fail("補算不可以發 Telegram"))
+    monkeypatch.setattr(nr, "other_waits", lambda d: [])
+    covered = set()
+    monkeypatch.setattr(naf, "active_deltas", lambda d: ({}, covered, []))
+    calls = []
+    def fake_analyze(d, *a):
+        calls.append(d)
+        r = _fake_result()
+        r.update(date=d, stale=[], missing=sorted({"00988A", "00990A"} - covered))
+        return r
+    monkeypatch.setattr(naf, "analyze", fake_analyze)
+    st = {"sent": {}, "missing": {"2026-12-21": ["00988A", "00990A"]}}
+
+    nr.refresh_web(st)                                                  # 還沒到 → 不動
+    assert not calls and not os.path.exists(nr.WEB_FILE)
+    covered.add("00988A")
+    nr.refresh_web(st)                                                  # 到一檔 → 重算，還記著另一檔
+    assert st["missing"] == {"2026-12-21": ["00990A"]}
+    covered.add("00990A")
+    nr.refresh_web(st)
+    assert st["missing"] == {} and len(calls) == 2
+    msg = json.load(open(nr.WEB_FILE, encoding="utf-8"))["2026-12-21"]
+    assert "補算版" in msg and "未公布" not in msg
