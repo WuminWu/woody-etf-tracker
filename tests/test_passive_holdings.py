@@ -99,6 +99,23 @@ def test_looks_proportional():
     assert not ph.looks_proportional(few, was, 1_010_000, 1_000_000)
 
 
+def test_passive_deltas_inkind_is_per_stock(monkeypatch):
+    import non_active_flow as naf
+    was = {str(2300 + i): 1_000_000 for i in range(10)}
+    was["DEL"] = 33_000
+    now = {c: 1_010_000 for c in was if c != "DEL"}
+    now["2300"] = 1_200_000                                 # 同一天另外加碼
+    now["NEW"] = 5_000                                      # 同一天納入
+    monkeypatch.setattr(naf, "_holdings", lambda etf, d: (now, 1_010_000) if d == "2026-12-17" else (was, 1_000_000))
+    monkeypatch.setattr(ph, "PASSIVE", {"0050": ("元大台灣50", "yuanta", {})})
+    monkeypatch.setattr(naf, "EXTRA", {})
+    notes = []
+    out = naf.passive_deltas("2026-12-17", notes, ("0050",))
+    assert out == {"2300": {"0050": 200_000}, "DEL": {"0050": -33_000}, "NEW": {"0050": 5_000}}
+    assert "9 檔持股按單位數比例變動" in notes[0] and "另 3 檔" in notes[0]
+    assert len(naf.passive_deltas("2026-12-17", [], ())) == 12
+
+
 # ---- non_active_report ----
 def _fake_result():
     row = lambda code, name, trust, act, pas, res, chg: dict(

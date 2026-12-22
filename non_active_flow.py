@@ -12,7 +12,8 @@ non_active_flow.py — 找出「投信買賣超裡，不是主動式 ETF 造成�
              passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，元大／富邦也在內，從存檔起算的隔天才有前一日可比）
              ＋ 00701、00923（沒存檔，即時向來源抓當日與前一日；只有有日期參數的來源能補過去）
              存檔缺當日或前一日、且來源只有最新一天（元大、富邦）的 ETF 會略過並列出
-             --inkind（預設 0050,006208）：這幾檔整份清單等比例放大時視為實物申購，不計入扣除
+             --inkind（預設 0050,006208）：這幾檔整份清單等比例放大時，按比例變動的個股視為實物申購、不計入扣除
+             （逐檔判斷：同一天被剔除／納入／另外加減碼的照計）
   殘留 ≈ 一般共同基金 ＋ 沒納入的被動 ETF（規模 < 500 億的、略過的、以及 15 檔以外的）。
 
 注意：
@@ -89,7 +90,7 @@ def active_deltas(d):
 # ---------------- 被動 ETF ----------------
 # passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，見 passive_holdings.PASSIVE）＋ 兩檔額外即時抓的小檔
 EXTRA = {"00701": ("cathay", {"fund": "AD"}), "00923": ("capital", {"fund": "365"})}
-# 這幾檔若整份清單等比例放大／縮小，視為實物申購／買回（股票沒經過市場、不進投信買賣超），不計入扣除。
+# 這幾檔若整份清單等比例放大／縮小，按比例變動的個股視為實物申購／買回（股票沒經過市場、不進投信買賣超），不計入扣除。
 # 推測：0050、006208 是自營商以股票籃實物申購；12/17 的 0050（台積電 +2,498 張＝單位 +0.363%）符合，尚未用更多天驗證
 INKIND_DEFAULT = "0050,006208"
 EXTRA_NAMES = {"00701": "國泰股利精選30", "00923": "群益台ESG低碳50"}
@@ -126,12 +127,15 @@ def passive_deltas(d, notes, inkind=()):
         (sa, ua), (sb, ub) = a, b
         changed = [c for c in set(sa) | set(sb) if sa.get(c, 0) != sb.get(c, 0)]
         units = f"單位 {ub:,} → {ua:,}（{ua - ub:+,}）" if ua and ub else "單位不明"
-        if etf in inkind and ph.looks_proportional(sa, sb, ua, ub):
-            notes.append(f"{etf}：{units}，{len(changed)} 檔持股等比例放大 → 視為實物申購，不計入扣除")
-            continue
-        flag = "；整份清單等比例變動（若為實物申購，殘留會被多扣）" if ph.looks_proportional(sa, sb, ua, ub) else ""
-        notes.append(f"{etf}：{units}，{len(changed)} 檔持股異動{flag}")
-        for c in changed:
+        skip = ph.inkind_codes(sa, sb, ua, ub) if etf in inkind else set()
+        counted = [c for c in changed if c not in skip]
+        if skip:
+            rest = f"；另 {len(counted)} 檔比例對不上，照計" if counted else ""
+            notes.append(f"{etf}：{units}，{len(skip)} 檔持股按單位數比例變動 → 視為實物申購，不計入扣除{rest}")
+        else:
+            flag = "；整份清單等比例變動（若為實物申購，殘留會被多扣）" if ph.looks_proportional(sa, sb, ua, ub) else ""
+            notes.append(f"{etf}：{units}，{len(changed)} 檔持股異動{flag}")
+        for c in counted:
             out.setdefault(c, {})[etf] = sa.get(c, 0) - sb.get(c, 0)
     if missing:
         notes.append("略過（存檔與來源都沒有）：" + "、".join(missing))
@@ -212,7 +216,7 @@ def main():
     ap.add_argument("--top", type=int, default=20)
     ap.add_argument("--no-passive", action="store_true")
     ap.add_argument("--inkind", default=INKIND_DEFAULT,
-                    help="整份清單等比例變動時視為實物申購、不計入扣除的 ETF（逗號分隔，空字串＝都計入），預設 " + INKIND_DEFAULT)
+                    help="整份清單等比例變動時，按比例變動的個股視為實物申購、不計入扣除的 ETF（逗號分隔，空字串＝都計入），預設 " + INKIND_DEFAULT)
     args = ap.parse_args()
     d = args.date or default_date()
     r = analyze(d, not args.no_passive, tuple(x for x in args.inkind.split(",") if x))

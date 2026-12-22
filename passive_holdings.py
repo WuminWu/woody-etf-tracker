@@ -490,6 +490,15 @@ def looks_proportional(now, was, units_now, units_was):
     return statistics.median(abs(r - uchg) for r in ratios) < 0.003
 
 
+def inkind_codes(now, was, units_now, units_was):
+    """整份清單等比例變動時，回傳「自己的變動比例也和單位數一致」的代號（視為實物申購／買回）。
+    同一天被剔除、納入或另外加減碼的比例對不上，不在集合內 → 仍算市場買賣。清單不成比例就回傳空集合。"""
+    if not looks_proportional(now, was, units_now, units_was):
+        return set()
+    uchg = units_now / units_was - 1
+    return {c for c in set(now) & set(was) if was[c] and now[c] != was[c] and abs(now[c] / was[c] - 1 - uchg) < 0.003}
+
+
 def diff_report(code, d=None):
     dates = saved_dates()
     if d:

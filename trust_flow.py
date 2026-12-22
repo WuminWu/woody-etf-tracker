@@ -160,9 +160,7 @@ def passive_history(code, files, prev, inkind):
             if not delta:
                 continue
             u, u0 = v.get("units"), old_etfs[etf].get("units")
-            # 整份清單等比例、且這一檔的變動比例也和單位數一致才算申購；同一天被剔除／加減碼的仍要計入
-            if (etf in inkind and ph.looks_proportional(now, was, u, u0) and was.get(code)
-                    and abs(now.get(code, 0) / was[code] - u / u0) < 0.003):
+            if etf in inkind and code in ph.inkind_codes(now, was, u, u0):
                 skipped.append((d, etf, delta))
                 continue
             daily.setdefault(d, {})[etf] = delta
