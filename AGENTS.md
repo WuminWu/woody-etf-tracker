@@ -52,7 +52,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
 | `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
-| `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報 |
+| `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |

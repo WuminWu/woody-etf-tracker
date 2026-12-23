@@ -4,6 +4,7 @@ non_active_report.py — 每天把「投信買賣超扣掉主動／被動 ETF �
 
 殘留 ＝ 投信買賣超 − 主動 ETF 當日異動 − 被動 ETF 當日異動（算法與資料來源見 non_active_flow.py）。
 殘留大的個股＝一般共同基金（或沒涵蓋到的被動 ETF）在買賣，是 ETF Tracker 網頁看不到的盲點。
+偏空名單裡符合「連著賣、又套牢 20% 以上」的標 ✂疑似停損（條件與限制見 non_active_flow.stop_loss）。
 
 排程：run_update.ps1（每 30 分鐘一輪，排在 institutional.py／passive_holdings.py 之後）與
 run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；每天只會發一次，條件齊了才發：
@@ -48,6 +49,7 @@ WEB_FILE = "digests_nonactive.json"      # 網頁「每日分析」分頁讀的�
 REQUIRED_PARTS = {"closes", "twse_sum", "tpex_sum", "twse_stk", "tpex_stk"}
 LATE_HOUR = 22
 TOP = 8
+STOP_LIST = 6           # 榜外的疑似停損最多點名幾檔
 MIN_YI = 1.0
 MISSING_KEEP = 5        # 網頁版缺主動 ETF 的日子最多追幾天
 WEEKDAY = "一二三四五六日"
@@ -193,15 +195,16 @@ def judged(x):
     return x["trust"] - x["pas"]
 
 
-def _stock_line(x):
+def _stock_line(x, stop=None):
     j = judged(x)
     chg = x["chg"]
     px = f"　{'▲' if chg > 0 else '▼' if chg < 0 else '－'}{abs(chg):.1f}%" if chg is not None else ""
     flag = ""
     if abs(x["act"]) >= 1 and abs(x["res"]) >= 1 and (x["act"] > 0) != (x["res"] > 0):
         flag = "　⚡分歧" + ("（主動買、基金賣）" if x["act"] > 0 else "（主動賣、基金買）")
+    tail = f"\n　✂停損? 買均{stop[0]:,.0f}（套{-stop[1]:.0%}）" if stop else ""
     return (f"{BUY if j > 0 else SELL} {x['name']} {x['code']}　{_f(j)}億 {_bar(j)}\n"
-            f"　主動{_f(x['act'])}　基金{_f(x['res'])}{px}{flag}")
+            f"　主動{_f(x['act'])}　基金{_f(x['res'])}{px}{flag}{tail}")
 
 
 def _passive_line(x):
@@ -234,8 +237,16 @@ def build_message(r, waits=None, refreshed=False):
 
     L += ["", f"📈 偏多 前{min(TOP, len(buys))}／共{len(buys)}檔（淨買 ≥ {MIN_YI:g} 億）"]
     L += [_stock_line(x) for x in buys[:TOP]] or ["（無）"]
-    L += ["", f"📉 偏空 前{min(TOP, len(sells))}／共{len(sells)}檔"]
-    L += [_stock_line(x) for x in sells[:TOP]] or ["（無）"]
+    stops = r.get("stops") or {}
+    hit = [x for x in sells if x["code"] in stops]
+    L += ["", f"📉 偏空 前{min(TOP, len(sells))}／共{len(sells)}檔" + (f"｜✂疑似停損 {len(hit)} 檔" if hit else "")]
+    L += [_stock_line(x, stops.get(x["code"])) for x in sells[:TOP]] or ["（無）"]
+    rest = [x for x in sells[TOP:] if x["code"] in stops]
+    if rest:
+        more = f" 等{len(rest)}檔" if len(rest) > STOP_LIST else ""
+        L.append("✂ 榜外疑似停損：" + "、".join(x["name"] for x in rest[:STOP_LIST]) + more)
+    if hit:
+        L.append(f"✂＝近{naf.SELL_SPAN}日賣≥{naf.SELL_DAYS}天、收盤比投信近{naf.COST_DAYS}日買超均價低{naf.STOP_DROP:.0%}以上（推估）")
 
     # 投信買賣很大、但其實是被動 ETF 換股／申購造成的：不要誤判成多空
     mech = sorted((x for x in rows if abs(x["pas"]) >= 5 and abs(x["pas"]) >= 0.5 * abs(x["trust"])),

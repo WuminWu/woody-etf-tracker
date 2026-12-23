@@ -149,6 +149,54 @@ def passive_deltas(d, notes, inkind=()):
     return out
 
 
+# ---------------- 疑似停損 ----------------
+# 一般基金沒有每日持股，看不到真實成本：拿「投信（扣掉被動 ETF）近 40 個交易日的買超均價」代替，再看是不是連著賣。
+# 是推估不是事實。被動持股存檔之前的日子（12/15 以前）扣不掉被動 ETF 的買賣。
+COST_DAYS = 40                  # 買超均價看幾個交易日
+SELL_SPAN, SELL_DAYS = 3, 2     # 近 3 日至少 2 天淨賣超
+STOP_DROP = 0.20                # 收盤比買超均價低這麼多以上
+
+
+def saved_passive(d, prev, inkind=()):
+    """只讀 passive_snapshots 存檔（不連網）的被動 ETF 當日異動 {代號: Δ股}；缺前後日存檔的 ETF 略過。"""
+    cur, old = (((ph.load_day(x) or {}).get("etfs")) or {} for x in (d, prev))
+    out = {}
+    for etf in set(cur) & set(old):
+        now = {h["code"]: h["shares"] for h in cur[etf]["holdings"]}
+        was = {h["code"]: h["shares"] for h in old[etf]["holdings"]}
+        skip = ph.inkind_codes(now, was, cur[etf].get("units"), old[etf].get("units")) if etf in inkind else set()
+        for c in (set(now) | set(was)) - skip:
+            out[c] = out.get(c, 0) + now.get(c, 0) - was.get(c, 0)
+    return out
+
+
+def stop_loss(d, rows, inkind=()):
+    """rows：analyze() 的個股列。回傳 {代號: (投信買超均價, 收盤相對均價的幅度)}，只列符合「疑似停損」的。
+    條件：當天投信扣被動是淨賣、近 3 日至少賣 2 天、收盤比近 40 日買超均價低 20% 以上。"""
+    days = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "institutional")) if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f))
+    days = [x for x in days if x <= d][-(COST_DAYS + 1):]
+    today = {x["code"]: x for x in rows if x["px"] and x["trust"] < x["pas"]}
+    hist = {c: [] for c in today}                           # [(淨買賣股數, 收盤)]，由舊到新、不含 d
+    for prev, day in zip(days, days[1:-1]):
+        trust, _ = load_trust(day)
+        pas = saved_passive(day, prev, inkind)
+        for c in today:
+            t = trust.get(c)
+            if t and t["close"]:
+                hist[c].append((t["trust"] - pas.get(c, 0), t["close"]))
+    out = {}
+    for c, x in today.items():
+        sold_days = 1 + sum(q < 0 for q, _ in hist[c][-(SELL_SPAN - 1):])
+        buys = [(q, px) for q, px in hist[c] if q > 0]
+        if sold_days < SELL_DAYS or not buys:
+            continue
+        cost = sum(q * px for q, px in buys) / sum(q for q, _ in buys)
+        drop = x["px"] / cost - 1
+        if drop <= -STOP_DROP:
+            out[c] = (cost, drop)
+    return out
+
+
 # ---------------- 主程式 ----------------
 def analyze(d, passive=True, inkind=()):
     """計算 d 這天每檔個股的 投信／主動 ETF／被動 ETF／殘留。回傳 dict（主控台與 Telegram 報告共用）。
@@ -180,7 +228,7 @@ def analyze(d, passive=True, inkind=()):
     tot = {k: sum(r[k] for r in rows) for k in ("trust", "act", "pas", "res")}
     return dict(date=d, official=sum(summ[m]["trust"]["net"] for m in ("twse", "tpex")) / 1e8, tot=tot,
                 notes=notes, covered=covered, stale=stale, missing=missing_active(d, covered), rows=rows,
-                etf_rows=etf_rows, pas_moves=pas_moves)
+                etf_rows=etf_rows, pas_moves=pas_moves, stops=stop_loss(d, rows, inkind) if passive else {})
 
 
 def render_console(r, min_yi, top):
@@ -200,10 +248,13 @@ def render_console(r, min_yi, top):
         for x in sel[:top]:
             share = f"{x['res'] / x['trust'] * 100:.0f}%" if abs(x["trust"]) > 0.05 else "-"
             chg = f"{x['chg']:+.1f}%" if x["chg"] is not None else "-"
+            stop = r["stops"].get(x["code"])
+            tag = f" | ✂停損? 買均 {stop[0]:,.0f}（套 {-stop[1]:.0%}）" if stop else ""
             say(f"{x['code']} {x['name']} | {x['trust']:+.1f}/{x['ts']:+.0f} | {x['act']:+.1f} | {x['pas']:+.1f} | "
-                f"{x['res']:+.1f}/{x['rs']:+.0f} {share} | {chg}")
+                f"{x['res']:+.1f}/{x['rs']:+.0f} {share} | {chg}{tag}")
 
     say("（個股金額＝股數×收盤價，加總會和官方總額差約 10 億上下）")
+    say(f"（✂停損?＝近 {SELL_SPAN} 日投信扣被動賣超 ≥{SELL_DAYS} 天、收盤比近 {COST_DAYS} 日買超均價低 {STOP_DROP:.0%} 以上，推估）")
     show(f"殘留賣超（<= -{min_yi} 億）", sorted((x for x in rows if x["res"] <= -min_yi), key=lambda x: x["res"]))
     show(f"殘留買超（>= +{min_yi} 億）", sorted((x for x in rows if x["res"] >= min_yi), key=lambda x: -x["res"]))
     mv = sorted((x for x in rows if x["chg"] is not None and abs(x["chg"]) >= 5 and abs(x["res"]) >= min_yi and (x["res"] > 0) == (x["chg"] > 0)),
