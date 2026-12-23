@@ -45,6 +45,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `etf_core.py` | ★共用核心：`FundConfig`、`build_data_json`、`get_price`、單檔通知文字、`load_prev_holdings` |
 | `capitalfund.py` `tsit.py` `fsitc.py` `jpm.py` `ab.py` `allianz.py` `t0_common.py` | 同一投信多檔共用的來源模組 |
 | `sanity.py` | 持股合理性檢查（解析異常會被擋下不寫檔，`--allow` 放行；退件放 `logs/rejected/`） |
+| `redemption.py` | 「賣超是不是贖回造成的」：日報與單檔日報共用（只算淨賣出、另看近 5 日） |
 | `tw_calendar.py` / `holidays.json` / `tw_holidays_twse.json` | **交易日與休市日的唯一來源**；別在別處另存假日表 |
 | `tw_prices.py` | 證交所／櫃買官方收盤價（快取 `price_cache/`，不進 git） |
 | `market_utils.py` | 海外代號 → yfinance 後綴／幣別 |

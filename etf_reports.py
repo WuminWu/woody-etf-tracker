@@ -32,6 +32,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from etf_core import (change_text, flow_baseline, fmt_money, format_flow_line,   # noqa: E402
                       is_first_day, sort_by_amount, trade_totals)
 from market_utils import is_stock_code   # noqa: E402
+import redemption   # noqa: E402  賣超有多少可能是贖回造成的
 import weekly_digest as wd   # noqa: E402  快照讀取／週切分／合成差異（與週報同一套）
 from tw_calendar import is_trading_day   # noqa: E402
 
@@ -67,8 +68,14 @@ def _section(lines, title, items, fmt):
         lines.append(f"  …及其他 {len(items) - CAP} 檔")
 
 
-def render(kind, etf, name, syn, d1, d0, tail=None):
-    """kind: "daily" | "weekly"。syn＝{"holdings","meta"}（build_day_diff / weekly_digest.build_week_diff）。"""
+def _notable_sell(amount, mcap_yi):
+    """單檔日報要不要判斷「贖回還是主動」：賣超 ≥1 億，或 ≥ 規模 1%（小型 ETF）。"""
+    return amount > 0 and (amount >= 1e8 or (mcap_yi and amount >= mcap_yi * 1e6))
+
+
+def render(kind, etf, name, syn, d1, d0, tail=None, window=None):
+    """kind: "daily" | "weekly"。syn＝{"holdings","meta"}（build_day_diff / weekly_digest.build_week_diff）。
+    window＝redemption.recent() 的近幾日 (賣超, 買超, 淨贖回)，只有日報用。"""
     hs, m = syn["holdings"], syn["meta"]
     word = "日報" if kind == "daily" else "週報"
     ref = "前一日" if kind == "daily" else "上週"
@@ -120,6 +127,8 @@ def render(kind, etf, name, syn, d1, d0, tail=None):
         net = buy + sell
         lines.append(f"💹 買超 {fmt_money(buy)}　賣超 {fmt_money(sell)}　淨 {_signed_money(net)}")
         if kind == "daily":
+            if _notable_sell(-sell, mcap) and ts and pts:
+                lines.append(redemption.etf_line(-sell, buy, redemption.redeem_amount(pts, ts, mcap), window))
             fl = format_flow_line({"holdings": hs, "meta": m})
             if fl:
                 lines.append(fl)
@@ -216,7 +225,13 @@ def daily_texts(etf, name, all_dates):
         syn = build_day_diff(etf, ds, prev)
         if syn:
             base = prev if prev and _trading_gap(prev, ds) <= MAX_GAP else None   # 隔太久不標比較基準日
-            out[ds] = render("daily", etf, name, syn, ds, base)
+            bought, sold = trade_totals(syn["holdings"], syn["meta"])
+            sold = -sold
+            window = None
+            if _notable_sell(sold, syn["meta"]["totalMarketCap"]):
+                window = redemption.recent(etf, ds, sold, bought, syn["meta"]["totalShares"],
+                                           syn["meta"]["totalMarketCap"], all_dates, wd.read_snap)
+            out[ds] = render("daily", etf, name, syn, ds, base, window=window)
         prev = ds
     return out
 
