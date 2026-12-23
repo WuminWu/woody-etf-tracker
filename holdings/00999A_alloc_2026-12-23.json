@@ -1,0 +1,20 @@
+{
+ "source": "fundassets",
+ "dataDate": "2026-12-23",
+ "netAsset": 8211452951,
+ "stockPct": 94.42,
+ "cashPct": 4.29,
+ "cashAmount": 352322959,
+ "futuresMarginPct": 2.83,
+ "netReceivablePct": 0.22,
+ "futuresNotionalPct": 1.37,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "台灣證交所加權股價指數",
+   "contracts": 15,
+   "weight": 1.37
+  }
+ ],
+ "hasFutures": true
+}

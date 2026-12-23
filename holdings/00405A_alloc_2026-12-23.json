@@ -1,0 +1,12 @@
+{
+ "source": "fubon",
+ "dataDate": "2026-12-23",
+ "netAsset": 16407800051,
+ "stockPct": 79.59,
+ "cashPct": 22.35,
+ "cashAmount": 3666366868,
+ "futuresMarginPct": 1.22,
+ "netReceivablePct": -2.8,
+ "futures": [],
+ "hasFutures": false
+}
