@@ -150,7 +150,7 @@ def _months_before(day, months):
 
 def ranking(as_of, codes, dates=None, read=None):
     """截至 as_of、近 RANK_MONTHS 個月單位數淨減少的 ETF，比例由高到低。
-    回傳 [(etf, 變動%（負）, 淨贖回金額元, 起算日, 是否未滿期間)]。
+    回傳 [(etf, 變動%（負）, 淨贖回金額元, 起算日, 是否未滿期間, 目前規模億)]。
     起算日＝目標日（含）以前最後一份快照；沒有就用最早那份並標未滿期間。
     金額逐日用當天淨值算（單位數增減 × 淨值），中間的申購會抵銷。"""
     dates = snapshot_dates() if dates is None else dates
@@ -177,7 +177,7 @@ def ranking(as_of, codes, dates=None, read=None):
         if pct > -RANK_MIN_PCT:
             continue
         amount = sum((a[1] - b[1]) / b[1] * b[2] * 1e8 for a, b in zip(rows, rows[1:]))
-        out.append((c, pct, amount, rows[0][0], not before))
+        out.append((c, pct, amount, rows[0][0], not before, rows[-1][2]))
     return sorted(out, key=lambda r: (r[1], r[0]))
 
 
@@ -186,9 +186,10 @@ def ranking_lines(rows, names):
     if not rows:
         return []
     lines = [f"🏃 近 {RANK_MONTHS} 個月淨贖回排行（全部追蹤的主動 ETF；單位數減少 ≥{RANK_MIN_PCT:.0f}%）"]
-    for i, (etf, pct, amount, since, short) in enumerate(rows[:RANK_TOP], 1):
+    for i, (etf, pct, amount, since, short, mcap) in enumerate(rows[:RANK_TOP], 1):
         tail = f"，{since[5:].replace('-', '/')} 起＊" if short else ""
-        lines.append(f"{i}. {etf} {names.get(etf, '')} {pct:.1f}%（約 {amount / 1e8:.1f}億{tail}）")
+        lines.append(f"{i}. {etf} {names.get(etf, '')} {pct:.1f}%"
+                     f"（贖回約 {amount / 1e8:.1f}億／規模 {mcap:,.1f}億{tail}）")
     if any(r[4] for r in rows[:RANK_TOP]):
         lines.append(f"＊資料不滿 {RANK_MONTHS} 個月，從標示日起算，不能和其他檔直接比")
     return lines

@@ -95,5 +95,5 @@ def test_ranking_sorts_by_net_redemption_and_marks_short_history():
         ("BIG", -20.0, "2026-10-22", False), ("NEW", -10.0, "2026-11-20", True)]
     assert round(rows[0][2]) == round(180 * 1e6)    # 淨值固定 1000 元 × 180 張 × 1000 單位
     text = "\n".join(rd.ranking_lines(rows, {"BIG": "大", "NEW": "新"}))
-    assert "1. BIG 大 -20.0%（約 1.8億）" in text and "11/20 起＊" in text
+    assert "1. BIG 大 -20.0%（贖回約 1.8億／規模 7.2億）" in text and "11/20 起＊" in text
     assert rd.ranking_lines([], {}) == []
