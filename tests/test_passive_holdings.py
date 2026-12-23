@@ -216,6 +216,34 @@ def test_missing_active_skips_not_yet_listed(tmp_path, monkeypatch):
     assert naf.missing_active("2026-12-21", {"00AAA"}) == ["00BBB"]
 
 
+def test_report_refresh_web_when_institutional_revised(tmp_path, monkeypatch):
+    import non_active_report as nr
+    import non_active_flow as naf
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(nr, "other_waits", lambda d: [])
+    calls = []
+
+    def fake_analyze(d, *a):
+        calls.append(d)
+        r = _fake_result()
+        r.update(date=d, stale=[], missing=[])
+        return r
+
+    monkeypatch.setattr(naf, "analyze", fake_analyze)
+    (tmp_path / "institutional").mkdir()
+    p = tmp_path / "institutional" / "2026-12-21.json"
+    p.write_text(json.dumps({"stocks": {"rows": [["6223", 1]]}}), encoding="utf-8")
+    st = {"sent": {}}
+    nr.publish_web(fake_analyze("2026-12-21"), "初版", st)
+    calls.clear()
+    nr.refresh_web(st)                                                  # 沒更正 → 不動
+    assert not calls
+    p.write_text(json.dumps({"stocks": {"rows": [["6223", 2]]}}), encoding="utf-8")
+    nr.refresh_web(st)
+    nr.refresh_web(st)                                                  # 只重算一次
+    assert calls == ["2026-12-21"]
+
+
 def test_report_refresh_web_only_when_etfs_arrive(tmp_path, monkeypatch):
     import non_active_report as nr
     import non_active_flow as naf

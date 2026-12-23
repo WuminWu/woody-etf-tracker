@@ -23,12 +23,17 @@ institutional.py — 每日三大法人買賣超（現貨：總金額＋個股�
 ★ 櫃買中心未公布時會「默默回前一個交易日」，一定要核對回傳日期。
 
 各部分分開抓：還沒公布的部分（期交所約 15:00、證交所個股約 16:30、融資融券較晚）留給下一輪（run_update.ps1 每 30 分鐘）補，
-已抓到的不重抓。預設檢查最近 5 個交易日，電腦沒開的日子會自動補上。
+預設檢查最近 5 個交易日，電腦沒開的日子會自動補上。
+
+★ 官方的三大法人數字盤後會更正（2026-12-22 18:17 抓的上市櫃總額與個股投信，隔天早上已不同）。
+所以「總額＋個股」抓到後還要回頭核對：最近 RECHECK_DAYS 個交易日，當天 22:00 後一次、之後每天一次，
+有差就覆蓋。上次核對時間記在 logs/institutional_checked.json（不進 git）。期貨、融資融券不重抓。
 
 用法：
-    python institutional.py                 # 最近 5 個交易日缺的補齊
+    python institutional.py                 # 最近 5 個交易日缺的補齊＋核對更正
     python institutional.py --date 2026-11-13
     python institutional.py --backfill 30   # 回補最近 30 個交易日
+    python institutional.py --since 2026-12-01 --recheck   # 這段期間全部重新核對官方現值
 """
 import argparse
 import csv
@@ -48,6 +53,9 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(ROOT, "institutional")
 PARTS = ("twse_sum", "tpex_sum", "twse_stk", "tpex_stk", "futures", "closes", "twse_margin", "tpex_margin")
 PAUSE = 2.5          # 證交所連續請求太快會被擋，每次請求間隔
+STATE = os.path.join(ROOT, "logs", "institutional_checked.json")   # {資料日: 上次抓／核對個股的時間}
+RECHECK_DAYS = 3     # 官方更正只回頭追最近幾個交易日
+LATE_HOUR = 22       # 當天這個時間後再核對一次（run_institutional.ps1 22:15 那輪）
 UA = {"User-Agent": "Mozilla/5.0"}
 
 # 期貨「大台約當」：小台 1/4 口、微台 1/20 口
@@ -250,6 +258,97 @@ def load_day(d):
     return None
 
 
+def build_rows(raw_rows, closes):
+    """上市＋上櫃原始列 [代號, 名稱, 市場, 外資, 投信, 自營商] ＋收盤價 → stocks.rows。"""
+    rows = []
+    for code, name, mkt, f_, t_, d_ in raw_rows:
+        if f_ == 0 and t_ == 0 and d_ == 0:
+            continue
+        c = closes.get(code)
+        if not c:
+            continue   # 無收盤價（當日無成交等），無法估金額
+        rows.append([code, name, mkt, c, f_, t_, d_])
+    return rows
+
+
+def _write_day(d, day):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    day["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    with open(_path(d), "w", encoding="utf-8") as f:
+        json.dump(day, f, ensure_ascii=False, separators=(",", ":"))
+
+
+# ── 官方盤後更正 ────────────────────────────────────────────
+def load_checked():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def mark_checked(ds, now=None):
+    st = load_checked()
+    st[ds] = f"{now or datetime.now():%Y-%m-%d %H:%M}"
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(st.items())[-30:]), f, indent=1)
+
+
+def recheck_due(ds, last, now):
+    """ds 這天該不該再跟官方核對：過去的日子每天一次；當天要等 LATE_HOUR 之後。last＝上次時間（沒有給空字串）。"""
+    today = f"{now:%Y-%m-%d}"
+    if ds < today:
+        return last < today
+    return now.hour >= LATE_HOUR and last < f"{ds} {LATE_HOUR:02d}:00"
+
+
+def apply_revision(day, fetched, closes):
+    """用官方現值覆蓋 day 的總額與個股；回傳改了什麼（沒差 → []）。個股列數少掉一截視為官方檔不完整，丟例外。"""
+    changed = []
+    for part, label in (("twse_sum", "上市總額"), ("tpex_sum", "上櫃總額")):
+        mkt = part.split("_")[0]
+        if day["summary"].get(mkt) != fetched[part]:
+            day["summary"][mkt] = fetched[part]
+            changed.append(label)
+    old = {r[0]: r for r in day["stocks"]["rows"]}
+    rows = build_rows(fetched["twse_stk"] + fetched["tpex_stk"],
+                      {**closes, **{c: r[3] for c, r in old.items()}})   # 收盤價沿用原本的
+    if len(rows) < len(old) * 0.95:
+        raise ValueError(f"官方個股只有 {len(rows)} 檔（原 {len(old)}），不覆蓋")
+    new = {r[0]: r for r in rows}
+    n = sum(1 for c in old.keys() | new.keys() if old.get(c) != new.get(c))
+    if n:
+        day["stocks"]["rows"] = rows
+        changed.append(f"個股 {n} 檔")
+    return changed
+
+
+def recheck_day(d):
+    """重抓 d 的總額與個股核對。回傳改了什麼（list）；抓不到回 None（保留原值，下一輪再試）。"""
+    ds = f"{d:%Y-%m-%d}"
+    day = load_day(d)
+    if not day or "closes" not in (day.get("parts") or []):
+        return None
+    fetched = {}
+    try:
+        for part, fn in (("twse_sum", fetch_twse_sum), ("tpex_sum", fetch_tpex_sum),
+                         ("twse_stk", fetch_twse_stk), ("tpex_stk", fetch_tpex_stk)):
+            v = fn(d)
+            if v is None:
+                say(f"  {ds} 核對：{part} 官方查無，保留原值")
+                return None
+            fetched[part] = v
+        changed = apply_revision(day, fetched, tw_prices.closes_for(ds))
+    except Exception as e:
+        say(f"  {ds} 核對失敗：{e}")
+        return None
+    if changed:
+        _write_day(d, day)
+    mark_checked(ds)
+    return changed
+
+
 def update_day(d):
     """抓 d 這天缺的部分；回傳 (是否有新資料, 是否齊全)。"""
     ds = f"{d:%Y-%m-%d}"
@@ -306,29 +405,19 @@ def update_day(d):
         closes = tw_prices.closes_for(ds)
         complete = os.path.exists(os.path.join(tw_prices.CACHE_DIR, f"{ds}.json"))
         if complete:
-            rows = []
-            for code, name, mkt, f_, t_, d_ in raw["twse_stk"] + raw["tpex_stk"]:
-                if f_ == 0 and t_ == 0 and d_ == 0:
-                    continue
-                c = closes.get(code)
-                if not c:
-                    continue   # 無收盤價（當日無成交等），無法估金額
-                rows.append([code, name, mkt, c, f_, t_, d_])
             day["stocks"] = {"fields": ["code", "name", "mkt", "close", "foreign", "trust", "dealer"],
-                             "rows": rows}
+                             "rows": build_rows(raw["twse_stk"] + raw["tpex_stk"], closes)}
             have.update(("twse_stk", "tpex_stk", "closes"))
             changed = True
+            mark_checked(ds)
         else:
             say(f"  {ds} 收盤價尚未齊全，個股金額下一輪再算")
 
     if not changed:
         return False, have.issuperset(PARTS)
 
-    os.makedirs(OUT_DIR, exist_ok=True)
     day["parts"] = sorted(have)
-    day["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
-    with open(_path(d), "w", encoding="utf-8") as f:
-        json.dump(day, f, ensure_ascii=False, separators=(",", ":"))
+    _write_day(d, day)
     done = have.issuperset(PARTS)
     if done:
         if os.path.exists(raw_path):
@@ -411,6 +500,7 @@ def main():
     ap.add_argument("--backfill", type=int, default=5, help="檢查最近 N 個交易日（預設 5）")
     ap.add_argument("--since", help="回補從這天（YYYY-MM-DD）到最近一個交易日的所有交易日")
     ap.add_argument("--pause", type=float, default=PAUSE, help=f"每次請求間隔秒數（預設 {PAUSE}）")
+    ap.add_argument("--recheck", action="store_true", help="選到的日子全部重新核對官方現值（不管上次何時核對）")
     a = ap.parse_args()
     globals()["PAUSE"] = a.pause
 
@@ -431,6 +521,20 @@ def main():
             pending.append(str(d))
         if changed and i % 10 == 0:
             rebuild_index()     # 長時間回補時，網頁可先看到已完成的部分
+
+    now, checked = datetime.now(), load_checked()
+    if a.recheck:
+        targets = sorted(days)
+    elif a.date or a.since:
+        targets = []
+    else:
+        targets = [d for d in sorted(recent_trading_days(RECHECK_DAYS))
+                   if recheck_due(f"{d:%Y-%m-%d}", checked.get(f"{d:%Y-%m-%d}", ""), now)]
+    for d in targets:
+        fixed = recheck_day(d)
+        if fixed:
+            say(f"{d} 官方已更正，覆蓋：{'、'.join(fixed)}")
+
     n = rebuild_index()
     say(f"index.json：{n} 天" + (f"；未齊全：{', '.join(pending)}" if pending else ""))
     return 0

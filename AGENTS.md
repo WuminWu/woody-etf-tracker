@@ -199,6 +199,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 8. 安聯 API 需在 Playwright session 內攔截 XHR（CSRF）；中信（CTBC）headless 會被 WAF 擋，用純 HTTP + AuthToken；`tsit.py` 解析要掃全部 `<tr>`。
 9. 被動 ETF 的「換股／配息變現／實物申購」也會出現在投信買賣超，**不等於看壞**；判讀細節在 `non-active-flow` skill。一般基金沒有每日持股，「疑似停損」只能標示為推測。
 10. 前端 fetch 資料檔要帶 `cache: 'no-store'` 與 `?t=` 破快取；任一單檔 fetch 失敗不能拖垮 `Promise.all`（要有 `.catch(() => null)`）。
+11. **三大法人當天抓到的是初版**：官方盤後會更正（投信欄最常見，總額也會變）。`institutional.py` 會對最近 3 個交易日回頭核對覆蓋；更舊的用 `--since <日> --recheck`。共同基金持股另可查投信投顧公會（IN2629 月前十大／IN2630 季持股）。
 
 ---
 

@@ -1,0 +1,88 @@
+# -*- coding: utf-8 -*-
+"""institutional.py 的官方盤後更正核對（不連網）。"""
+import json
+import os
+import sys
+from datetime import date, datetime
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import institutional as I
+
+D = date(2026, 12, 22)
+
+
+def _party(net):
+    return {"buy": 0, "sell": 0, "net": net}
+
+
+def _summary(net):
+    return {"trust": _party(net)}
+
+
+def _day():
+    return {"date": "2026-12-22", "parts": sorted(I.PARTS),
+            "summary": {"twse": _summary(1), "tpex": _summary(2)},
+            "stocks": {"fields": ["code", "name", "mkt", "close", "foreign", "trust", "dealer"],
+                       "rows": [["2330", "台積電", 0, 1000.0, 1, 2, 3], ["6223", "旺矽", 1, 3295.0, 1, -224700, 3]]}}
+
+
+def _official(trust=-334700):
+    return {"twse_sum": _summary(1), "tpex_sum": _summary(2),
+            "twse_stk": [["2330", "台積電", 0, 1, 2, 3]], "tpex_stk": [["6223", "旺矽", 1, 1, trust, 3]]}
+
+
+@pytest.mark.parametrize("ds, last, hour, due", [
+    ("2026-12-21", "", 18, True),                    # 過去的日子沒核對過
+    ("2026-12-21", "2026-12-21 22:15", 18, True),    # 昨晚核對過，今天再一次
+    ("2026-12-21", "2026-12-22 18:00", 21, False),   # 今天核對過就不重複
+    ("2026-12-22", "2026-12-22 18:17", 21, False),   # 當天 22:00 前不核對
+    ("2026-12-22", "2026-12-22 18:17", 22, True),
+    ("2026-12-22", "2026-12-22 22:15", 23, False),
+])
+def test_recheck_due(ds, last, hour, due):
+    assert I.recheck_due(ds, last, datetime(2026, 12, 22, hour, 30)) is due
+
+
+def test_apply_revision_overwrites_changed_values():
+    day, off = _day(), _official()
+    off["tpex_sum"] = _summary(-9)
+    assert I.apply_revision(day, off, {}) == ["上櫃總額", "個股 1 檔"]     # 收盤價沿用原存檔
+    assert day["summary"]["tpex"] == _summary(-9)
+    assert day["stocks"]["rows"][1] == ["6223", "旺矽", 1, 3295.0, 1, -334700, 3]
+    assert I.apply_revision(day, off, {}) == []
+
+
+def test_apply_revision_rejects_partial_official():
+    day, off = _day(), _official()
+    off["tpex_stk"] = []
+    with pytest.raises(ValueError):
+        I.apply_revision(day, off, {})
+    assert day["stocks"]["rows"][1][5] == -224700
+
+
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    monkeypatch.setattr(I, "OUT_DIR", str(tmp_path))
+    monkeypatch.setattr(I, "STATE", str(tmp_path / "logs" / "checked.json"))
+    monkeypatch.setattr(I.tw_prices, "closes_for", lambda ds: {})
+    with open(I._path(D), "w", encoding="utf-8") as f:
+        json.dump(_day(), f)
+    for part, v in _official().items():
+        monkeypatch.setattr(I, f"fetch_{part}", lambda d, v=v: v)
+    return monkeypatch
+
+
+def test_recheck_day_writes_and_records(sandbox):
+    assert I.recheck_day(D) == ["個股 1 檔"]
+    assert I.load_day(D)["stocks"]["rows"][1][5] == -334700
+    assert "2026-12-22" in I.load_checked()
+
+
+def test_recheck_day_keeps_old_when_source_missing(sandbox):
+    sandbox.setattr(I, "fetch_tpex_stk", lambda d: None)
+    assert I.recheck_day(D) is None
+    assert I.load_day(D)["stocks"]["rows"][1][5] == -224700
+    assert I.load_checked() == {}

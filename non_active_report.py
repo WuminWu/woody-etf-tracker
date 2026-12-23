@@ -15,6 +15,7 @@ run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；�
 
 晚到的主動 ETF：海外／混合型的持股隔一個交易日才公布，當天的報告只能把它們的台股買賣算在一般基金（訊息裡有 ⚠）。
 之後每輪排程發現缺的那幾檔到了，就重算那天的網頁版（不重發 Telegram）。缺哪幾檔記在同一個狀態檔的 missing，只追最近 5 天。
+三大法人被官方盤後更正（institutional.py 會覆蓋存檔）時同樣重算網頁版；用狀態檔 sig 記算的時候那份個股資料的指紋。
 
 用法：
   python non_active_report.py                  # 排程用：條件齊了、今天還沒發才發
@@ -25,6 +26,7 @@ run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；�
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -110,10 +112,23 @@ def save_state(st):
     os.replace(tmp, STATE)
 
 
+def inst_sig(d):
+    """這天三大法人個股資料的指紋；官方更正覆蓋存檔後會變。讀不到給空字串。"""
+    try:
+        with open(os.path.join("institutional", f"{d}.json"), encoding="utf-8") as f:
+            rows = json.load(f)["stocks"]["rows"]
+    except Exception:
+        return ""
+    return hashlib.md5(json.dumps(rows).encode()).hexdigest()[:12]
+
+
 def publish_web(r, msg, st):
-    """寫網頁版，並記下這份少了哪幾檔主動 ETF（之後到齊就由 refresh_web 重算）。"""
+    """寫網頁版，並記下這份少了哪幾檔主動 ETF、用的是哪一版三大法人（之後有變就由 refresh_web 重算）。"""
     d = r["date"]
     save_web(d, msg)
+    sigs = st.setdefault("sig", {})
+    sigs[d] = inst_sig(d)
+    st["sig"] = dict(sorted(sigs.items())[-MISSING_KEEP:])
     pending = st.setdefault("missing", {})
     if r.get("missing"):
         pending[d] = r["missing"]
@@ -124,15 +139,21 @@ def publish_web(r, msg, st):
 
 
 def refresh_web(st):
-    """之前寫的網頁版缺主動 ETF、現在有到的，就重算覆蓋。不發 Telegram。"""
-    for d, before in sorted((st.get("missing") or {}).items()):
-        _, covered, _ = naf.active_deltas(d)
-        arrived = sorted(set(before) & covered)
-        if not arrived:
+    """之前寫的網頁版缺主動 ETF 而現在到了、或三大法人之後被官方更正，就重算覆蓋。不發 Telegram。"""
+    missing, sigs = st.get("missing") or {}, st.get("sig") or {}
+    for d in sorted(set(missing) | set(sigs)):
+        arrived = []
+        if d in missing:
+            _, covered, _ = naf.active_deltas(d)
+            arrived = sorted(set(missing[d]) & covered)
+        revised = d in sigs and inst_sig(d) != sigs[d]
+        if not (arrived or revised):
             continue
         r = naf.analyze(d, True, inkind())
         publish_web(r, build_message(r, other_waits(d), refreshed=True), st)
-        print(f"[{d}] 網頁版補算：{len(arrived)} 檔主動 ETF 到了（{' '.join(arrived)}），還缺 {len(r['missing'])} 檔。")
+        why = [f"{len(arrived)} 檔主動 ETF 到了（{' '.join(arrived)}），還缺 {len(r['missing'])} 檔"] if arrived else []
+        why += ["三大法人官方更正"] if revised else []
+        print(f"[{d}] 網頁版補算：{'；'.join(why)}。")
 
 
 def inkind():
@@ -204,7 +225,7 @@ def build_message(r, waits=None, refreshed=False):
     if late:
         L.append(f"　⚠ 海外／混合型主動 ETF {len(late)} 檔未公布，台股買賣暫算在一般基金（到齊後網頁版重算）")
     if refreshed:
-        L.append("　ℹ 補算版：含發送後才公布的主動 ETF，數字和當天 Telegram 不同")
+        L.append("　ℹ 補算版：含發送後才公布的資料（晚到的主動 ETF／官方更正的投信數字），數字和當天 Telegram 不同")
     L += [
         f"　買進 {_f(up)}（{sum(1 for x in rows if judged(x) > 0)}檔）／賣出 {_f(dn)}（{sum(1 for x in rows if judged(x) < 0)}檔）",
         f"　被動 ETF {_f(tot['pas'])} 是指數換股／申購，不算多空",
