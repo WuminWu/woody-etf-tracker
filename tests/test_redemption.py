@@ -78,3 +78,22 @@ def test_digest_shows_split_only_when_asked(monkeypatch):
     assert "贖回最多解釋賣超的 0%（0.0億），至少 10.0億是經理人主動" in msg
     assert "- A 今日賣 10.0億（贖回 0%）→ 經理人主動" in msg
     assert "贖回" not in dd.render_digest("2026-12-21", etf, ["A"], None)[0]
+
+
+def test_ranking_sorts_by_net_redemption_and_marks_short_history():
+    days = ["2026-10-19", "2026-10-22", "2026-11-20", "2026-12-22"]
+    units = {   # None＝那天還沒有這檔
+        "BIG": [1000, 900, 800, 720],     # 起算 10/22（目標日當天）：900→720 = -20%
+        "NEW": [None, None, 1000, 900],   # 未滿兩個月 -10%
+        "UP": [1000, 1000, 900, 1100],    # 淨申購不上榜
+        "TINY": [1000, 1000, 1000, 995],  # 減不到 1% 不上榜
+    }
+    snaps_ = {d: {c: {"meta": {"totalShares": u[i], "totalMarketCap": u[i] / 100}}
+                  for c, u in units.items() if u[i]} for i, d in enumerate(days)}
+    rows = rd.ranking("2026-12-22", list(units), days, snaps_.__getitem__)
+    assert [(r[0], round(r[1], 1), r[3], r[4]) for r in rows] == [
+        ("BIG", -20.0, "2026-10-22", False), ("NEW", -10.0, "2026-11-20", True)]
+    assert round(rows[0][2]) == round(180 * 1e6)    # 淨值固定 1000 元 × 180 張 × 1000 單位
+    text = "\n".join(rd.ranking_lines(rows, {"BIG": "大", "NEW": "新"}))
+    assert "1. BIG 大 -20.0%（約 1.8億）" in text and "11/20 起＊" in text
+    assert rd.ranking_lines([], {}) == []

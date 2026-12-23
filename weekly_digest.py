@@ -33,6 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from etf_core import sort_by_amount, change_text, flow_baseline   # 單一來源：金額排序與明細格式（與每日單檔通知共用）
 from tw_calendar import is_trading_day, next_trading_day, last_trading_day
+import redemption   # 近兩個月淨贖回排行
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -55,6 +56,7 @@ WEEKLY_GROUPS = {
         "digests_file": "digests_weekly.json",
         "min_etfs": 10,
         "contributors_from": OVERSEAS_ETFS,   # 海外 ETF 的台股部位一併計入
+        "redemption_rank": True,              # 贖回排行（含海外型）只附在台股週報，不重複發兩次
     },
     "overseas": {
         "etfs": OVERSEAS_ETFS,
@@ -216,6 +218,12 @@ def build_weekly(group, cur_dates, prev_dates, prev2_dates):
                              contributors=contributors)
     if msg:
         msg = _weeklyize(msg)
+        if g.get("redemption_rank"):
+            rank = redemption.ranking(report_date, list(ALL_ETF_NAMES),
+                                      load_snapshot_index(), read_snap)
+            lines = redemption.ranking_lines(rank, ALL_ETF_NAMES)
+            if lines:
+                msg = msg.rstrip() + "\n\n" + "\n".join(lines)
     return report_date, msg, cnt
 
 

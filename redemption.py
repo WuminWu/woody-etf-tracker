@@ -1,7 +1,8 @@
 """
 redemption.py
 -------------
-「ETF 在賣股，是被贖回逼的嗎？」— 全市場日報（daily_digest）與單檔日報（etf_reports）共用。
+「ETF 在賣股，是被贖回逼的嗎？」— 全市場日報（daily_digest）與單檔日報（etf_reports）共用；
+週報（weekly_digest）另用這裡的近兩個月淨贖回排行。
 
 做法：同一段期間比「股票淨賣出（賣 − 買）」和「淨贖回金額」（單位數減少 × 淨值）。
 只有真的從股票抽出來的錢能拿去付贖回款，所以贖回最多只能解釋 min(賣 − 買, 淨贖回)；
@@ -15,7 +16,7 @@ redemption.py
 import glob
 import json
 import os
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 
 from market_utils import is_stock_code
@@ -26,6 +27,10 @@ LIKELY = 0.7            # 贖回可解釋 ≥ 7 成 → 可能是贖回
 PARTLY = 0.3
 DIGEST_MIN_SELL = 5e8   # 全市場日報只列單日賣超 ≥ 5 億的 ETF
 DIGEST_TOP = 5
+RANK_MONTHS = 2         # 週報贖回排行看近幾個月
+RANK_MIN_PCT = 1.0      # 單位數淨減少 ≥ 幾 % 才上榜
+RANK_TOP = 10
+STALE_DAYS = 10         # 最新資料比報告日舊這麼多天的 ETF 不排（爬蟲沒更新）
 
 
 def redeem_amount(prev_units, units, mcap_yi):
@@ -133,4 +138,57 @@ def digest_lines(rows, dates=None, read=None):
             s = share(*window)      # 有累計值就以累計下結論（較不受申贖與賣股的時間差影響）
             text += f"｜近{WINDOW}日 {window[0] / 1e8:.1f}億（贖回 {s:.0%}）"
         lines.append(f"{text}→ {verdict(s)}")
+    return lines
+
+
+def _months_before(day, months):
+    y, m = day.year, day.month - months
+    if m <= 0:
+        y, m = y - 1, m + 12
+    return date(y, m, min(day.day, 28))
+
+
+def ranking(as_of, codes, dates=None, read=None):
+    """截至 as_of、近 RANK_MONTHS 個月單位數淨減少的 ETF，比例由高到低。
+    回傳 [(etf, 變動%（負）, 淨贖回金額元, 起算日, 是否未滿期間)]。
+    起算日＝目標日（含）以前最後一份快照；沒有就用最早那份並標未滿期間。
+    金額逐日用當天淨值算（單位數增減 × 淨值），中間的申購會抵銷。"""
+    dates = snapshot_dates() if dates is None else dates
+    read = read or read_snapshot
+    end = date.fromisoformat(as_of)
+    target = _months_before(end, RANK_MONTHS)
+    floor, target = (target - timedelta(days=16)).isoformat(), target.isoformat()
+    series = {c: [] for c in codes}
+    for d in dates:
+        if not floor <= d <= as_of:
+            continue
+        snap = read(d)
+        for c in codes:
+            meta = (snap.get(c) or {}).get("meta") or {}
+            if meta.get("totalShares"):
+                series[c].append((d, meta["totalShares"], meta.get("totalMarketCap") or 0))
+    out = []
+    for c, rows in series.items():
+        if not rows or (end - date.fromisoformat(rows[-1][0])).days > STALE_DAYS:
+            continue
+        before = [i for i, r in enumerate(rows) if r[0] <= target]
+        rows = rows[before[-1] if before else 0:]
+        pct = (rows[-1][1] / rows[0][1] - 1) * 100
+        if pct > -RANK_MIN_PCT:
+            continue
+        amount = sum((a[1] - b[1]) / b[1] * b[2] * 1e8 for a, b in zip(rows, rows[1:]))
+        out.append((c, pct, amount, rows[0][0], not before))
+    return sorted(out, key=lambda r: (r[1], r[0]))
+
+
+def ranking_lines(rows, names):
+    """週報區塊。"""
+    if not rows:
+        return []
+    lines = [f"🏃 近 {RANK_MONTHS} 個月淨贖回排行（全部追蹤的主動 ETF；單位數減少 ≥{RANK_MIN_PCT:.0f}%）"]
+    for i, (etf, pct, amount, since, short) in enumerate(rows[:RANK_TOP], 1):
+        tail = f"，{since[5:].replace('-', '/')} 起＊" if short else ""
+        lines.append(f"{i}. {etf} {names.get(etf, '')} {pct:.1f}%（約 {amount / 1e8:.1f}億{tail}）")
+    if any(r[4] for r in rows[:RANK_TOP]):
+        lines.append(f"＊資料不滿 {RANK_MONTHS} 個月，從標示日起算，不能和其他檔直接比")
     return lines
