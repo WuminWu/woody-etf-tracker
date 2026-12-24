@@ -31,6 +31,7 @@ REQUIRED = ["index.html", "app.js", "style.css", "etfs.json"]
 OPTIONAL = [
     "favicon.svg", "manager_00981A.jpg",
     "data_index.json", "cost_basis.json", "history.json",
+    "stock_splits.json",    # 網頁加減碼紀錄的累計股數換算
     "digests.json", "digests_overseas.json", "digests_weekly.json", "digests_weekly_overseas.json",
     "digests_nonactive.json",
     "trust_holding.json",   # 投信持股比例排行（trust_holding_rank.py）

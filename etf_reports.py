@@ -33,6 +33,7 @@ from etf_core import (change_text, flow_baseline, fmt_money, format_flow_line,  
                       is_first_day, sort_by_amount, trade_totals)
 from market_utils import is_stock_code   # noqa: E402
 import redemption   # noqa: E402  賣超有多少可能是贖回造成的
+import stock_splits   # noqa: E402
 import weekly_digest as wd   # noqa: E402  快照讀取／週切分／合成差異（與週報同一套）
 from tw_calendar import is_trading_day   # noqa: E402
 
@@ -195,11 +196,12 @@ def build_day_diff(etf, d1, d0):
         for h0 in blk0.get("holdings", []):
             if h0["code"] in seen or (h0.get("shares") or 0) <= 0:
                 continue
-            price = px.get(h0["code"]) or h0.get("price") or 0
+            price = px.get(h0["code"]) or (h0.get("price") or 0) / stock_splits.ratio(h0["code"], d0, d1)
+            sold = stock_splits.rebase(h0["code"], h0["shares"], d0, d1)
             hs.append({"code": h0["code"], "name": h0.get("name", h0["code"]),
-                       "shares": 0, "prevShares": h0["shares"], "price": price,
+                       "shares": 0, "prevShares": sold, "price": price,
                        "todayWeight": 0, "yestWeight": h0.get("todayWeight", 0),
-                       "diffShares": -h0["shares"], "diffAmount": round(-h0["shares"] * price, 2)})
+                       "diffShares": -sold, "diffAmount": round(-sold * price, 2)})
     m1, m0 = blk1.get("meta", {}), (blk0.get("meta", {}) if blk0 else {})
     meta = {"dataDate": d1, "totalMarketCap": m1.get("totalMarketCap", 0),
             "prevTotalMarketCap": m0.get("totalMarketCap", 0),

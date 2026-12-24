@@ -273,6 +273,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let manifestPromise = null;
     let historyData   = null;
     let historyPromise = null;
+    let splitActions  = {};     // stock_splits.json：{代號: [[日期, 股數倍數]]}
 
     // status rank: higher = shown first in positive-first order
     const statusRank = (h) => {
@@ -2253,8 +2254,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadHistory = () => {
         if (historyData) return Promise.resolve(historyData);
         if (historyPromise) return historyPromise;
+        const splitsReady = fetch(`stock_splits.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : {})
+            .then(d => { splitActions = d.actions || {}; })
+            .catch(() => {});
         historyPromise = fetch('history.json')
             .then(r => r.ok ? r.json() : {})
+            .then(d => splitsReady.then(() => d))
             .then(d => { historyData = d; return d; })
             .catch(() => { historyData = {}; return {}; });
         return historyPromise;
@@ -2295,7 +2301,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </tr>`;
             }).join('');
 
-            const totalShares = records.reduce((s, r) => s + r[1], 0);
+            // 配股／分割前的股數乘上倍數再加總，累計才是同一種單位；各列仍是當時實際股數
+            const actions = splitActions[code] || [];
+            const toNow = d => actions.reduce((f, [day, k]) => d < day ? f * k : f, 1);
+            const applied = actions.filter(([day]) => records.some(r => r[0] < day));
+            const totalShares = Math.round(records.reduce((s, r) => s + r[1] * toNow(r[0]), 0));
             const totalAmount = records.reduce((s, r) => s + r[2], 0);
             const totalSharesColor = totalShares >= 0 ? '#ff4d4d' : '#4ade80';
             const totalSharesSign = totalShares >= 0 ? '+' : '-';
@@ -2316,7 +2326,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </tr>
                     </thead>
                     <tbody>${rowsHtml}</tbody>
-                </table>`;
+                </table>${applied.length ? `
+                <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.6rem;">※ ${applied.map(([day, k]) => `${day} 股數×${+k.toFixed(4)}（配股／分割／減資）`).join('、')}：累計股數已換算成之後的基準，各列是當時實際股數。</p>` : ''}`;
         });
     };
 

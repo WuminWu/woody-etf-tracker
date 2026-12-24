@@ -22,6 +22,7 @@ import sys
 import pandas as pd
 import yfinance as yf
 
+import stock_splits
 from tw_calendar import next_trading_day, prev_trading_day
 from sheets_helper import append_holdings_to_sheets
 
@@ -118,10 +119,11 @@ def backfill(code, date_str, apply=False):
     rows = []
     for h in holdings:
         pv = prev.get(h["code"], {})
-        diff = h["shares"] - pv.get("shares", 0)
+        was = stock_splits.rebase(h["code"], pv.get("shares", 0), prev_day, day, h["shares"])
+        diff = h["shares"] - was
         px = prices.get(h["code"], 0.0)
         rows.append({"code": h["code"], "name": h["name"], "shares": h["shares"],
-                     "prevShares": pv.get("shares", 0), "price": px, "prevPrice": 0,
+                     "prevShares": was, "price": px, "prevPrice": 0,
                      "yestWeight": pv.get("weight", 0.0), "todayWeight": h["weight"],
                      "diffShares": diff, "diffAmount": round(diff * px, 2)})
     rows.sort(key=lambda x: -x["todayWeight"])

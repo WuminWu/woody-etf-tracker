@@ -37,6 +37,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 import passive_holdings as ph   # 被動 ETF 每日持股存檔與各投信抓取（匯入時會 chdir 到專案根目錄）
+import stock_splits
 
 
 def say(msg=""):
@@ -72,7 +73,8 @@ def active_deltas(d):
     for e, v in cur.items():
         now = {h["code"]: h["shares"] for h in v["holdings"]}
         if e in old:
-            was = {h["code"]: h["shares"] for h in old[e]["holdings"]}
+            was = {h["code"]: stock_splits.rebase(h["code"], h["shares"], prev, d, now.get(h["code"]))
+                   for h in old[e]["holdings"]}
         else:   # 新掛牌：沒有前一份快照，用 prevShares
             was = {h["code"]: (h.get("prevShares") or 0) for h in v["holdings"]}
         for c in set(now) | set(was):
@@ -133,6 +135,7 @@ def passive_deltas(d, notes, inkind=()):
             missing.append(f"{etf}（缺{'當日' if a is None else '前一日'}）")
             continue
         (sa, ua), (sb, ub) = a, b
+        sb = {c: stock_splits.rebase(c, v, pd_, d, sa.get(c)) for c, v in sb.items()}
         changed = [c for c in set(sa) | set(sb) if sa.get(c, 0) != sb.get(c, 0)]
         units = f"單位 {ub:,} → {ua:,}（{ua - ub:+,}）" if ua and ub else "單位不明"
         skip = ph.inkind_codes(sa, sb, ua, ub) if etf in inkind else set()
@@ -164,7 +167,8 @@ def saved_passive(d, prev, inkind=()):
     out = {}
     for etf in set(cur) & set(old):
         now = {h["code"]: h["shares"] for h in cur[etf]["holdings"]}
-        was = {h["code"]: h["shares"] for h in old[etf]["holdings"]}
+        was = {h["code"]: stock_splits.rebase(h["code"], h["shares"], prev, d, now.get(h["code"]))
+               for h in old[etf]["holdings"]}
         skip = ph.inkind_codes(now, was, ph.basket_units(cur[etf]), ph.basket_units(old[etf])) if etf in inkind else set()
         for c in (set(now) | set(was)) - skip:
             out[c] = out.get(c, 0) + now.get(c, 0) - was.get(c, 0)
@@ -184,7 +188,8 @@ def stop_loss(d, rows, inkind=()):
         for c in today:
             t = trust.get(c)
             if t and t["close"]:
-                hist[c].append((t["trust"] - pas.get(c, 0), t["close"]))
+                r = stock_splits.ratio(c, day, d)           # 換成 d 的基準，分割才不會像崩盤
+                hist[c].append(((t["trust"] - pas.get(c, 0)) * r, t["close"] / r))
     out = {}
     for c, x in today.items():
         sold_days = 1 + sum(q < 0 for q, _ in hist[c][-(SELL_SPAN - 1):])
@@ -217,6 +222,10 @@ def analyze(d, passive=True, inkind=()):
         res = t["trust"] - a - p
         px = t["close"]
         pc = prevc.get(c)
+        if pc and c in stock_splits.SPLITS:
+            import tw_calendar
+            prev_day = tw_calendar.prev_trading_day(datetime.strptime(d, "%Y-%m-%d").date()).isoformat()
+            pc /= stock_splits.ratio(c, prev_day, d)
         chg = (px / pc - 1) * 100 if px and pc else None
         row = dict(code=c, name=t["name"], px=px, chg=chg, trust=t["trust"] * px / 1e8, act=a * px / 1e8,
                    pas=p * px / 1e8, res=res * px / 1e8, rs=res / 1000, ts=t["trust"] / 1000,

@@ -19,6 +19,7 @@ import os
 from datetime import date, timedelta
 from functools import lru_cache
 
+import stock_splits
 from market_utils import is_stock_code
 
 WINDOW = 5              # 近幾個交易日（含當日）
@@ -67,7 +68,7 @@ def read_snapshot(day):
         return {}
 
 
-def _traded(prev_holdings, cur_holdings, prices):
+def _traded(prev_holdings, cur_holdings, prices, d0=None, d1=None):
     """兩期持股之間的 (賣出, 買進) 金額（元）。出清的股票快照裡會消失，用同日其他 ETF 的收盤價估。"""
     before = {h["code"]: h for h in prev_holdings}
     after = {h["code"]: h for h in cur_holdings}
@@ -76,8 +77,12 @@ def _traded(prev_holdings, cur_holdings, prices):
         h0, h1 = before.get(code) or {}, after.get(code) or {}
         if h0.get("isFutures") or h1.get("isFutures") or not is_stock_code(code):
             continue
-        diff = (h1.get("shares") or 0) - (h0.get("shares") or 0)
-        value = diff * (h1.get("price") or prices.get(code) or h0.get("price") or 0)
+        was, price0 = h0.get("shares") or 0, h0.get("price") or 0
+        if d0 and code in stock_splits.SPLITS:                # 配股／分割不是買賣
+            price0 /= stock_splits.ratio(code, d0, d1)
+            was = stock_splits.rebase(code, was, d0, d1, h1.get("shares") or None)
+        diff = (h1.get("shares") or 0) - was
+        value = diff * (h1.get("price") or prices.get(code) or price0)
         if value < 0:
             sell -= value
         else:
@@ -105,10 +110,10 @@ def recent(etf, day, sell_today, buy_today, units, mcap_yi, dates=None, read=Non
         return None
     blocks.reverse()
     sell, buy = sell_today, buy_today
-    for (_, before), (_, after) in zip(blocks, blocks[1:]):
+    for (d0, before), (d1, after) in zip(blocks, blocks[1:]):
         prices = {h["code"]: h["price"] for blk in after.values()
                   for h in blk.get("holdings", []) if (h.get("price") or 0) > 0}
-        s, b = _traded(before[etf].get("holdings", []), after[etf].get("holdings", []), prices)
+        s, b = _traded(before[etf].get("holdings", []), after[etf].get("holdings", []), prices, d0, d1)
         sell, buy = sell + s, buy + b
     base_units = blocks[0][1][etf].get("meta", {}).get("totalShares")
     return sell, buy, redeem_amount(base_units, units, mcap_yi)

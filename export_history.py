@@ -36,6 +36,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+import stock_splits
 from market_utils import is_stock_code
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -93,6 +94,21 @@ def _load_local(etf, holdings_dir, _cache={}):
     return _cache[key]
 
 
+def split_adjusted_diff(code, date, shares, local):
+    """配股／分割日：試算表的加減碼可能是拿未換算的前一日股數算的，改用本機持股檔重算。
+    local＝該 ETF 的 {日期: {代號: 股數}}。回傳 (換算後前一日股數, 加減碼股數)；不用改回 None。"""
+    if code not in stock_splits.SPLITS:
+        return None
+    prevs = [x for x in local if x < date]
+    if not prevs:
+        return None
+    raw = local[max(prevs)].get(code, 0)
+    if stock_splits.applied_ratio(code, max(prevs), date, raw, shares) == 1:
+        return None
+    prev = stock_splits.rebase(code, raw, max(prevs), date, shares)
+    return prev, shares - prev
+
+
 def infer_missing_events(rows, holdings_dir=None, close_on=_cached_close):
     """試算表沒寫到的股數變動（清倉、砍到零星股數）。rows＝已去表頭的 A:J 列。
     回傳 [(etf, code, date, diffShares, diffAmount)]。"""
@@ -136,7 +152,8 @@ def infer_missing_events(rows, holdings_dir=None, close_on=_cached_close):
             for code in sorted(set(cur) | set(prev)):
                 if code in by_date[d] or not is_stock_code(code):
                     continue
-                ds = cur.get(code, 0) - prev.get(code, 0)
+                was = stock_splits.rebase(code, prev.get(code, 0), prevs[-1], d, cur.get(code, 0))
+                ds = cur.get(code, 0) - was
                 if ds:
                     out.append((etf, code, d, ds, round(ds * price(code, d), 2)))
     return out
@@ -174,11 +191,16 @@ def main():
         if len(padded) < 4 or not padded[0] or not padded[1] or not padded[2]:
             skipped += 1
             continue
-        date, etf, stock_code, _name, _shares, _tw, _yw, _price, diff_shares, diff_amount = padded[:10]
+        date, etf, stock_code, _name, shares, _tw, _yw, price, diff_shares, diff_amount = padded[:10]
         try:
             ds = int(float(diff_shares)) if diff_shares not in ("", None) else 0
         except (ValueError, TypeError):
             ds = 0
+        fixed = split_adjusted_diff(stock_code, date, int(_f(shares)),
+                                    _load_local(etf, os.path.join(_HERE, "holdings")))
+        if fixed:
+            ds = fixed[1]
+            diff_amount = ds * _f(price)
         if ds == 0:
             skipped += 1
             continue

@@ -42,6 +42,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from dotenv import load_dotenv
 load_dotenv(".env")
 
+import stock_splits
 from market_utils import is_stock_code
 from notify import send_telegram
 
@@ -147,6 +148,7 @@ def detect(days, eval_dates=EVAL_DATES):
                 w1 = h1.get("todayWeight", 0) or 0
                 wy = h1.get("yestWeight", 0) or 0
                 sh1 = h1.get("shares", 0) or 0
+                sh0 = stock_splits.rebase(c, sh0, first, d, sh1)        # 視窗跨配股／分割日
 
             kind = None
             if w0 < LOW_WT and w1 >= HIGH_WT and w1 > wy:

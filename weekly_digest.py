@@ -34,6 +34,7 @@ from datetime import date, datetime, timedelta, timezone
 from etf_core import sort_by_amount, change_text, flow_baseline   # 單一來源：金額排序與明細格式（與每日單檔通知共用）
 from tw_calendar import is_trading_day, next_trading_day, last_trading_day
 import redemption   # 近兩個月淨贖回排行
+import stock_splits
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -124,6 +125,8 @@ def build_week_diff(etf, d1, d0):
         c = h1["code"]; seen.add(c)
         h0 = map0.get(c, {})
         prev = h0.get("shares", 0)
+        if prev:
+            prev = stock_splits.rebase(c, prev, d0, d1, h1.get("shares", 0))
         ds = h1.get("shares", 0) - prev
         price = h1.get("price", 0) or 0
         holdings.append({
@@ -136,12 +139,13 @@ def build_week_diff(etf, d1, d0):
     for c, h0 in map0.items():          # 上週有、本週清單消失 = 已出清
         if c in seen or h0.get("shares", 0) <= 0:
             continue
-        price = h0.get("price", 0) or 0
+        price = (h0.get("price", 0) or 0) / stock_splits.ratio(c, d0, d1)
+        sold = stock_splits.rebase(c, h0["shares"], d0, d1)
         holdings.append({
             "code": c, "name": h0.get("name", c),
-            "shares": 0, "prevShares": h0["shares"],
+            "shares": 0, "prevShares": sold,
             "price": price, "todayWeight": 0, "yestWeight": h0.get("todayWeight", 0),
-            "diffShares": -h0["shares"], "diffAmount": round(-h0["shares"] * price, 2),
+            "diffShares": -sold, "diffAmount": round(-sold * price, 2),
         })
 
     m1, m0 = blk1.get("meta", {}), (blk0.get("meta", {}) if blk0 else {})

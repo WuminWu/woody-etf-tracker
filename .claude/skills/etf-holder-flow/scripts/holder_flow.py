@@ -21,7 +21,7 @@ os.chdir(ROOT)
 sys.stdout.reconfigure(encoding='utf-8')
 sys.path.insert(0, ROOT)
 
-from stock_splits import factor                  # 分割前的股數換算成分割後
+from stock_splits import factor, is_dust         # 分割前的股數換算成分割後
 
 
 def load_json(p):
@@ -85,7 +85,10 @@ def investigate(code, since, snaps, cur, names, context, until=None):
             if hit:
                 h = hit[0]
                 stock_name = h['name']
-                series[etf][d] = (h['prevShares'] * pf, h['shares'] * f, h['todayWeight'], h['price'])
+                was, now = h['prevShares'] * pf, h['shares'] * f
+                if is_dust(code, now - was, now):
+                    was = now
+                series[etf][d] = (was, now, h['todayWeight'], h['price'])
                 last[etf] = h['shares'] * f
             elif last.get(etf, 0) > 0:          # 上次有、這次沒有 = 清倉
                 series[etf][d] = (last[etf], 0, 0, None)

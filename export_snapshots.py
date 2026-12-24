@@ -36,6 +36,8 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
+from export_history import _load_local, split_adjusted_diff
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
@@ -120,7 +122,12 @@ def build_snapshots(rows):
 
             holdings = []
             for rank, it in enumerate(items_sorted, 1):
-                prev_shares = it["shares"] - it["diffShares"]
+                diff_shares, diff_amount = it["diffShares"], it["diffAmount"]
+                prev_shares = it["shares"] - diff_shares
+                fixed = split_adjusted_diff(it["code"], date, it["shares"], _load_local(etf, "holdings"))
+                if fixed:                                   # 配股／分割日：換成新基準後的加減碼
+                    prev_shares, diff_shares = fixed
+                    diff_amount = diff_shares * it["price"]
                 holdings.append({
                     "code": it["code"],
                     "name": it["name"],
@@ -129,8 +136,8 @@ def build_snapshots(rows):
                     "price": it["price"],
                     "todayWeight": it["todayWeight"],
                     "yestWeight": it["yestWeight"],
-                    "diffShares": it["diffShares"],
-                    "diffAmount": round(it["diffAmount"], 2),
+                    "diffShares": diff_shares,
+                    "diffAmount": round(diff_amount, 2),
                     "rank": rank,
                 })
 

@@ -78,6 +78,8 @@ def active_history(code, snaps, close):
                 was = (h.get("prevShares") or 0) * f if h else 0
                 st = state[etf] = dict(sh=was, cost=px if was else 0, seeded=bool(was), trades=[], meta={})
             delta = n - st["sh"]
+            if delta and ss.is_dust(code, delta, n):          # 配股率四捨五入的零頭
+                st["sh"], delta = n, 0
             if delta:
                 if delta > 0:
                     st["cost"] = (st["cost"] * st["sh"] + px * delta) / n
@@ -159,7 +161,7 @@ def passive_history(code, files, prev, inkind):
             covered.setdefault(d, set()).add(etf)
             was = {h["code"]: h["shares"] * ss.factor(h["code"], prev[d]) for h in old_etfs[etf]["holdings"]}
             delta = now.get(code, 0) - was.get(code, 0)
-            if not delta:
+            if not delta or ss.is_dust(code, delta, now.get(code, 0)):
                 continue
             u, u0 = ph.basket_units(v), ph.basket_units(old_etfs[etf])
             if etf in inkind and code in ph.inkind_codes(now, was, u, u0):

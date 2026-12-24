@@ -34,10 +34,12 @@ from datetime import date, datetime, time as dtime, timedelta, timezone
 import yfinance as yf
 
 import etf_registry
+import stock_splits
 import tw_prices
 
 from market_utils import yf_symbol, ccy_of, is_stock_code
 from sanity import validate_holdings, is_allowed, reject, HoldingsRejected   # noqa: F401（爬蟲可 import）
+from sanity import _prev_holdings_file
 # 休市日與交易日判斷只有 tw_calendar 一個來源（假日表曾在 17/19 支各存一份而漏更新）
 from tw_calendar import is_trading_day, prev_trading_day, next_trading_day
 
@@ -675,6 +677,9 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             reject(cfg.code, data_date_str, problems, holdings_path(cfg, data_date_str))
 
     price_of = price_fn or (lambda c: get_price(c, data_date_str))   # 取持股資料日當天的收盤
+    # 配股／分割：前一份的股數先換成今天的基準，不然整包新股會被當成大加碼
+    prev_date = _prev_holdings_file(cfg.code, data_date_str, cfg.holdings_dir)[1]
+    prev_holdings = stock_splits.rebase_holdings(prev_holdings, prev_date, data_date_str, today_holdings)
     prev_dict = {h["code"]: h for h in prev_holdings}
 
     # 上一份 data JSON（寫出新檔前讀一次）：昨收、前一交易日規模、ETF 昨收備援都從這裡來
@@ -688,9 +693,11 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
 
     # 前一次的收盤價：網頁要顯示昨收，而查價當下拿不到歷史價，只能沿用上一份 JSON。
     prev_prices_map = {}
+    prev_price_date = prev_file.get("meta", {}).get("dataDate") or prev_date or data_date_str
     for ph in prev_file.get("holdings", []):
         if ph.get("price", 0) > 0:
-            prev_prices_map[ph["code"]] = ph["price"]
+            r = stock_splits.ratio(ph["code"], prev_price_date, data_date_str)
+            prev_prices_map[ph["code"]] = ph["price"] if r == 1 else round(ph["price"] / r, 2)
 
     def _price(code, is_futures):
         # 期貨（如安聯的 TX 台指期）yfinance 查不到 → 一律 0，且不可混進個股統計。

@@ -13,6 +13,7 @@ update_cost_basis.py
      這類個股之後再加碼也維持無紀錄（總均價不可知），直到出清後重新建倉
   5. 首日 ETF 偵測（>80% 持股 prevShares=0 = 剛納入追蹤）：整組合跳過，
      避免把「開始追蹤」誤記為「全部新建倉」
+  6. 配股／分割／減資：舊紀錄的股數乘倍數、均價除倍數（stock_splits.json），總成本不變
 
 冪等：cost_basis.json 的 _lastProcessed 記錄各 ETF 已處理到的 dataDate，
 排程每 30 分鐘重跑也不會重複計算。
@@ -29,6 +30,8 @@ import json
 import os
 import logging
 import sys
+
+import stock_splits
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -83,6 +86,8 @@ def apply_day(cb, etf, holdings, meta, date_str):
         log.info(f"  [{etf}] {date_str} 為首日資料（剛納入追蹤），跳過建倉記錄")
         return 0
 
+    prev_date = cb.get("_lastProcessed", {}).get(etf)
+
     seen = set()
     for h in holdings:
         code = str(h.get("code", ""))
@@ -93,6 +98,13 @@ def apply_day(cb, etf, holdings, meta, date_str):
         prev = h.get("prevShares", 0)
         ds = h.get("diffShares", 0)
         rec = book.get(code)
+        r = 1
+        if rec and prev_date and code in stock_splits.SPLITS and shares > 0:
+            r = stock_splits.applied_ratio(code, prev_date, date_str, rec["shares"], prev)   # prev 已換算過
+        if r != 1:
+            rec["avgCost"] = round(rec["avgCost"] / r, 2)
+            rec["shares"] = prev
+            changed += 1
 
         if shares <= 0:
             # 出清 → 刪除紀錄，之後重新買回從新起算
