@@ -1118,18 +1118,18 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) table { display: table; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) thead { display: table-header-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) tbody { display: table-row-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) thead tr { position: static; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) td:before { content: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #scale-table) .inst-table .align-right { text-align: right !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder) .inst-table th.inst-group { text-align: center !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder) .table-container { overflow-x: auto; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder) .inst-hide-sm { display: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder) .card { padding: 1rem 0.6rem; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) table { display: table; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) thead { display: table-header-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) tbody { display: table-row-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) thead tr { position: static; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) td:before { content: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #scale-table) .inst-table .align-right { text-align: right !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen) .inst-table th.inst-group { text-align: center !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen) .table-container { overflow-x: auto; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen) .inst-hide-sm { display: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen) .card { padding: 1rem 0.6rem; }
     .inst-table th, .inst-table td { padding: 0.45rem 0.4rem; font-size: 0.82rem; }
     .inst-search { min-width: 0; flex: 1 1 100%; }
 }
@@ -1191,23 +1191,50 @@ th:has(> .th-sort-btn) { padding: 0; }
 .bb-summary:empty { margin: 0; }
 #bb-history-card { scroll-margin-top: 1rem; }
 @media (max-width: 768px) {
-    #tab-buyback .bb-table th, #tab-buyback #bb-table .th-sort-btn { white-space: normal; font-size: 0.74rem; }
-    #tab-buyback #bb-table .th-sort-btn { padding: 0.45rem 0.12rem; }
-    #tab-buyback .card { padding: 1rem 0.4rem; }
-    #tab-buyback .bb-table th:not([data-sort]), #tab-buyback .bb-table td { padding: 0.4rem 0.12rem; font-size: 0.78rem; }
-    #tab-buyback .bb-table small, #tab-buyback .bb-price em { font-size: 0.66rem; }
-    #tab-buyback .bb-table .bb-wrap { white-space: normal; min-width: 5.5rem; }
+    :is(#tab-buyback, #tab-screen) .bb-table th, :is(#tab-buyback, #tab-screen) :is(#bb-table, #sc-table) .th-sort-btn { white-space: normal; font-size: 0.74rem; }
+    :is(#tab-buyback, #tab-screen) :is(#bb-table, #sc-table) .th-sort-btn { padding: 0.45rem 0.12rem; }
+    :is(#tab-buyback, #tab-screen) .card { padding: 1rem 0.4rem; }
+    :is(#tab-buyback, #tab-screen) .bb-table th:not([data-sort]), :is(#tab-buyback, #tab-screen) .bb-table td { padding: 0.4rem 0.12rem; font-size: 0.78rem; }
+    :is(#tab-buyback, #tab-screen) .bb-table small, :is(#tab-buyback, #tab-screen) .bb-price em { font-size: 0.66rem; }
+    :is(#tab-buyback, #tab-screen) .bb-table .bb-wrap { white-space: normal; min-width: 5.5rem; }
     .bb-price em { display: block; margin: 0; }
     .bb-table .bb-name { white-space: normal; }
-    #tab-buyback .badge { white-space: nowrap; }
-    #bb-history-card { scroll-margin-top: 4.5rem; }
+    :is(#tab-buyback, #tab-screen) .badge { white-space: nowrap; }
+    #bb-history-card, #sc-list-card { scroll-margin-top: 4.5rem; }
     .bb-conds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.5rem; padding: 0.35rem 0.6rem 0.6rem; }
     .bb-conds .inst-check { font-size: 0.78rem; gap: 0.25rem; }
-    #tab-buyback .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-buyback, #tab-screen) .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
     .bb-table .trust-code, .bb-table .inst-code, .bb-table .bb-name { display: block; text-align: left; }
     .bb-table .inst-tag { margin-left: 0; margin-right: 0.15rem; padding: 0.05rem 0.25rem; font-size: 0.64rem; }
     .bb-range { width: 56px; }
 }
+/* 選股分頁（表格沿用庫藏股的 .bb-table） */
+.sc-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 0.8rem; }
+.sc-actions { display: flex; gap: 0.4rem; }
+.sc-clear { cursor: pointer; font-family: inherit; }
+.sc-record { margin-top: 0.9rem; padding: 0.2rem 0.9rem 0.6rem; border: 1px solid var(--glass-border); border-radius: 0.8rem; background: rgba(15, 23, 42, 0.35); }
+.sc-record-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }
+.sc-record-head .inst-h3 { margin: 0.6rem 0; }
+.bb-lead.sc-good, .bb-lead.sc-bad, .bb-lead.sc-warn { font-weight: 600; }
+.sc-warn { color: #fbbf24; }
+td.sc-good { color: #ff6b6b; }
+td.sc-bad { color: #4ade80; }
+td.sc-none, td.sc-weak { color: var(--text-secondary); }
+.sc-groups .bb-conds { align-content: flex-start; margin: 0.35rem 0; }
+.sc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.6rem; margin: 0 0 0.8rem; }
+.sc-stats div { padding: 0 0.25rem; }
+.sc-stats dt, .sc-stats small { color: var(--text-secondary); font-size: 0.76rem; }
+.sc-stats dd { margin: 0.1rem 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-bars { display: flex; gap: 2px; height: 84px; background: linear-gradient(rgba(148, 163, 184, 0.35), rgba(148, 163, 184, 0.35)) center / 100% 1px no-repeat; }
+.sc-bars span { position: relative; flex: 1 1 0; min-width: 2px; }
+.sc-bars span:hover { background: rgba(148, 163, 184, 0.14); }
+.sc-bars i { position: absolute; left: 0; right: 0; max-width: 18px; margin-inline: auto; }
+.sc-bars .up { bottom: 50%; background: #ff6b6b; border-radius: 3px 3px 0 0; }
+.sc-bars .down { top: 50%; background: #4ade80; border-radius: 0 0 3px 3px; }
+.sc-axis { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.25rem; color: var(--text-secondary); font-size: 0.72rem; }
+.sc-axis span:nth-child(2) { text-align: center; }
+#sc-table .th-sort-btn { padding: 0.55rem 0.45rem; white-space: nowrap; }
+@media (min-width: 769px) { .sc-only-sm { display: none; } #sc-list-card { scroll-margin-top: 1rem; } }
 /* 大量持股申報分頁（表格沿用庫藏股的 .bb-table） */
 #bh-table .bh-holder { white-space: normal; min-width: 15rem; }
 #bh-table a { color: #60a5fa; text-underline-offset: 3px; }

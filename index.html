@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=27">
+    <link rel="stylesheet" href="style.css?v=28">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -63,6 +63,9 @@
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-search" data-tab="search" aria-selected="false">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 股票搜尋
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-screen" data-tab="screen" aria-selected="false">
+                <i class="fa-solid fa-filter" aria-hidden="true"></i> 選股
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-common" data-tab="common" aria-selected="false">
                 <i class="fa-solid fa-people-arrows" aria-hidden="true"></i> 共同加碼/減碼
@@ -216,6 +219,83 @@
                         </table>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Tab: 選股（screener.py 產生 screener.json、screener_history.json）-->
+        <section class="dashboard-content fade-in-up delay-1" id="tab-screen" role="tabpanel" aria-labelledby="tabbtn-screen" hidden>
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-filter"></i> 選股條件</h2>
+                    <div class="sc-actions">
+                        <button type="button" class="badge sc-clear" id="sc-clear" hidden>清除</button>
+                        <button type="button" class="badge sc-clear" id="sc-jump" hidden></button>
+                    </div>
+                </div>
+                <div class="last-update-bar">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="sc-update-time">資料載入中...</span>
+                </div>
+                <div class="sc-groups" id="sc-groups"></div>
+                <div class="sc-record" id="sc-record">
+                    <div class="sc-record-head">
+                        <h3 class="inst-h3">這組條件過去的成績</h3>
+                        <div class="inst-seg" id="sc-h-seg" aria-label="買進後抱多久">
+                            <button data-v="0">抱 5 日</button>
+                            <button data-v="1" class="active">抱 20 日</button>
+                            <button data-v="2">抱 60 日</button>
+                        </div>
+                    </div>
+                    <p class="bb-lead" id="sc-verdict" role="status">載入中...</p>
+                    <div id="sc-stats" hidden></div>
+                </div>
+            </div>
+
+            <div class="card glass-panel" id="sc-list-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-list-check"></i> 今天符合的股票</h2>
+                    <span class="badge" id="sc-badge">載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <div class="inst-seg" id="sc-mkt-seg" aria-label="市場">
+                        <button data-v="all" class="active">全部</button>
+                        <button data-v="0">上市</button>
+                        <button data-v="1">上櫃</button>
+                    </div>
+                    <input type="search" id="sc-search" class="inst-search" placeholder="搜尋代號或名稱…" aria-label="搜尋符合條件的代號或名稱">
+                </div>
+                <div class="table-container" role="region" aria-label="符合條件的股票" tabindex="0">
+                    <table class="inst-table bb-table" id="sc-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">股票</th>
+                                <th scope="col" class="align-right" data-sort="ret20"><button type="button" class="th-sort-btn" aria-description="可排序">20日漲跌 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="high60"><button type="button" class="th-sort-btn" aria-description="可排序">離60日高 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="value"><button type="button" class="th-sort-btn" aria-description="可排序">日均成交(億) <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="cap"><button type="button" class="th-sort-btn" aria-description="可排序">市值(億) <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="etfs"><button type="button" class="th-sort-btn" aria-description="可排序">主動ETF <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="trustPct"><button type="button" class="th-sort-btn" aria-description="可排序">投信持股 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="foreign20"><button type="button" class="th-sort-btn" aria-description="可排序">外資20日 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="bigChg"><button type="button" class="th-sort-btn" aria-description="可排序">千張大戶 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="bbLeft"><button type="button" class="th-sort-btn" aria-description="可排序">庫藏股 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sc-body"></tbody>
+                    </table>
+                </div>
+                <button class="inst-more" id="sc-more" hidden>顯示更多</button>
+                <p class="inst-note">
+                    只列近 20 日平均成交值 1 千萬元以上的上市櫃普通股。這是篩選工具，不是買賣建議。
+                    主動ETF 第二行是近 20 日合計增減張數；投信持股是券商估計值，第二行是近 20 日買賣超佔股本；外資 20 日也是佔股本；千張大戶第二行是比 4 週前增減的百分點。
+                    點代號看哪些主動 ETF 持有，點庫藏股看那家公司的歷次紀錄。
+                </p>
+            </div>
+
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-flask"></i> 每個條件單獨的成績</h2>
+                </div>
+                <div id="sc-each"><p class="inst-note">載入中...</p></div>
             </div>
         </section>
 
@@ -828,6 +908,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=81"></script>
+    <script src="app.js?v=82"></script>
 </body>
 </html>

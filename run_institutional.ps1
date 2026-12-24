@@ -88,12 +88,17 @@ if ($LASTEXITCODE -ne 0) {
 # 網頁「投信持股」分頁：平常用當天投信買賣超往上累加（約 2 分鐘），隔 7 天全市場重抓一次（約 10 分鐘；
 # 超過 --budget 秒就停，下一輪接著抓）。放在最後：這個工作排程上限 15 分鐘，就算被中止也不影響上面的推送。
 Write-Out (& python $step --timeout 660 trust_holding_rank.py --daily --budget 420 2>&1)
-if (Test-Path "trust_holding.json") {
-    git add trust_holding.json 2>&1 | Out-Null
-    git diff --staged --quiet -- trust_holding.json
+
+# 網頁「選股」分頁：用剛更新的股價快取與投信持股重算條件（約 15 秒），所以排在投信持股之後
+Write-Out (& python $step --timeout 180 screener.py 2>&1)
+
+$paths = @("trust_holding.json", "screener.json", "screener_history.json" | Where-Object { Test-Path $_ })
+if ($paths.Count -gt 0) {
+    git add $paths 2>&1 | Out-Null
+    git diff --staged --quiet -- $paths
     if ($LASTEXITCODE -ne 0) {
-        $msg = "Auto-update trust holding ranking {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
-        Write-Out (git commit -m $msg -- trust_holding.json 2>&1)
+        $msg = "Auto-update trust holding ranking and screener {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
+        Write-Out (git commit -m $msg -- $paths 2>&1)
         if ($LASTEXITCODE -eq 0) {
             Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
             if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }

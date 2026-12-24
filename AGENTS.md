@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-24（`python -m pytest -q tests` → 223 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-24（`python -m pytest -q tests` → 233 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -32,6 +32,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 公開資訊觀測站 ─buyback.py───────▶ buyback.json（正在實施的庫藏股）＋buyback_history.json（2000 年起全部案件）
 本機 top10_shareholders 專案 ─bigholder_export.py▶ bigholder.json（大量持股申報，持股 >5%）
+以上全部 ─screener.py────────────▶ screener.json（每檔股票符合哪些選股條件）＋screener_history.json（每週樣本，網頁算歷史成績）
 被動 ETF 官網 ─passive_holdings.py▶ passive_snapshots/<日>.json（規模>=500 億的 15 檔）
 ```
 
@@ -58,6 +59,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `buyback.py` | 庫藏股：網頁「庫藏股」分頁與歷史資料庫（只增不刪）。`active_on(日期)` 回傳當天已公告、還在買回期間的案件，回測／選股用 |
+| `screener.py` | 網頁「選股」分頁。條件定義只有一份（`CONDS`＋`conditions()`），今天的清單和歷史成績共用；`--report` 印每個條件的成績。改條件定義或順序後要跑 `--history` 重算樣本 |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
 | `bigholder_export.py` | 網頁「大量持股申報」分頁。不自己抓：讀隔壁專案 `D:\Self_Tools\top10_shareholders\data\bigholder.json`（它每小時查公開資訊觀測站並發 Telegram）轉成 `bigholder.json`；它解析不出來的再用 `D:\Self_Tools\大股東申報交易\acquire.py` 補。`top10_shareholders` 的追蹤名單是私人的，**不可輸出**（本 repo 與網站都公開） |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
@@ -72,7 +74,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（223 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（233 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -132,8 +134,8 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
-| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 大量持股申報 → 被動 ETF → 殘留日報 → sanitize → commit → push |
-| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報＋更新投信持股排行（`trust_holding_rank.py --daily`） |
+| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 選股 → 大量持股申報 → 被動 ETF → 殘留日報 → sanitize → commit → push |
+| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件 |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 
 `run_update.ps1` 的設計重點（改它之前先看懂）：
@@ -165,7 +167,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 - 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
 - 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
 - 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。
-- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`buyback`（庫藏股）、`insider`（大股東申報）、`bigholder`（大量持股申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
+- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`screen`（選股，`sc=` 帶條件代號，用 `.` 分隔）、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`buyback`（庫藏股）、`insider`（大股東申報）、`bigholder`（大量持股申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
 
 ### 5.3 改共用邏輯（`etf_core.py`、`sanity.py` 等）
 - 這些影響全部爬蟲。先跑 golden master（§3）：輸出變了而且「應該」變，才重新產生 `tests/reference_snapshot.json`，並在 commit 說明原因。

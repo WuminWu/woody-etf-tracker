@@ -263,7 +263,8 @@ def etf_view(codes, days=20):
     for path in glob.glob(os.path.join(ROOT, "data_00*A.json")):
         d = _jload(path) or {}
         for h in d.get("holdings") or []:
-            if h.get("code") in codes and (h.get("shares") or 0) > 0:
+            # 權重 0.00% 的是賣剩的零頭（例：00991A 的可成 1 張），不算持有
+            if h.get("code") in codes and (h.get("shares") or 0) > 0 and (h.get("todayWeight") or 0) > 0:
                 hold[h["code"]].add(os.path.basename(path)[5:-5])
     files = sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json")))
     first = {}                                       # 每檔 ETF 的第一天是建倉基準，不算加碼
