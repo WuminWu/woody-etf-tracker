@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-22（`python -m pytest -q tests` → 125 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-24（`python -m pytest -q tests` → 156 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -56,6 +56,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
+| `foreign_flow.py` | 個股外資賣壓與下跌歸因：β×大盤、三大法人分月、外資持股%／借券／融資、全市場名次（連網，快取 `price_cache/foreign/`） |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
 | `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
@@ -63,7 +64,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（125 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（156 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -106,6 +107,7 @@ Get-ScheduledTask -TaskName "ETF_Tracker_Daily_Update" | Get-ScheduledTaskInfo
 python non_active_flow.py [--date 2026-12-17] [--min 2 --top 30]    # 投信買賣超殘留
 python passive_rebalance.py --list                                   # 被動 ETF 換股公告
 python trust_flow.py 2308 6531 [--since 2m] [--no-daily]            # 個股投信拆解：誰在買賣、是不是停損
+python foreign_flow.py 2308 6223 [--since 2m]                       # 外資賣壓＋下跌歸因（大盤／外資／投信）
 python trust_holding_rank.py [--top 100 --min-cap 100] [--rescan]   # 投信持股比例排行＋回檔驗證（全市場重抓約 10 分鐘）
 python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 30d   # 某檔個股被哪些主動 ETF 買賣
 python period_flow_report.py / active_flow_analysis.py              # 研究用，不在排程
@@ -175,7 +177,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 | Skill | 何時用 | 入口 |
 |---|---|---|
-| `etf-holder-flow` | 「6531 被哪些主動 ETF 持有」「X 月 X 日以來誰在加減碼」「賣壓是誰造成、還會賣多少」「某股投信在賣什麼、是不是停損」 | `.claude/skills/etf-holder-flow/SKILL.md` ＋ `scripts/holder_flow.py`、專案根的 `trust_flow.py` |
+| `etf-holder-flow` | 「6531 被哪些主動 ETF 持有」「X 月 X 日以來誰在加減碼」「賣壓是誰造成、還會賣多少」「某股投信在賣什麼、是不是停損」「某股為什麼跌、是不是外資在賣」 | `.claude/skills/etf-holder-flow/SKILL.md` ＋ `scripts/holder_flow.py`、專案根的 `trust_flow.py`、`foreign_flow.py` |
 | `non-active-flow` | 「今天投信買賣超不是主動 ETF 買的有哪些」「大跌是誰賣的」「殘留買賣超」 | `.claude/skills/non-active-flow/SKILL.md` ＋ 專案根的 `non_active_flow.py` |
 
 不是 Claude Code 的 AI：直接讀 SKILL.md 當操作手冊即可，裡面有完整的調查流程與判讀規則。單位一律用**張**（1 張 = 1000 股）與**億**，結論先講、再給表。

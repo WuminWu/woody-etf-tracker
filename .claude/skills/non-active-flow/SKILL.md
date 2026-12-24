@@ -9,6 +9,8 @@ description: 找出投信買賣超裡「不是主動式 ETF 造成」的個股�
 **殘留 = 投信買賣超 − 主動 ETF 當日異動 − 抓得到的被動 ETF 異動**，殘留大的個股就是平常會忽略的標的。
 單位一律用**張**與**億**，回答用繁體中文、先給結論再給表。
 
+問個股「為什麼跌」時，殘留只是投信那一塊，量常常遠小於外資：還要跑 `python foreign_flow.py <代號>` 看外資與大盤（判讀方式見 `etf-holder-flow` skill）。
+
 ## 一鍵執行（專案根目錄 `D:\Self_Tools\ETF_Tracker`）
 
 ```powershell
