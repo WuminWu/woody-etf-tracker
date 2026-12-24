@@ -71,9 +71,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (digestEtf) q.set('detf', digestEtf);
             if (digestCurrentDate) q.set('ddate', digestCurrentDate);
         }
-        if (activeTab === 'screen' && scSel.size) q.set('sc', [...scSel].join('.'));
+        if (activeTab === 'screen' && (scRoute || scSel.size)) q.set('sc', scRoute || scToken());
         if (stCode) q.set('stock', stCode);
-        const h = q.toString();
+        const h = q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');      // sc=bb,etf:3 留原樣，看得懂也短
         if (h !== location.hash.replace(/^#/, '')) {
             history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
         }
@@ -2066,20 +2066,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('bh-more')?.addEventListener('click', () => { bhLimit += 100; bhRender(); });
 
     // ── 選股（screener.py 產生 screener.json、screener_history.json）──────────
-    // 條件的定義只在 screener.py；這裡只看每檔股票的 mask（第 i 個位元＝符合第 i 個條件）
+    // 條件的定義只在 screener.py。每檔股票的 q 是一個字串，第 i 個字元＝第 i 個條件的「級數」（數值落在第幾級門檻）；
+    // 門檻選單的第 j 項和級數一比就知道符不符合，所以換門檻不必重新下載。
     let scData = null, scHist = null, scSort = 'value', scDir = -1, scLimit = 30, scH = 1, scMkt = 'all';
     let scSel = new Set();                 // 勾選的條件代號
+    const scThr = {};                      // 代號 → 目前選第幾級門檻（沒勾的也記得）
+    let scRoute = null;                    // 網址帶來、資料還沒載入所以還沒套用的條件
+    let scSweepId = null;                  // 「換個門檻會怎樣」看哪個條件
     const scTried = new Set();             // 這次開頁試過哪些組合
 
-    // 勾選 bits 的歷史成績，和 screener.py 的 score() 同一套算法（tests/test_screener.py 會核對兩邊）。
-    // rows：每週一列 [日期, 大盤報酬, 各股條件位元, 各股報酬]，報酬單位 0.1%；days＝抱幾天，相鄰幾週的持有期間重疊，所以 t 用 Newey-West。
-    const scScore = (rows, bits, first, h, days) => {
+    // sel＝[[第幾個條件, 第幾級門檻, 是不是「大於等於」], …] 的歷史成績，和 screener.py 的 score() 同一套算法（tests/test_screener.py 會核對兩邊）。
+    // rows：每週一列 [日期, 大盤報酬, 各條件的級數字串, 各股報酬]，報酬單位 0.1%；days＝抱幾天，相鄰幾週的持有期間重疊，所以 t 用 Newey-West。
+    const scScore = (rows, sel, first, h, days) => {
         const weeks = [];
-        for (const [date, index, mask, ret] of rows) {
+        for (const [date, index, levels, ret] of rows) {
             if (date < first || !ret[h]) continue;
             let sum = 0, cnt = 0, all = 0, allCnt = 0, picked = 0;
-            for (let i = 0; i < mask.length; i++) {
-                const hit = (mask[i] & bits) === bits, v = ret[h][i];
+            const picks = sel.map(([i, j, ge]) => [levels[i], j, ge]);
+            for (let i = 0; i < ret[h].length; i++) {
+                const hit = picks.every(([text, j, ge]) => { const q = text.charCodeAt(i) - 35; return ge ? q > j : q <= j; }), v = ret[h][i];
                 if (hit) picked++;
                 if (v == null) continue;
                 all += v; allCnt++;
@@ -2109,8 +2114,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const scPct = v => v == null ? '—' : instSign(v, v.toFixed(1)) + '%';
-    const scBits = ids => scData.conds.reduce((m, c, i) => ids.has(c.id) ? m | (1 << i) : m, 0);
-    const scFirst = ids => scData.conds.reduce((d, c) => ids.has(c.id) && c.from > d ? c.from : d, '');
+    const scCond = id => scData.conds.find(c => c.id === id);
+    const scStep = (c, j) => `${c.steps[j]}${c.unit}`;
+    const scText = (c, j = scThr[c.id]) => c.steps.length ? `${c.pre}${scStep(c, j)}${c.post}` : c.pre;
+    const scPick = (c, j = scThr[c.id]) => [scData.conds.indexOf(c), j, c.dir === 'ge'];
+    const scPicks = () => [...scSel].map(id => scPick(scCond(id)));
+    const scHit = (q, sel) => sel.every(([i, j, ge]) => { const k = q.charCodeAt(i) - 35; return ge ? k > j : k <= j; });
+    // 從哪一天起才有資料；「近 N 天沒有申報」要再往後 N 天才數得完
+    const scSince = (c, j = scThr[c.id]) => c.lag ? new Date(dayMs(c.from) + c.steps[j] * 864e5).toISOString().slice(0, 10) : c.from;
+    const scFirst = pairs => pairs.map(([c, j]) => scSince(c, j)).sort().at(-1) || '';
+    const scRun = pairs => scScore(scHist.rows, pairs.map(([c, j]) => scPick(c, j)), scFirst(pairs), scH, scHist.horizons[scH]);
+    // 網址裡的寫法：bb,etf:3,trUp:0.5（和預設門檻相同就省略數字）
+    const scToken = () => [...scSel].map(id => { const c = scCond(id), j = scThr[id]; return j === c.def ? id : `${id}:${c.steps[j]}`; }).join(',');
 
     // 一句話判讀 → [類別, 文字]。門檻刻意保守：樣本只有一年左右，相鄰幾週又重疊
     const scVerdict = s => {
@@ -2121,11 +2136,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (s.a * s.b <= 0 || Math.min(Math.abs(s.a), Math.abs(s.b)) < Math.max(Math.abs(s.a), Math.abs(s.b)) / 4) {
             return ['warn', `不穩定：差距集中在${Math.abs(s.a) > Math.abs(s.b) ? '前' : '後'}半段（前半 ${scPct(s.a)}、後半 ${scPct(s.b)}），不能當成會持續。`];
         }
-        // 頁面同時列 22 個條件，光靠運氣就會有一個 |t| 到 2，所以要到 3 才算數
+        // 頁面同時列 21 個條件，光靠運氣就會有一個 |t| 到 2，所以要到 3 才算數
         if (Math.abs(s.t) < 3) return ['weak', `${s.ex > 0 ? '略好' : '略差'} ${scPct(s.ex)}，但差距不夠明顯，可能只是巧合。`];
         if (s.ex < 0) return ['bad', `過去表現較差：平均比全部股票少 ${Math.abs(s.ex).toFixed(1)}%，前後半段都輸。`];
         if (s.ex < 0.6) return ['warn', `略好 ${scPct(s.ex)}，但扣掉買賣一趟約 0.6% 的成本就沒了。`];
         return ['good', `過去表現較好：平均比全部股票多 ${s.ex.toFixed(1)}%，前後半段都贏。但只有約一年的資料，不保證以後也會。`];
+    };
+
+    const SC_KIND = { good: '較好', bad: '較差', warn: '不穩定', weak: '可能是巧合', none: '看不出差異' };
+    const scKindText = (kind, s) => s.k < 12 || s.n < 3 ? '樣本太少' : SC_KIND[kind];
+
+    // 判讀一組條件＋門檻。說「較好／較差」之前多看一步：前後一級門檻要有同樣的結果，否則多半是剛好挑到那個數字
+    const scStride = c => Math.max(1, Math.ceil(c.steps.length / 10));
+    const scJudge = pairs => {
+        const s = scRun(pairs), [kind, line] = scVerdict(s);
+        if (kind !== 'good' && kind !== 'bad') return { s, kind, line };
+        for (const [c, j] of pairs) {
+            const near = [j - scStride(c), j + scStride(c)].filter(k => c.steps[k] !== undefined)
+                .map(k => scRun(pairs.map(p => p[0] === c ? [c, k] : p))).filter(x => x.k >= 12 && x.n >= 3);
+            if (near.length && !near.some(x => scVerdict(x)[0] === kind)) {
+                return { s, kind: 'weak', line: `${SC_KIND[kind]} ${scPct(s.ex)}，但「${scText(c, j)}」換成前後一級門檻就看不到了，多半是剛好挑到這個數字。` };
+            }
+        }
+        return { s, kind, line };
+    };
+
+    // 換個門檻會怎樣：其他條件不動，只換這一個的門檻。真的有用的條件，門檻鬆緊一點結果應該差不多；
+    // 只有某一級特別突出，多半是剛好挑到
+    let scSweepOpen = false;
+    const scSweepHtml = () => {
+        scSweepOpen = document.querySelector('.sc-sweep')?.open ?? scSweepOpen;      // 重畫前記住是展開還是收起
+        const nums = [...scSel].map(scCond).filter(c => c.steps.length);
+        if (!nums.length) return '';
+        const c = nums.find(x => x.id === scSweepId) || nums.at(-1), now = scThr[c.id], n = c.steps.length;
+        // 選單太長就挑 10 級左右來比，目前這級一定在內
+        const every = scStride(c), steps = c.steps.map((_, j) => j).filter(j => n <= 12 || j % every === 0 || j === now || j === n - 1);
+        const others = [...scSel].filter(id => id !== c.id).map(id => [scCond(id), scThr[id]]);
+        const rows = steps.map(j => { const s = scRun([...others, [c, j]]); return { j, s, kind: scVerdict(s)[0], ok: s.k >= 12 && s.n >= 3 }; });
+        const valid = rows.filter(x => x.ok), at = valid.findIndex(x => x.j === now), cur = valid[at];
+        let note = '樣本夠的門檻太少，比不出來。';
+        if (cur && valid.length >= 3) {
+            const near = [valid[at - 1], valid[at + 1]].filter(Boolean), avg = near.reduce((a, x) => a + x.s.ex, 0) / near.length;
+            const same = valid.filter(x => x.s.ex * cur.s.ex > 0).length;
+            note = Math.abs(cur.s.ex) >= 1 && avg * Math.sign(cur.s.ex) < Math.abs(cur.s.ex) / 2
+                ? `⚠ 只有「${scStep(c, now)}」特別突出，前後一級平均只有 ${scPct(avg)}，多半是剛好挑到。`
+                : `${valid.length} 級門檻裡有 ${same} 級方向相同，前後一級平均 ${scPct(avg)}。`;
+        }
+        const count = j => scData.list.filter(r => scHit(r.q, [...others, [c, j]].map(([x, k]) => scPick(x, k)))).length;
+        return `<details class="sc-sweep" ${scSweepOpen ? 'open' : ''}><summary><b>換個門檻會怎樣</b><span>${note}</span></summary>
+            ${nums.length > 1 ? `<div class="inst-seg sc-sweep-seg" aria-label="看哪個條件">${nums.map(x => `<button type="button" data-sweep="${x.id}" class="${x === c ? 'active' : ''}">${instEsc(x.pre.replace(/[ ≥]+$/, ''))}</button>`).join('')}</div>` : ''}
+            <div class="table-container"><table class="inst-table bb-table">
+                <thead><tr><th scope="col">${instEsc(c.pre.replace(/[ ≥]+$/, ''))}</th><th scope="col" class="align-right">今天</th><th scope="col" class="align-right inst-hide-sm">平均每週</th><th scope="col" class="align-right">比全部股票</th><th scope="col" class="align-right">前半 / 後半</th><th scope="col" class="align-right">判讀</th></tr></thead>
+                <tbody>${rows.map(({ j, s, kind, ok }) => `<tr class="${j === now ? 'sc-now' : ''}">
+                    <td><button type="button" class="stock-link" data-step="${j}" data-for="${c.id}" ${j === now ? 'aria-current="true"' : ''}>${scStep(c, j)}</button>${j === now ? ' <small>目前</small>' : ''}</td>
+                    <td class="align-right">${count(j)} 檔</td><td class="align-right inst-hide-sm">${s.k ? `${s.n.toFixed(0)} 檔` : '—'}</td>
+                    <td class="align-right ${ok ? instCls(s.ex) : 'inst-zero'}">${scPct(s.ex)}</td><td class="align-right inst-zero">${s.k ? `${scPct(s.a)} / ${scPct(s.b)}` : '—'}</td>
+                    <td class="align-right sc-${kind}">${scKindText(kind, s)}</td></tr>`).join('')}</tbody></table></div>
+            <p class="inst-note">其他勾選的條件不變，只換這一個。點門檻可以直接套用。</p></details>`;
     };
 
     const scRenderRecord = () => {
@@ -2135,9 +2202,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!scSel.size) { text.textContent = '勾選上面的條件，這裡會算出「過去一年每週都照這組條件選，之後表現如何」。'; return; }
         if (!scHist) { text.textContent = scHist === false ? '歷史樣本載入失敗，請稍後再試。' : '歷史樣本載入中...'; return; }
         const days = scHist.horizons[scH];
-        const s = scScore(scHist.rows, scBits(scSel), scFirst(scSel), scH, days);
-        const [kind, line] = scVerdict(s);
-        scTried.add(scBits(scSel));
+        const { s, kind, line } = scJudge([...scSel].map(id => [scCond(id), scThr[id]]));
+        scTried.add([...scSel].sort().map(id => `${id}:${scThr[id]}`).join());
         text.className = `bb-lead sc-${kind}`;
         text.textContent = line;
         if (!s.k) return;
@@ -2155,7 +2221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="sc-bars" role="img" aria-label="每週選出的股票比全部股票多或少，共 ${s.k} 週，最好 ${scPct(Math.max(...s.weeks.map(w => w.ex)))}、最差 ${scPct(Math.min(...s.weeks.map(w => w.ex)))}">${bars}</div>
             <div class="sc-axis"><span>${s.weeks[0].date.replaceAll('-', '/')}</span><span>每週比全部股票多（紅）或少（綠），最高 ±${top.toFixed(0)}%</span><span>${s.weeks.at(-1).date.replaceAll('-', '/')}</span></div>
             <p class="inst-note">每週最後一個交易日選股，下一個交易日收盤買進。未扣買賣一趟約 0.6% 的成本；已下市的公司不在內，結果會略偏樂觀。${
-                scTried.size >= 5 ? `<strong>你已經試了 ${scTried.size} 組條件。就算全都沒用，平均也會有 ${Math.max(1, Math.round(scTried.size * 0.05))} 組左右碰巧看起來有效。</strong>` : ''}</p>`;
+                scTried.size >= 5 ? `<strong>你已經試了 ${scTried.size} 組條件。就算全都沒用，平均也會有 ${Math.max(1, Math.round(scTried.size * 0.05))} 組左右碰巧看起來有效。</strong>` : ''}</p>${scSweepHtml()}`;
         box.hidden = false;
     };
 
@@ -2181,20 +2247,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const scRender = () => {
         if (!scData) return;
         const q = document.getElementById('sc-search').value.trim().toLowerCase();
-        const bits = scBits(scSel);
+        const sel = scPicks();
         const base = scData.list.filter(r => (scMkt === 'all' || r.mkt === Number(scMkt)) && bbMatch(r, q));
-        const rows = base.filter(r => (r.mask & bits) === bits).sort((a, b) => {
+        const rows = base.filter(r => scHit(r.q, sel)).sort((a, b) => {
             const x = a[scSort], y = b[scSort];
             if (x == null || y == null) return (x == null) - (y == null) || b.value - a.value;
             return (x - y) * scDir || b.value - a.value;
         });
-        scData.conds.forEach((c, i) => {                       // 每個條件旁邊的數字：再勾（或已勾）它會剩幾檔
+        scData.conds.forEach(c => {                            // 每個條件旁邊的數字：用目前的門檻，再勾（或已勾）它會剩幾檔
             const n = document.querySelector(`#sc-groups [data-cond="${c.id}"]`);
-            if (n) n.textContent = base.filter(r => (r.mask & (bits | 1 << i)) === (bits | 1 << i)).length;
+            if (n && c.from) n.textContent = (scSel.has(c.id) ? rows : rows.filter(r => scHit(r.q, [scPick(c)]))).length;
         });
         const body = document.getElementById('sc-body');
         body.replaceChildren(...rows.slice(0, scLimit).map(scRowEl));
-        if (!rows.length) body.innerHTML = '<tr><td colspan="10" class="inst-empty">沒有同時符合的股票，少勾一個條件試試</td></tr>';
+        if (!rows.length) body.innerHTML = '<tr><td colspan="10" class="inst-empty">沒有同時符合的股票，少勾一個條件或放寬門檻試試</td></tr>';
         document.getElementById('sc-more').hidden = rows.length <= scLimit;
         document.getElementById('sc-badge').textContent = `${rows.length} / ${scData.list.length} 檔`;
         document.getElementById('sc-clear').hidden = !scSel.size;
@@ -2211,19 +2277,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!scHist) return;
         const days = scHist.horizons[scH];
         const cell = v => v == null ? '<td class="align-right inst-zero">—</td>' : `<td class="align-right inst-zero">${scPct(v)}</td>`;
-        const NAME = { good: '較好', bad: '較差', warn: '不穩定', weak: '可能是巧合', none: '看不出差異' };
         const body = scData.conds.filter(c => c.from).map(c => {
-            const s = scScore(scHist.rows, scBits(new Set([c.id])), c.from, scH, days);
-            const kind = scVerdict(s)[0], small = s.k < 12 || s.n < 3;
+            const { s, kind } = scJudge([[c, scThr[c.id]]]);
             const cls = kind === 'good' ? 'inst-pos inst-strong' : kind === 'bad' ? 'inst-neg inst-strong' : 'inst-zero';
-            return `<tr><td class="bb-wrap">${instEsc(c.label)}</td>
+            return `<tr><td class="bb-wrap">${instEsc(scText(c))}</td>
                 <td class="align-right ${cls}">${scPct(s.ex)}</td>${cell(s.a)}${cell(s.b)}
                 <td class="align-right inst-hide-sm">${s.t == null ? '—' : s.t.toFixed(1)}</td>
                 <td class="align-right inst-hide-sm">${s.k}</td>
-                <td class="align-right sc-${kind}">${small ? '樣本太少' : NAME[kind]}</td></tr>`;
+                <td class="align-right sc-${kind}">${scKindText(kind, s)}</td></tr>`;
         }).join('');
         document.getElementById('sc-each').innerHTML = `
-            <p class="bb-lead">每週都買進所有符合的股票、抱 ${days} 個交易日，平均比同一天全部股票多或少多少。前後半段差很多的，多半是剛好碰上那段行情。</p>
+            <p class="bb-lead">每週都買進所有符合的股票、抱 ${days} 個交易日，平均比同一天全部股票多或少多少。用的是你目前設定的門檻。前後半段差很多的，多半是剛好碰上那段行情。</p>
             <div class="table-container" role="region" aria-label="每個條件單獨的成績" tabindex="0"><table class="inst-table bb-table">
                 <thead><tr><th scope="col">條件</th><th scope="col" class="align-right">比全部股票</th><th scope="col" class="align-right">前半段</th><th scope="col" class="align-right">後半段</th><th scope="col" class="align-right inst-hide-sm">t 值</th><th scope="col" class="align-right inst-hide-sm">週數</th><th scope="col" class="align-right">判讀</th></tr></thead>
                 <tbody>${body}</tbody></table></div>
@@ -2231,33 +2295,59 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const scUpdate = () => { scLimit = 30; scRender(); scRenderRecord(); writeRoute(); };
-    const scSyncBoxes = () => document.querySelectorAll('#sc-groups input').forEach(b => { b.checked = scSel.has(b.value); });
-    // 網址 #tab=screen&sc=bb.etfUp：把勾選的條件存在網址裡，可以加書籤或傳給別人
+    const scSyncBoxes = () => {
+        document.querySelectorAll('#sc-groups input').forEach(b => { b.checked = scSel.has(b.value); });
+        document.querySelectorAll('#sc-groups select').forEach(b => { b.value = scThr[b.dataset.thr]; });
+    };
+    // 網址 #tab=screen&sc=bb,etf:3：勾選的條件與門檻都在網址裡，可以加書籤或傳給別人。
+    // 舊網址用「.」分隔、沒有門檻（sc=bb.etf3），照樣認得
+    const scParse = v => {
+        const parts = /[,:]/.test(v) ? v.split(',') : v.split('.');
+        scSel = new Set();
+        for (const part of parts) {
+            const [id, value] = part === 'etf3' ? ['etf', '3'] : part.split(':');
+            const c = scCond(id);
+            if (!c?.from) continue;
+            const j = value === undefined ? c.def : c.steps.indexOf(Number(value));
+            if (j < 0) continue;                                  // 選單裡沒有的門檻：略過這個條件，不要默默換成別的數字
+            scSel.add(id);
+            scThr[id] = j;
+        }
+    };
     const scApplyRoute = v => {
-        scSel = new Set((v || '').split('.').filter(id => /^\w+$/.test(id) && (!scData || scData.conds.some(c => c.id === id && c.from))));
-        if (scData) { scSyncBoxes(); scUpdate(); }
+        scRoute = v || '';
+        if (!scData) return;                                      // 等 loadScreen 拿到條件清單再套用
+        scParse(scRoute);
+        scRoute = null;
+        scSyncBoxes();
+        scUpdate();
+        scRenderEach();
     };
 
     const loadScreen = () => {
         const json = r => r.ok ? r.json() : Promise.reject(new Error(r.status));
         fetch(`screener.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(d => {
             scData = { ...d, list: bbRows(d).map(r => ({ ...r, bbLeft: r.bb ? bbDays(d.date, r.bb[1]) : null })) };
-            scSel = new Set([...scSel].filter(id => d.conds.some(c => c.id === id && c.from)));
+            for (const c of d.conds) scThr[c.id] = Math.min(scThr[c.id] ?? c.def, Math.max(c.steps.length - 1, 0));
+            scSel = new Set([...scSel].filter(id => scCond(id)?.from));
+            if (scRoute != null) { scParse(scRoute); scRoute = null; }
             const groups = Map.groupBy ? Map.groupBy(d.conds, c => c.group) : d.conds.reduce((m, c) => m.set(c.group, [...(m.get(c.group) || []), c]), new Map());
             document.getElementById('sc-groups').innerHTML = [...groups].map(([g, list]) =>
                 `<fieldset class="bb-conds"><legend>${instEsc(g)}</legend>${list.map(c =>
-                    `<label class="inst-check" title="${instEsc(c.hint)}"><input type="checkbox" value="${c.id}" ${c.from ? '' : 'disabled'}> ${instEsc(c.label)} <span class="bb-count" data-cond="${c.id}"></span></label>`).join('')}</fieldset>`).join('');
+                    `<div class="sc-cond" title="${instEsc(c.hint)}"><label class="inst-check"><input type="checkbox" value="${c.id}" ${c.from ? '' : 'disabled'}> ${instEsc(c.pre)}</label>${
+                        c.steps.length ? `<select data-thr="${c.id}" aria-label="${instEsc(c.pre)}的門檻" ${c.from ? '' : 'disabled'}>${c.steps.map((_, j) => `<option value="${j}">${scStep(c, j)}</option>`).join('')}</select>${instEsc(c.post)}` : ''
+                    } <span class="bb-count" data-cond="${c.id}"></span></div>`).join('')}</fieldset>`).join('');
             scSyncBoxes();
             const age = bbDays(d.date, new Date().toISOString().slice(0, 10));
-            document.getElementById('sc-update-time').textContent = `資料日期 ${d.date}；條件可複選，要同時符合` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
+            document.getElementById('sc-update-time').textContent = `資料日期 ${d.date}；條件可複選，要同時符合；數字可以改` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
             scRender();
             scRenderRecord();
             writeRoute();                                  // 從別處帶條件過來時，資料還沒到就先勾好了，網址這時才補得上
             if (scHist) return;
             fetch(`screener_history.json?t=${Date.now()}`, { cache: 'no-store' }).then(json)
                 .then(h => {
-                    // 條件改版、兩個檔案一新一舊時位元會對不上，寧可不顯示
-                    if (h.conds.join() !== scData.conds.map(c => c.id).join()) throw new Error('conds');
+                    // 條件或門檻改版、兩個檔案一新一舊時級數會對不上，寧可不顯示
+                    if (h.ver !== scData.ver) throw new Error('ver');
                     scHist = h;
                     scRenderEach();
                 }).catch(() => { scHist = false; document.getElementById('sc-each').innerHTML = '<p class="inst-note">歷史樣本載入失敗，請稍後再試。</p>'; })
@@ -2277,10 +2367,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     scSeg('sc-mkt-seg', v => { scMkt = v; scLimit = 30; scRender(); });
     scSeg('sc-h-seg', v => { scH = Number(v); scRenderRecord(); scRenderEach(); });
     document.getElementById('sc-groups')?.addEventListener('change', e => {
-        scSel[e.target.checked ? 'add' : 'delete'](e.target.value);
+        const id = e.target.dataset.thr;
+        if (id) {                                                 // 改門檻＝要用這個條件，順便勾起來
+            scThr[id] = Number(e.target.value);
+            scSel.add(id);
+            scSweepId = id;
+            scSyncBoxes();
+            scRenderEach();
+        } else {
+            scSel[e.target.checked ? 'add' : 'delete'](e.target.value);
+            if (e.target.checked) scSweepId = e.target.value;
+        }
         scUpdate();
     });
-    document.getElementById('sc-clear')?.addEventListener('click', () => { scSel.clear(); scSyncBoxes(); scUpdate(); });
+    document.getElementById('sc-stats')?.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b?.dataset.sweep) { scSweepId = b.dataset.sweep; scRenderRecord(); }
+        else if (b?.dataset.step) { scThr[b.dataset.for] = Number(b.dataset.step); scSweepId = b.dataset.for; scSyncBoxes(); scRenderEach(); scUpdate(); }
+    });
+    document.getElementById('sc-clear')?.addEventListener('click', () => {          // 勾選和調過的門檻一起還原
+        scSel.clear();
+        for (const c of scData?.conds || []) scThr[c.id] = c.def;
+        scSyncBoxes();
+        scUpdate();
+        scRenderEach();
+    });
     document.getElementById('sc-jump')?.addEventListener('click', () => document.getElementById('sc-list-card').scrollIntoView({ block: 'start' }));
     document.getElementById('sc-search')?.addEventListener('input', () => { scLimit = 30; scRender(); });
     document.getElementById('sc-more')?.addEventListener('click', () => { scLimit += 100; scRender(); });
@@ -2797,7 +2908,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ${tile('大股東申報賣出', sales.length ? `${sales.length} 筆` : '沒有', '近 30 天')}
             </dl>
             ${s.mask == null ? '<p class="inst-note">近 20 日平均成交值不到 1 千萬元，不在選股表裡。</p>' : `
-            <p class="st-conds"><span>符合的選股條件</span>${conds.map(([id, label], i) => s.mask >> i & 1 ? `<button type="button" class="inst-tag" data-gocond="${id}" title="看還有哪些股票符合">${instEsc(label)}</button>` : '').join('') || '沒有'}</p>`}`;
+            <p class="st-conds"><span>符合的選股條件（預設門檻）</span>${conds.map(([id, label], i) => s.mask >> i & 1 ? `<button type="button" class="inst-tag" data-gocond="${id}" title="看還有哪些股票符合">${instEsc(label)}</button>` : '').join('') || '沒有'}</p>`}`;
     };
 
     // 上下幾張小圖共用時間軸與十字線：股價是線，買賣超是長條（紅買綠賣），大戶是每週一點

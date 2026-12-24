@@ -111,7 +111,7 @@ def bigholder_table():
     return out
 
 
-def build(x, conds):
+def build(x, feats):
     """→ {代號: 個股資料}, 共用欄位"""
     days = x.days[-DAYS:]
     prices, etfs, (weeks, chips) = price_table(x, days), etf_table(x), chips_table(x)
@@ -124,7 +124,7 @@ def build(x, conds):
     for r in (dict(zip(b["cols"], v)) for v in b["rows"]):
         if r["progress"]:
             progress[r["code"]] = [r["progress"]["date"], lots(r["progress"]["bought"])]
-    masks = dict(zip(x.codes, screener.mask(conds, x.last, x.codes)))
+    masks = {c: screener.default_mask("".join(q)) for c, q in zip(x.codes, zip(*screener.levels(feats, x.last, x.codes)))}   # 用預設門檻
     series = {k: df.reindex(days) for k, df in {**x.flows, "e": x.etf_daily}.items()}
     out = {}
     for c in x.codes:
@@ -135,12 +135,12 @@ def build(x, conds):
             s[k] = [lots(v) for v in df[c].to_numpy()]
         tp = x.trust_pct.loc[x.last, c]
         s["tp"] = round(float(tp), 2) if np.isfinite(tp) else None
-        s["mask"] = int(masks[c]) if x.liquid.loc[x.last, c] else None      # 成交太少的不在選股表裡
+        s["mask"] = masks[c] if x.liquid.loc[x.last, c] else None      # 成交太少的不在選股表裡
         for k, v in (("etf", etfs), ("w", chips), ("bb", programs), ("prog", progress), ("ins", insider), ("bh", big)):
             if v.get(c):
                 s[k] = v[c]
         out[c] = s
-    shared = {"date": x.last, "days": days, "weeks": weeks, "conds": [[k, label] for k, _, label, _ in screener.CONDS]}
+    shared = {"date": x.last, "days": days, "weeks": weeks, "conds": [[c.id, screener.text(c, screener.level(c))] for c in screener.CONDS]}
     return out, shared
 
 
@@ -165,7 +165,7 @@ def main(argv=None):
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"個股頁資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
-    stocks, shared = build(x, screener.conditions(x))
+    stocks, shared = build(x, screener.features(x))
     if argv:
         print(json.dumps(stocks.get(argv[0]), ensure_ascii=False, indent=1) if argv[0] in stocks else f"沒有 {argv[0]}")
         return 0

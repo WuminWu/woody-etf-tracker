@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""screener.py：條件位元、歷史成績、不偷看未來，以及網頁算的成績要和 Python 一致（不連網）。
+"""screener.py：門檻級數、歷史成績、不偷看未來，以及網頁算的成績要和 Python 一致（不連網）。
 
 用法（專案根目錄）：python -m pytest tests/test_screener.py
 """
@@ -28,29 +28,59 @@ def read(name):
 
 
 def fake_rows(weeks=30, stocks=40, seed=7):
-    """每週一列，含缺報酬的股票，以及還沒到期的最後幾週。"""
+    """每週一列，含缺報酬的股票，以及還沒到期的最後幾週。每個條件的級數隨機。"""
     rnd = random.Random(seed)
     rows = []
     for w in range(weeks):
-        mask = [rnd.getrandbits(5) for _ in range(stocks)]
+        q = [sc.encode([rnd.randint(0, len(c.steps) or 1) for _ in range(stocks)]) for c in sc.CONDS]
         ret = [[None if rnd.random() < .05 else rnd.randint(-200, 220) for _ in range(stocks)] for _ in range(3)]
-        rows.append([f"2026-{w // 4 + 1:02d}-{w % 4 * 7 + 1:02d}", [rnd.randint(-50, 60) for _ in range(3)], mask, ret])
+        rows.append([f"2026-{w // 4 + 1:02d}-{w % 4 * 7 + 1:02d}", [rnd.randint(-50, 60) for _ in range(3)], q, ret])
     rows[-1][3][2] = rows[-2][3][2] = None
     rows[-1][1][2] = None
     return rows
 
 
+def cond(cid):
+    return next((i, c) for i, c in enumerate(sc.CONDS) if c.id == cid)
+
+
+def test_every_threshold_agrees_with_a_plain_comparison():
+    """級數比大小，要和直接拿數值比門檻一樣，包括剛好等於門檻與沒有資料。"""
+    for c in sc.CONDS:
+        steps = c.steps or (1,)
+        values = [0.0, *steps, *(v - 1e-6 for v in steps), *(v + 1e-6 for v in steps), 9999.0]
+        q = sc.quantize(c, values + [float("nan")])
+        assert list(sc.decode(sc.encode(q))) == list(q)
+        assert '"' not in sc.encode(q) and "\\" not in sc.encode(q)          # 不能有 JSON 要跳脫的字元
+        for j, t in enumerate(steps):
+            want = [{"ge": v >= t, "le": v <= t, "lt": v < t}[c.dir] for v in values] + [False]
+            assert [bool(sc.passes(c, k, j)) for k in q] == want, (c.id, t)
+
+
+def test_conditions_are_well_formed():
+    assert len({c.id for c in sc.CONDS}) == len(sc.CONDS)
+    for c in sc.CONDS:
+        assert c.dir in ("ge", "le", "lt") and list(c.steps) == sorted(set(c.steps)) and len(c.steps) <= 50
+        assert (c.default in c.steps) if c.steps else c.default is None
+    i, c = cond("tr5")
+    assert sc.text(c, sc.level(c)) == "投信持股 ≥ 5%" and sc.text(c, sc.level(c, 12)) == "投信持股 ≥ 12%"
+
+
 def test_score_by_hand():
-    rows = [["2026-01-02", [0, 10, 0], [1, 1, 0, 0], [None, [100, 20, 0, 0], None]],
-            ["2026-01-09", [0, 0, 0], [1, 0, 0, 3], [None, [None, 50, 10, 60], None]],
-            ["2026-01-16", [0, 0, 0], [0, 0, 0, 0], [None, [1, 1, 1, 1], None]]]      # 沒有股票符合：不列入
-    k, n, own, ex, mk, t, a, b = sc.score(rows, 1)
+    i, c = cond("etf")
+    q = lambda *held: ["#" * len(held)] * i + [sc.encode(sc.quantize(c, held))] + ["#" * len(held)] * (len(sc.CONDS) - i - 1)   # noqa: E731
+    rows = [["2026-01-02", [0, 10, 0], q(1, 3, 0, 0), [None, [100, 20, 0, 0], None]],
+            ["2026-01-09", [0, 0, 0], q(1, 0, 0, 3), [None, [None, 50, 10, 60], None]],
+            ["2026-01-16", [0, 0, 0], q(0, 0, 0, 0), [None, [1, 1, 1, 1], None]]]      # 沒有股票符合：不列入
+    k, n, own, ex, mk, t, a, b = sc.score(rows, [(i, sc.level(c, 1))])
     assert (k, n) == (2, 2)                                        # 第二週符合 2 檔，其中一檔沒有報酬
     assert own == pytest.approx((6 + 6) / 2)
     assert (a, b) == (pytest.approx(3.0), pytest.approx(2.0)) and ex == pytest.approx(2.5)
     assert mk == pytest.approx((5 + 6) / 2)
-    assert sc.score(rows, 1, first="2026-01-05")[0] == 1            # 條件還沒有資料的日期要排除
-    assert sc.score(rows, 4)[0] == 0
+    k, n, own, *_ = sc.score(rows, [(i, sc.level(c, 3))])           # 門檻調到 3 檔：每週剩一檔
+    assert (k, n, own) == (2, 1, pytest.approx((2 + 6) / 2))
+    assert sc.score(rows, [(i, 0)], first="2026-01-05")[0] == 1     # 條件還沒有資料的日期要排除
+    assert sc.score(rows, [(i, sc.level(c, 10))])[0] == 0
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="沒有 node")
@@ -58,23 +88,33 @@ def test_page_score_matches_python():
     js = read("app.js")
     fn = re.search(r"    const scScore = .*?\n    };\n", js, re.S).group(0)
     rows = fake_rows()
-    cases = [(bits, first, h) for bits in (1, 3, 8, 21) for first in ("", "2026-03-01") for h in (0, 1, 2)]
+    picks = [[("bb", 0)], [("tr5", 4), ("bb", 0)], [("high", 2)], [("notCrowded", 3), ("liquid", 1), ("calm", 5)]]        # 三種比法都要有
+    cases = [([(cond(i)[0], j) for i, j in p], first, h) for p in picks for first in ("", "2026-03-01") for h in (0, 1, 2)]
     code = f"{fn}\nconst d = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" \
-           "console.log(JSON.stringify(d.cases.map(([b, f, h]) => { const s = scScore(d.rows, b, f, h, [5, 20, 60][h]);" \
+           "console.log(JSON.stringify(d.cases.map(([p, f, h]) => { const s = scScore(d.rows, p.map(([i, j]) => [i, j, d.ge[i]]), f, h, [5, 20, 60][h]);" \
            " return [s.k, s.n, s.own, s.ex, s.mk, s.t, s.a, s.b]; })));"
-    out = subprocess.run(["node", "-e", code], input=json.dumps({"rows": rows, "cases": cases}), capture_output=True,
+    out = subprocess.run(["node", "-e", code], input=json.dumps({"rows": rows, "cases": cases, "ge": [c.dir == "ge" for c in sc.CONDS]}), capture_output=True,
                          text=True, encoding="utf-8", check=True).stdout
     for case, got in zip(cases, json.loads(out)):
         want = sc.score(rows, *case)
         assert got == pytest.approx([float(v) for v in want], abs=1e-9), case
 
 
-def test_mask_leaves_unknown_days_at_zero():
-    f = pd.DataFrame([[True, False]], index=["2026-12-24"], columns=["1101", "2330"])
-    conds = {"bb": f, "liquid": ~f}
-    i = [c[0] for c in sc.CONDS].index("liquid")
-    assert list(sc.mask(conds, "2026-12-24", ["1101", "2330", "9999"])) == [1, 1 << i, 0]
-    assert list(sc.mask(conds, "2026-12-23", ["1101", "2330"])) == [0, 0]
+def test_days_without_data_never_match():
+    """那天沒有資料、或個股缺值，不管哪一級門檻都不能算符合。"""
+    f = pd.DataFrame([[50.0, np.nan]], index=["2026-12-24"], columns=["1101", "2330"])
+    q = [sc.decode(t) for t in sc.levels({c.id: f for c in sc.CONDS}, "2026-12-24", ["1101", "2330", "9999"])]
+    none = [sc.decode(t) for t in sc.levels({c.id: f for c in sc.CONDS}, "2026-12-23", ["1101", "2330", "9999"])]
+    for c, a, b in zip(sc.CONDS, q, none):
+        for j in range(max(len(c.steps), 1)):
+            assert not sc.passes(c, a[1:], j).any() and not sc.passes(c, b, j).any(), c.id
+
+
+def test_streak_and_lag():
+    f = pd.DataFrame({"2330": [1] * 22 + [-1, 5, 5]}, index=[f"d{i:02d}" for i in range(25)])
+    assert sc.streak(f)["2330"].tolist() == [20, 21, 22, 0, 1, 2]        # 前 19 天還數不完，不列
+    meta = {"from": "2026-08-20", "lag": 1, "steps": [10, 30]}
+    assert sc.first_day(meta, 1) == "2026-09-19" and sc.first_day({"from": None}, 0) is None
 
 
 def test_weekly_disclosure_counts_only_after_it_is_published():
@@ -118,19 +158,36 @@ def test_entry_is_the_next_trading_day():
 
 def test_committed_files_agree_with_the_code():
     d, h = json.loads(read("screener.json")), json.loads(read("screener_history.json"))
-    ids = [c[0] for c in sc.CONDS]
-    assert [c["id"] for c in d["conds"]] == h["conds"] == ids and len(ids) <= 30         # 前端用 32 位元運算
+    assert d["ver"] == h["ver"] == sc.VER, "改了條件或門檻要重跑 python screener.py"
+    assert [c["id"] for c in d["conds"]] == [c.id for c in sc.CONDS]
     assert d["cols"] == sc.ROW_COLS and len(d["rows"]) > 500
     assert h["horizons"] == list(sc.HORIZONS) and len(h["rows"]) > 40
-    for day, index, mask, ret in h["rows"]:
-        assert len(index) == len(ret) == len(sc.HORIZONS)
-        assert all(r is None or len(r) == len(mask) for r in ret), day
-    bits = {c: i for i, c in enumerate(ids)}
-    for r in d["rows"]:                                                                  # 註銷、大額都要先「正在實施」
-        r = dict(zip(d["cols"], r))
-        on = r["mask"] >> bits["bb"] & 1
-        assert bool(r["bb"]) == bool(on), r["code"]
-        assert on or not (r["mask"] >> bits["bbCancel"] & 1 or r["mask"] >> bits["bbBig"] & 1)
+    for day, index, q, ret in h["rows"]:
+        assert len(index) == len(ret) == len(sc.HORIZONS) and len(q) == len(sc.CONDS)
+        n = len(q[0])
+        assert all(len(t) == n for t in q) and all(r is None or len(r) == n for r in ret), day
+        assert all(sc.decode(t).max() <= max(len(c.steps), 1) for c, t in zip(sc.CONDS, q)), day
+    at = {c.id: i for i, c in enumerate(sc.CONDS)}
+    for r in (dict(zip(d["cols"], r)) for r in d["rows"]):                               # 級數和表上顯示的數字要一致
+        q = sc.decode(r["q"])
+        assert len(q) == len(sc.CONDS) and bool(q[at["bb"]]) == bool(r["bb"]), r["code"]
+        assert q[at["bb"]] or not (q[at["bbCancel"]] or q[at["bbBig"]]), r["code"]
+        etf = sc.CONDS[at["etf"]]
+        assert all(bool(sc.passes(etf, q[at["etf"]], j)) == (r["etfs"] >= v) for j, v in enumerate(etf.steps)), r["code"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="沒有 node")
+def test_page_reads_new_and_old_links():
+    js = read("app.js")
+    block = js[js.index("    const scCond = id =>"):js.index("    // 一句話判讀")] + js[js.index("    const scParse = v =>"):js.index("    const scApplyRoute = v =>")]
+    meta = json.loads(read("screener.json"))["conds"]
+    links = {"bb.etf": "bb,etf", "bb.etf3": "bb,etf:3", "bb,etf:3": "bb,etf:3", "trUp:0.5": "trUp", "trUp:0.75,bb": "trUp:0.75,bb",
+             "etf:1": "etf", "etf:99,bb": "bb", "xyz,<b>": "", "": ""}
+    run = "let scSel = new Set(), scData = null; const scThr = {}; const scHist = null, dayMs = Date.parse;\n" + block + """
+        const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); scData = { conds: d.meta };
+        console.log(JSON.stringify(d.links.map(v => { for (const c of d.meta) scThr[c.id] = c.def; scParse(v); return scToken(); })));"""
+    out = subprocess.run(["node", "-e", run], input=json.dumps({"meta": meta, "links": list(links)}), capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    assert json.loads(out) == list(links.values())
 
 
 def test_page_reads_only_columns_that_exist():

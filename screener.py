@@ -7,8 +7,9 @@ screener.py — 網頁「選股」分頁：全市場每檔股票符合哪些條�
     python screener.py --report        # 印每個條件單獨的歷史成績
 
 做法
-  每個條件都算成「日期 × 股票」的真假表，今天的清單和歷史成績用同一張表，定義只有一份（CONDS）。
-  歷史樣本＝每週最後一個交易日。網頁勾選任意組合時，就在瀏覽器裡用這些樣本算「過去照這樣選會怎樣」。
+  每個條件都算成「日期 × 股票」的數值表，今天的清單和歷史成績用同一張表，定義只有一份（CONDS＋features）。
+  門檻可以調，所以存的不是「符合不符合」，而是這個數值落在第幾級門檻（quantize），一檔一個條件一個字元。
+  歷史樣本＝每週最後一個交易日。網頁勾選任意組合、任意門檻時，就在瀏覽器裡用這些樣本算「過去照這樣選會怎樣」。
 
 不偷看未來
   條件只用當天晚上已經公布的資料，報酬從「隔一個交易日收盤」買進算起。
@@ -28,6 +29,8 @@ import json
 import os
 import sys
 import warnings
+import zlib
+from collections import namedtuple
 from datetime import date, timedelta
 
 import numpy as np
@@ -53,31 +56,67 @@ MIN_VALUE = 1e7                 # 近 20 日平均成交值（元）
 HORIZONS = (5, 20, 60)
 SAMPLE_START = "2025-10-20"     # 股價快取從 2025-07 開始，季線要 60 天
 
-# (代號, 分組, 名稱, 說明)。順序＝網頁順序，也是 mask 的位元順序；改名稱沒關係，改定義或順序要重跑 --history
-CONDS = [
-    ("bb", "庫藏股", "正在實施庫藏股", "董事會已決議、買回期間還沒結束"),
-    ("bbCancel", "庫藏股", "買回後註銷", "目的是註銷，股本會變小"),
-    ("bbBig", "庫藏股", "預定買回 ≥ 股本 1%", "正在實施，而且規模夠大"),
-    ("etf", "主動 ETF", "有主動 ETF 持有", "至少 1 檔"),
-    ("etf3", "主動 ETF", "3 檔以上持有", ""),
-    ("etfUp", "主動 ETF", "近 20 日淨加碼", "全部主動 ETF 合計增加超過股本 0.1%"),
-    ("etfMore", "主動 ETF", "持有檔數增加", "比 20 個交易日前多；新掛牌的 ETF 不算"),
-    ("tr5", "法人", "投信持股 ≥ 5%", "券商估計的投信持股佔股本"),
-    ("trUp", "法人", "投信近 20 日加碼", "合計買超超過股本 0.5%"),
-    ("tr3", "法人", "投信連買 3 天", ""),
-    ("frUp", "法人", "外資近 20 日買超", "合計超過股本 0.5%"),
-    ("fr3", "法人", "外資連買 3 天", ""),
-    ("big", "大戶", "千張大戶增加", "持股比例比 4 週前多 1 個百分點以上"),
-    ("ma60", "股價", "站上季線", "收盤價高於 60 日均線"),
-    ("strong", "股價", "近 60 日漲幅前 30%", ""),
-    ("high", "股價", "離 60 日高點 10% 內", ""),
-    ("dip", "股價", "近 20 日跌超過 10%", ""),
-    ("calm", "股價", "波動較低的一半", "近 60 日每日漲跌幅的標準差"),
-    ("cap", "規模", "市值 ≥ 100 億", ""),
-    ("liquid", "規模", "日均成交 ≥ 1 億", "近 20 日平均成交值"),
-    ("notCrowded", "避開風險", "不是擁擠股", "排除 6 檔以上主動 ETF 持有、且波動在前 30% 的股票"),
-    ("noInsider", "避開風險", "近 30 天無大股東申報賣出", "董監、經理人、大股東申報轉讓；贈與和信託不算"),
-]
+Cond = namedtuple("Cond", "id group pre unit post hint dir steps default")
+#  名稱＝pre＋門檻＋unit＋post。dir：ge＝數值 ≥ 門檻、le＝≤、lt＝<。steps 由小到大，網頁的選單就是這些。
+#  steps 空的＝沒有門檻可調（是／不是）。順序＝網頁順序；改定義、門檻或順序，下次執行會自動重算歷史樣本（VER）。
+PCT, FLOW = "%", (.1, .2, .3, .5, .75, 1, 1.5, 2, 3, 4, 5)
+CONDS = [Cond(*c) for c in (
+    ("bb", "庫藏股", "正在實施庫藏股", "", "", "董事會已決議、買回期間還沒結束", "ge", (), None),
+    ("bbCancel", "庫藏股", "買回後註銷", "", "", "目的是註銷，股本會變小", "ge", (), None),
+    ("bbBig", "庫藏股", "預定買回 ≥ 股本 ", PCT, "", "正在實施，而且規模夠大", "ge", (.25, .5, 1, 1.5, 2, 3, 4, 5), 1),
+    ("etf", "主動 ETF", "主動 ETF 持有 ≥ ", " 檔", "", "只剩零頭的不算", "ge", (*range(1, 16), 18, 20, 25, 30), 1),
+    ("etfUp", "主動 ETF", "近 20 日淨加碼 ≥ 股本 ", PCT, "", "全部主動 ETF 合計", "ge", (.05, *FLOW[:9]), .1),
+    ("etfMore", "主動 ETF", "持有檔數增加 ≥ ", " 檔", "", "和 20 個交易日前比；新掛牌的 ETF 不算", "ge", (1, 2, 3, 4, 5, 8), 1),
+    ("tr5", "法人", "投信持股 ≥ ", PCT, "", "券商估計的投信持股佔股本", "ge", tuple(range(1, 31)), 5),
+    ("trUp", "法人", "投信近 20 日買超 ≥ 股本 ", PCT, "", "", "ge", FLOW, .5),
+    ("tr3", "法人", "投信連買 ≥ ", " 天", "", "", "ge", (2, 3, 4, 5, 6, 7, 8, 10, 15, 20), 3),
+    ("frUp", "法人", "外資近 20 日買超 ≥ 股本 ", PCT, "", "", "ge", (*FLOW, 7, 10), .5),
+    ("fr3", "法人", "外資連買 ≥ ", " 天", "", "", "ge", (2, 3, 4, 5, 6, 7, 8, 10, 15, 20), 3),
+    ("big", "大戶", "千張大戶增加 ≥ ", " 個百分點", "", "持股比例和 4 週前比", "ge", (.25, .5, 1, 1.5, 2, 3, 5, 10), 1),
+    ("ma60", "股價", "高於季線 ≥ ", PCT, "", "收盤價和 60 日均線比；0% 就是站上季線", "ge", (0, 2, 5, 10, 15, 20, 30, 50), 0),
+    ("strong", "股價", "近 60 日漲幅排前 ", PCT, "", "", "le", (5, 10, 15, 20, 25, 30, 40, 50), 30),
+    ("high", "股價", "離 60 日高點 ", PCT, " 內", "", "le", (2, 5, 10, 15, 20, 30), 10),
+    ("dip", "股價", "近 20 日跌 ≥ ", PCT, "", "", "ge", (5, 10, 15, 20, 25, 30, 40), 10),
+    ("calm", "股價", "波動最低的 ", PCT, "", "近 60 日每日漲跌幅的標準差", "le", (10, 20, 30, 40, 50, 60, 70, 80), 50),
+    ("cap", "規模", "市值 ≥ ", " 億", "", "", "ge", (30, 50, 100, 200, 300, 500, 1000, 2000, 5000), 100),
+    ("liquid", "規模", "日均成交 ≥ ", " 億", "", "近 20 日平均成交值", "ge", (.2, .3, .5, 1, 2, 3, 5, 10, 20, 50), 1),
+    ("notCrowded", "避開風險", "排除 ≥ ", " 檔", " ETF 的高波動股", "擁擠股：很多主動 ETF 持有，而且波動在前 30%", "lt", (3, 4, 5, 6, 8, 10, 15, 20), 6),
+    ("noInsider", "避開風險", "近 ", " 天", "沒有大股東申報賣出", "董監、經理人、大股東申報轉讓；贈與和信託不算", "ge", (10, 20, 30, 45, 60), 30),
+)]
+VER = f"{zlib.crc32(repr(CONDS).encode()):08x}"      # screener.json 和歷史樣本要是同一版定義，網頁才會拿來算
+
+
+def level(c, value=None):
+    """門檻值 → 第幾級；沒給就用預設。沒有門檻的條件一律 0。"""
+    if not c.steps:
+        return 0
+    return c.steps.index(c.default if value is None else value)
+
+
+def text(c, j):
+    return c.pre if not c.steps else f"{c.pre}{c.steps[j]:g}{c.unit}{c.post}"
+
+
+def quantize(c, v):
+    """數值陣列 → 級數：ge、lt 是「幾個門檻 ≤ 它」，le 是「第一個 ≥ 它的門檻」。沒有資料的給永遠不符合的那一級。"""
+    v = np.asarray(v, float)
+    steps = np.array(c.steps or (1,), float)
+    q = np.searchsorted(steps, np.nan_to_num(v, nan=0.0), side="left" if c.dir == "le" else "right")
+    return np.where(np.isnan(v), 0 if c.dir == "ge" else len(steps), q)
+
+
+def passes(c, q, j):
+    """級數 q 有沒有達到第 j 級門檻（網頁 app.js 的 scPass 同一套）。"""
+    return q > j if c.dir == "ge" else q <= j
+
+
+def encode(q):
+    """級數 → 字元：35（#）起，避開 JSON 要跳脫的引號與反斜線。"""
+    return "".join(chr(35 + int(k)) for k in q)
+
+
+def decode(t):
+    return np.frombuffer(t.encode("ascii"), np.uint8).astype(int) - 35
 
 
 # ── 讀資料 ──────────────────────────────────────────────────
@@ -263,29 +302,29 @@ class Data:
         self.etfs = sum(m.fillna(0) for m in cnt.values())
         old = sum(m.where(m.shift(20).notna()).fillna(0) for m in cnt.values())       # 20 天前就在的 ETF
         prev = sum(m.shift(20).fillna(0) for m in cnt.values())
-        self.etf_more = (old > prev).where(pd.Series(range(len(days)), index=days) >= 20)
+        self.etf_more = (old - prev).where(pd.Series(range(len(days)), index=days) >= 20)
         n = pd.Series(net).unstack().reindex(index=days, columns=self.codes).fillna(0)
         self.etf_daily = self.rebase(n)                                               # 每日增減股數
         self.etf_net = self.etf_daily.rolling(20, min_periods=20).sum()
 
     def load_buyback(self):
         rows = [p for p in bb.load_history() if p["code"] in self.shares.index and p["end"] >= self.days[0]]
-        self.buyback = {k: pd.DataFrame(False, index=self.days, columns=self.codes) for k in ("bb", "bbCancel", "bbBig")}
+        table = {k: np.zeros((len(self.days), len(self.codes))) for k in ("bb", "bbCancel", "bbBig")}      # bbBig＝預定佔股本 %
         self.bb_now = {}
         for p in rows:
             i, j = bisect.bisect_left(self.days, p["board"]), bisect.bisect_right(self.days, p["end"])
             plan = p["shares"] / self.shares[p["code"]] * 100
             k = self.codes.index(p["code"])
-            for name, ok in (("bb", True), ("bbCancel", p["purpose"] == 3), ("bbBig", plan >= 1)):
-                if ok:
-                    self.buyback[name].iloc[i:j, k] = True
+            for name, v in (("bb", 1), ("bbCancel", int(p["purpose"] == 3)), ("bbBig", plan)):
+                table[name][i:j, k] = np.maximum(table[name][i:j, k], v)
             if p["board"] <= self.last <= p["end"]:
                 if p["done"]:                                        # 提前買完的，今天的清單不該再列
                     if not any(q["code"] == p["code"] and not q["done"] and q["board"] <= self.last <= q["end"] for q in rows):
-                        for name in self.buyback:
-                            self.buyback[name].iloc[-1, k] = False
+                        for t in table.values():
+                            t[-1, k] = 0
                 else:
                     self.bb_now[p["code"]] = [p["purpose"], p["end"], round(plan, 2)]
+        self.buyback = {k: pd.DataFrame(t, index=self.days, columns=self.codes) for k, t in table.items()}
 
     def load_chips(self):
         d = self.chips_raw = remote(CHIPS, "chips.json")
@@ -306,71 +345,80 @@ class Data:
         self.insider = None
         if not d:
             return
-        self.insider = pd.DataFrame(0.0, index=self.days, columns=self.codes)
-        rows = [r for r in d["rows"] if r.get("sale") and r["c"] in self.shares.index]
-        for r in rows:
+        # 距離上次申報賣出過了幾天（不含當天）；資料起點以前的查不到，所以條件要從「起點＋門檻天數」才算數（lag）
+        last = pd.DataFrame(np.nan, index=self.days, columns=self.codes)
+        for r in sorted((r for r in d["rows"] if r.get("sale") and r["c"] in self.shares.index), key=lambda r: r["d"]):
             i = bisect.bisect_left(self.days, r["d"])
-            j = bisect.bisect_right(self.days, (date.fromisoformat(r["d"]) + timedelta(days=30)).isoformat())
-            self.insider.iloc[i:j, self.codes.index(r["c"])] = 1
-        since = (date.fromisoformat(min(r["d"] for r in d["rows"])) + timedelta(days=30)).isoformat()
+            if i < len(self.days):
+                last.iloc[i, self.codes.index(r["c"])] = date.fromisoformat(r["d"]).toordinal()
+        today = np.array([date.fromisoformat(d).toordinal() for d in self.days])[:, None]
+        since = min(r["d"] for r in d["rows"])
+        self.insider = (today - last.ffill() - 1).fillna(9999)
         self.insider = self.insider[self.insider.index >= since]
 
 
-def conditions(x):
-    """{代號: 真假表}。沒有資料的日子不放進索引；有資料但缺值的股票算不符合。"""
-    liq = lambda f: f.where(x.liquid.reindex(f.index))               # 排名只跟夠流動的股票比   # noqa: E731
-    top = lambda f, q: liq(f).rank(axis=1, pct=True) > q             # noqa: E731
+def streak(f):
+    """連續買超幾天。前 20 天還數不完，不算有資料。"""
+    pos = (f > 0).to_numpy()
+    out, run = np.zeros(pos.shape), np.zeros(pos.shape[1])
+    for i, row in enumerate(pos):
+        run = (run + 1) * row
+        out[i] = run
+    return pd.DataFrame(out, index=f.index, columns=f.columns).iloc[19:]
+
+
+def features(x):
+    """{條件代號: 數值表}，單位和 CONDS 的門檻相同。沒有資料的日子不放進索引；有資料但缺值的股票留 NaN。"""
     known = lambda f: f[f.notna().any(axis=1)]                       # noqa: E731
-    roll = lambda f, n: f.rolling(n, min_periods=n).sum()            # noqa: E731
-    out = {**x.buyback}
-    out["etf"], out["etf3"] = x.etfs >= 1, x.etfs >= 3
-    out["etfUp"] = known(x.etf_net) / x.shares * 100 >= .1
-    out["etfMore"] = known(x.etf_more).fillna(0).astype(bool)
-    out["tr5"] = known(x.trust_pct) >= 5
-    out["trUp"], out["frUp"] = known(roll(x.trust, 20)) >= .5, known(roll(x.foreign, 20)) >= .5
-    out["tr3"], out["fr3"] = (known(roll((f > 0).astype(float), 3)) == 3 for f in (x.trust, x.foreign))
+    rank = lambda f: f.where(x.liquid.reindex(f.index)).rank(axis=1, pct=True) * 100       # 只跟夠流動的股票排名   # noqa: E731
+    roll = lambda f: known(f.rolling(20, min_periods=20).sum())      # noqa: E731
+    out = {**x.buyback, "etf": x.etfs, "etfUp": known(x.etf_net) / x.shares * 100, "etfMore": known(x.etf_more),
+           "tr5": known(x.trust_pct), "trUp": roll(x.trust), "frUp": roll(x.foreign), "tr3": streak(x.trust), "fr3": streak(x.foreign),
+           "ma60": known(x.ma60) * 100, "strong": 100 - rank(known(x.ret60)), "high": -known(x.high60) * 100, "dip": -known(x.ret20) * 100,
+           "cap": x.cap, "liquid": x.value / 1e8}
     if x.chips_chg is not None:
-        out["big"] = known(x.chips_chg) >= 1
-    out["ma60"], out["high"] = known(x.ma60) > 0, known(x.high60) >= -.1
-    out["strong"], out["dip"] = top(known(x.ret60), .7), known(x.ret20) <= -.1
-    vol = known(x.vol60)
-    out["calm"] = liq(vol).rank(axis=1, pct=True) <= .5
-    out["cap"], out["liquid"] = x.cap >= 100, x.value >= 1e8
+        out["big"] = known(x.chips_chg)
+    out["calm"] = rank(known(x.vol60))
     etfs = x.etfs[x.etfs.index >= x.etfs.index[20]]
-    out["notCrowded"] = ~((etfs >= 6) & top(vol, .7).reindex(etfs.index))
+    out["notCrowded"] = etfs.where(out["calm"].reindex(etfs.index) > 70, 0)          # 波動不高的當成 0 檔，一定不擁擠
     if x.insider is not None:
-        out["noInsider"] = x.insider == 0
+        out["noInsider"] = x.insider
+    return {k: f.round(9) for k, f in out.items()}                   # 去掉浮點誤差，剛好等於門檻的才不會忽上忽下
+
+
+def levels(feats, day, codes):
+    """每個條件一個字串，第 i 個字元是第 i 檔股票的級數。那天沒有資料的條件一律給「不符合」（網頁再用 from 擋掉）。"""
+    out = []
+    for c in CONDS:
+        f = feats.get(c.id)
+        v = f.loc[day].reindex(codes) if f is not None and day in f.index else np.full(len(codes), np.nan)
+        out.append(encode(quantize(c, v)))
     return out
 
 
-def mask(conds, day, codes):
-    """每檔股票的條件位元。那天沒有資料的條件位元為 0（網頁用 from 擋掉）。"""
-    m = np.zeros(len(codes), dtype=np.int64)
-    for i, (cid, *_) in enumerate(CONDS):
-        f = conds.get(cid)
-        if f is not None and day in f.index:
-            m |= f.loc[day].reindex(codes).fillna(False).to_numpy(bool).astype(np.int64) << i
-    return m
+def default_mask(q):
+    """一檔股票各條件的級數字串 → 用預設門檻符合哪些（第 i 個位元＝第 i 個條件）；個股頁用。"""
+    return sum(1 << i for i, (c, k) in enumerate(zip(CONDS, decode(q))) if passes(c, k, level(c)))
 
 
 # ── 輸出 ────────────────────────────────────────────────────
-ROW_COLS = ["code", "name", "mkt", "mask", "close", "ret20", "high60", "value", "cap", "etfs", "etfNet",
+ROW_COLS = ["code", "name", "mkt", "q", "close", "ret20", "high60", "value", "cap", "etfs", "etfNet",
             "trustPct", "trust20", "foreign20", "big", "bigChg", "bb"]
-#  ret20/high60 %；value 日均成交（億）；cap 億；etfNet 近 20 日張；trust20/foreign20 佔股本 %；bb [目的, 期滿日, 預定佔股本%]
+#  q 各條件的級數（一個條件一個字元）；ret20/high60 %；value 日均成交（億）；cap 億；etfNet 近 20 日張；trust20/foreign20 佔股本 %；bb [目的, 期滿日, 預定佔股本%]
 
 
-def today_rows(x, conds):
+def today_rows(x, feats):
     d, inst = x.last, dict(load_inst()[-1:])
     codes = [c for c in x.codes if x.liquid.loc[d, c]]
     close = official(d, inst.get(d) or {})
-    m = mask(conds, d, codes)
+    q = ["".join(t) for t in zip(*levels(feats, d, codes))]
     num = lambda v, n: None if v is None or not np.isfinite(v) else round(float(v), n)     # noqa: E731
     at = lambda f, c: f.loc[d, c] if f is not None and d in f.index else None              # noqa: E731
     t20, f20 = x.trust.tail(20).sum(), x.foreign.tail(20).sum()
-    return [[c, x.uni[c]["name"], int(x.uni[c]["market"] != "上市"), int(k), close.get(c) or num(x.close.loc[d, c], 2),
+    return [[c, x.uni[c]["name"], int(x.uni[c]["market"] != "上市"), k, close.get(c) or num(x.close.loc[d, c], 2),
              num(at(x.ret20, c) * 100, 1), num(at(x.high60, c) * 100, 1), num(at(x.value, c) / 1e8, 2), num(at(x.cap, c), 0),
              int(at(x.etfs, c) or 0), num((at(x.etf_net, c) or 0) / 1000, 0), num(at(x.trust_pct, c), 1), num(t20[c], 2), num(f20[c], 2),
-             num(at(x.chips, c), 1), num(at(x.chips_chg, c), 1), x.bb_now.get(c)] for c, k in zip(codes, m)]
+             num(at(x.chips, c), 1), num(at(x.chips_chg, c), 1), x.bb_now.get(c)] for c, k in zip(codes, q)]
 
 
 def sample_days(days):
@@ -379,8 +427,8 @@ def sample_days(days):
     return [d for d in out if d >= SAMPLE_START]
 
 
-def build_history(x, conds):
-    """每週一列：[日期, 大盤報酬, 條件位元, 各股報酬]；報酬單位 0.1%，從隔一個交易日收盤買進起算。"""
+def build_history(x, feats):
+    """每週一列：[日期, 大盤報酬, 各條件的級數字串, 各股報酬]；報酬單位 0.1%，從隔一個交易日收盤買進起算。"""
     px, idx = x.close.to_numpy(), x.twii.to_numpy()
     rows = []
     for d in sample_days(x.days):
@@ -399,28 +447,35 @@ def build_history(x, conds):
             else:
                 r.append(None)
                 w.append(None)
-        rows.append([d, w, [int(v) for v in mask(conds, d, codes)], r])
+        rows.append([d, w, levels(feats, d, codes), r])
     return rows
 
 
 def dump_history(rows):
-    head = json.dumps({"horizons": HORIZONS, "conds": [c[0] for c in CONDS]}, ensure_ascii=False)[:-1]
+    head = json.dumps({"horizons": HORIZONS, "ver": VER})[:-1]
     body = ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows)
     return f'{head}, "rows": [\n{body}\n]}}\n'
 
 
-def score(rows, bits, first="", h=1):
-    """勾選 bits 的歷史成績（和網頁 app.js 的 scScore 同一套算法，測試會互相核對）。
+def first_day(meta, j):
+    """這個條件用第 j 級門檻時，從哪一天起才有資料。"""
+    if not meta["from"] or not meta.get("lag"):
+        return meta["from"]
+    return (date.fromisoformat(meta["from"]) + timedelta(days=meta["steps"][j])).isoformat()
+
+
+def score(rows, sel, first="", h=1):
+    """sel＝[(第幾個條件, 第幾級門檻), …] 的歷史成績（和網頁 app.js 的 scScore 同一套算法，測試會互相核對）。
 
     回傳 (週數, 平均檔數, 平均報酬, 比同一天全部股票多, 比大盤多, t, 前半段, 後半段)，單位 %。
     t 用 Newey-West：相鄰幾週的持有期間重疊，不是獨立樣本。
     """
     ex, own, mk, n = [], [], [], []
-    for d, w, m, r in rows:
+    for d, w, q, r in rows:
         if d < first or r[h] is None:
             continue
         v = np.array([np.nan if a is None else a for a in r[h]], float)
-        pick = (np.array(m) & bits) == bits
+        pick = np.logical_and.reduce([passes(CONDS[i], decode(q[i]), j) for i, j in sel])
         if not np.isfinite(v[pick]).any():
             continue
         own.append(np.nanmean(v[pick]))
@@ -450,26 +505,31 @@ def main(argv=None):
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"選股資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
-    conds = conditions(x)
+    feats = features(x)
     old = bb._jload(HISTORY) or {}
     need = [d for d in sample_days(x.days) if x.days.index(d) + 1 + HORIZONS[0] < len(x.days)]
-    stale = [c[0] for c in CONDS] != old.get("conds") or not old.get("rows") or old["rows"][-1][0] < need[-1]
+    stale = old.get("ver") != VER or not old.get("rows") or old["rows"][-1][0] < need[-1]
     rows = old.get("rows")
     if stale or a.history:
-        rows = build_history(x, conds)
+        rows = build_history(x, feats)
         bb._write(HISTORY, dump_history(rows))
-    meta = [{"id": cid, "group": g, "label": lab, "hint": hint, "from": str(conds[cid].index[0]) if cid in conds else None}
-            for cid, g, lab, hint in CONDS]
-    out = {"date": x.last, "conds": meta, "cols": ROW_COLS, "rows": today_rows(x, conds)}
+    meta = [{**{k: v for k, v in c._asdict().items() if k != "default"}, "def": level(c),
+             "from": str(feats[c.id].index[0]) if c.id in feats else None} for c in CONDS]
+    for m in meta:
+        if m["id"] == "noInsider":
+            m["lag"] = 1
+    out = {"date": x.last, "ver": VER, "conds": meta, "cols": ROW_COLS, "rows": today_rows(x, feats)}
     changed = bb._write(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
     print(f"選股：{x.last}，{len(out['rows'])} 檔，{sum(c['from'] is not None for c in meta)} 個條件"
           f"（{'已更新' if changed else '無變動'}）；歷史樣本 {len(rows)} 週，到 {rows[-1][0]}{'，已重算' if stale or a.history else ''}")
     if a.report:
         print(f"{'條件':<16}今天  起算日      週數 平均檔數  20日報酬  比全部股票  比大盤   t   前半／後半")
-        for i, c in enumerate(meta):
-            if c["from"]:
-                k, n, own, ex, mk, t, a1, b1 = score(rows, 1 << i, c["from"])
-                print(f"{c['label']:<16}{sum(r[3] >> i & 1 for r in out['rows']):>4}  {c['from']} {k:>4} {n:>6.0f} "
+        for i, (c, m) in enumerate(zip(CONDS, meta)):
+            if m["from"]:
+                j = level(c)
+                k, n, own, ex, mk, t, a1, b1 = score(rows, [(i, j)], first_day(m, j))
+                now = sum(bool(passes(c, decode(r[3])[i], j)) for r in out["rows"])
+                print(f"{text(c, j):<16}{now:>4}  {first_day(m, j)} {k:>4} {n:>6.0f} "
                       + (f"{own:>+8.1f} {ex:>+9.2f} {mk:>+8.1f} {t or 0:>+6.1f} {a1 or 0:>+6.1f} {b1:>+6.1f}" if k else ""))
 
 

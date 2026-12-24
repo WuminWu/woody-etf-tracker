@@ -2,8 +2,8 @@
 """
 screener_alert.py — 你存的選股條件，每天有新股票符合就發 Telegram。
 
-    python screener_alert.py --add "https://woody-etf-tracker.pages.dev/#tab=screen&sc=bb.etf"
-    python screener_alert.py --add bb.etf --name 庫藏股加ETF     # 直接寫條件代號也可以
+    python screener_alert.py --add "https://woody-etf-tracker.pages.dev/#tab=screen&sc=bb,etf:3"
+    python screener_alert.py --add bb,etf:3 --name 庫藏股加ETF   # 直接寫也可以；冒號後面是門檻，不寫就用預設
     python screener_alert.py --list                             # 看存了哪些、各有幾檔
     python screener_alert.py --remove 1                         # 刪掉第 1 組
     python screener_alert.py --dry-run                          # 只印出今天會發什麼，不發也不記錄
@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import unquote
 
 from dotenv import load_dotenv
 
@@ -54,36 +55,69 @@ def save_watch(watches):
     bb._write(WATCH, json.dumps({"watches": watches}, ensure_ascii=False, indent=1) + "\n")
 
 
-def parse_conds(text, ids):
-    """選股頁網址或 bb.etf → ['bb', 'etf']（照網頁順序）。"""
+def parse_conds(text):
+    """選股頁網址或 bb,etf:3 → ['bb', 'etf:3']（照網頁順序，門檻一律寫出來，以後預設值改了也不受影響）。
+
+    舊寫法用「.」分隔、沒有門檻（bb.etf3），照樣認得。
+    """
+    text = unquote(text)
     m = re.search(r"[#&?]sc=([^&\s]+)", text)
     if not m and "://" in text:
         raise RuntimeError("網址裡沒有條件，請先在選股頁勾選，再複製網址")
-    got = [c for c in re.split(r"[.,\s]+|%2E|%2C", m.group(1) if m else text, flags=re.I) if c]
-    bad = [c for c in got if c not in ids]
-    if bad or not got:
-        raise RuntimeError(f"沒有這個條件：{'、'.join(bad)}。可用的：{' '.join(ids)}")
-    return [i for i in ids if i in got]
+    text = m.group(1) if m else text
+    parts = [p for p in re.split(r"[,\s]+" if re.search(r"[,:]", text) else r"[.\s]+", text) if p]
+    known, out = {c.id: c for c in screener.CONDS}, {}
+    for part in parts:
+        cid, _, value = ("etf:3" if part == "etf3" else part).partition(":")
+        c = known.get(cid)
+        if not c:
+            raise RuntimeError(f"沒有這個條件：{cid}。可用的：{' '.join(known)}")
+        if value and not c.steps:
+            raise RuntimeError(f"「{c.pre}」沒有門檻可以調")
+        try:
+            out[cid] = f"{cid}:{c.steps[screener.level(c, float(value) if value else None)]:g}" if c.steps else cid
+        except ValueError:
+            raise RuntimeError(f"「{c.pre}」沒有 {value} 這個門檻，可用的：{' '.join(f'{v:g}' for v in c.steps)}") from None
+    if not out:
+        raise RuntimeError("沒有寫條件")
+    return [out[i] for i in known if i in out]
+
+
+def pick(token):
+    """'etf:3' → (第幾個條件, 第幾級門檻)；清單裡可能是舊寫法，先正規化。"""
+    cid, _, value = parse_conds(token)[0].partition(":")
+    i = next(i for i, c in enumerate(screener.CONDS) if c.id == cid)
+    return i, screener.level(screener.CONDS[i], float(value) if value else None)
+
+
+def label(token):
+    i, j = pick(token)
+    return screener.text(screener.CONDS[i], j)
 
 
 # ── 比對 ────────────────────────────────────────────────────
 class Today:
     def __init__(self, data):
+        if data.get("ver") != screener.VER:
+            raise RuntimeError("screener.json 是舊版條件算的，請先跑 python screener.py")
         self.date, self.conds = data["date"], data["conds"]
-        self.ids = [c["id"] for c in self.conds]
-        self.label = {c["id"]: c["label"] for c in self.conds}
         self.rows = [dict(zip(data["cols"], r)) for r in data["rows"]]
-
-    def bits(self, conds):
-        return sum(1 << self.ids.index(c) for c in conds)
+        self.q = [screener.decode(r["q"]) for r in self.rows]
 
     def match(self, conds):
-        b = self.bits(conds)
-        return [r for r in self.rows if r["mask"] & b == b]
+        sel = [pick(t) for t in conds]
+        return [r for r, q in zip(self.rows, self.q) if all(screener.passes(screener.CONDS[i], q[i], j) for i, j in sel)]
 
     def missing(self, conds):
-        """今天沒有資料的條件：整個市場沒有一檔符合，是來源沒抓到，不是真的都不符合。"""
-        return [c for c in conds if c not in self.ids or not self.match([c])]
+        """今天沒有資料的條件：連最鬆的門檻都整個市場沒有一檔符合，是來源沒抓到，不是真的都不符合。"""
+        out = []
+        for t in conds:
+            i, _ = pick(t)
+            c = screener.CONDS[i]
+            loosest = 0 if c.dir == "ge" else len(c.steps) - 1
+            if not any(screener.passes(c, q[i], loosest) for q in self.q):
+                out.append(t)
+        return out
 
 
 def is_new(watch, code):
@@ -98,17 +132,18 @@ def remember(watch, day, codes):
     watch["seen"] = {c: d for c, d in sorted(seen.items()) if d >= watch["runs"][0]}
 
 
-def title(watch, today):
-    return watch.get("name") or "＋".join(today.label.get(c, c) for c in watch["conds"])
+def title(watch):
+    return watch.get("name") or "＋".join(label(t) for t in watch["conds"])
 
 
 def record(today, conds):
     """這組條件過去的成績，一行。"""
     h = bb._jload("screener_history.json")
-    if not h or h["conds"] != today.ids:
+    if not h or h["ver"] != screener.VER:
         return ""
-    first = max(c["from"] or "9999" for c in today.conds if c["id"] in conds)
-    k, _, _, ex, _, t, *_ = screener.score(h["rows"], today.bits(conds), first)
+    sel = [pick(t) for t in conds]
+    first = max(screener.first_day(today.conds[i], j) or "9999" for i, j in sel)
+    k, _, _, ex, _, t, *_ = screener.score(h["rows"], sel, first)
     if k < 12 or t is None:
         return "過去成績：樣本太少，看不出好壞"
     return f"過去 {k} 週抱 20 日：平均比全部股票 {ex:+.1f}%" + ("，看不出差異" if abs(t) < 2 else f"（t 值 {t:.1f}）")
@@ -128,12 +163,12 @@ def stock_line(r):
 
 
 def section(watch, today, rows, new):
-    lines = [f"【{title(watch, today)}】新符合 {len(new)} 檔（共 {len(rows)} 檔）"]
+    lines = [f"【{title(watch)}】新符合 {len(new)} 檔（共 {len(rows)} 檔）"]
     lines += [stock_line(r) for r in new[:SHOW]]
     if len(new) > SHOW:
         lines.append(f"…另有 {len(new) - SHOW} 檔，請看網頁")
     rec = record(today, watch["conds"])
-    return "\n".join(lines + ([rec] if rec else []) + [site_link(tab="screen", sc=".".join(watch["conds"]))])
+    return "\n".join(lines + ([rec] if rec else []) + [site_link(tab="screen", sc=",".join(parse_conds(",".join(watch["conds"])))).replace("%2C", ",").replace("%3A", ":")])
 
 
 def check(watches, today):
@@ -144,7 +179,7 @@ def check(watches, today):
             continue                                                 # 這天檢查過了
         gone = today.missing(w["conds"])
         if gone:
-            safe_print(f"  「{title(w, today)}」今天不比對：{'、'.join(today.label.get(c, c) for c in gone)} 沒有資料")
+            safe_print(f"  「{title(w)}」今天不比對：{'、'.join(label(t) for t in gone)} 沒有資料")
             continue
         rows = sorted(today.match(w["conds"]), key=lambda r: -(r["value"] or 0))
         new = [r for r in rows if is_new(w, r["code"])]
@@ -176,23 +211,23 @@ def main(argv=None):
             raise RuntimeError("沒有 screener.json，請先跑 python screener.py")
         today = Today(data)
         if a.add:
-            conds = parse_conds(a.add, today.ids)
-            if any(w["conds"] == conds for w in watches):
+            conds = parse_conds(a.add)
+            if any(parse_conds(",".join(w["conds"])) == conds for w in watches):
                 raise RuntimeError("這組條件已經存過了")
             w = {"name": a.name or "", "conds": conds, "runs": [], "seen": {}}
             rows = today.match(conds)
             remember(w, today.date, [r["code"] for r in rows])
             save_watch(watches + [w])
-            safe_print(f"已存：{title(w, today)}。目前 {len(rows)} 檔符合（不通知），下一個交易日起有新的才發 Telegram")
+            safe_print(f"已存：{title(w)}。目前 {len(rows)} 檔符合（不通知），下一個交易日起有新的才發 Telegram")
         elif a.remove is not None:
             if not 1 <= a.remove <= len(watches):
                 raise RuntimeError(f"沒有第 {a.remove} 組，目前共 {len(watches)} 組")
             w = watches.pop(a.remove - 1)
             save_watch(watches)
-            safe_print(f"已刪除：{title(w, today)}")
+            safe_print(f"已刪除：{title(w)}")
         elif a.list:
             for i, w in enumerate(watches, 1):
-                safe_print(f"{i}. {title(w, today)}　{'.'.join(w['conds'])}　目前 {len(today.match(w['conds']))} 檔，上次檢查 {w['runs'][-1]}")
+                safe_print(f"{i}. {title(w)}　{','.join(w['conds'])}　目前 {len(today.match(w['conds']))} 檔，上次檢查 {w['runs'][-1]}")
             if not watches:
                 safe_print("還沒有存任何條件")
         elif watches:

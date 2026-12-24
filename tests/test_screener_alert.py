@@ -17,16 +17,25 @@ import build_site   # noqa: E402
 import screener as sc   # noqa: E402
 import screener_alert as sa   # noqa: E402
 
-CONDS = [{"id": i, "label": f"條件{i}", "from": "2026-01-02"} for i in ("bb", "etf", "ma60")]
+BITS = ("bb", "etf", "ma60")          # 測試裡用位元表示一檔股票符合哪幾個條件：1＝庫藏股、2＝有 ETF 持有、4＝站上季線
 D = [f"2026-12-{d:02d}" for d in (14, 15, 16, 17, 18, 21, 22, 23)]
 
 
-def data(day, **masks):
+def levels(mask):
+    """符合的給最高一級，不符合的給永遠不符合那一級。"""
+    q = [0 if c.dir == "ge" else len(c.steps) for c in sc.CONDS]
+    for i, cid in enumerate(BITS):
+        k = next(k for k, c in enumerate(sc.CONDS) if c.id == cid)
+        q[k] = (len(sc.CONDS[k].steps) or 1) if mask >> i & 1 else 0
+    return sc.encode(q)
+
+
+def data(day, ver=sc.VER, **masks):
     row = dict.fromkeys(sc.ROW_COLS)
     row.update(close=100.0, value=1.0, etfs=2, ret20=3.21, trustPct=0.0, bb=[3, "2027-02-23", 1.0])
-    # 9999 三個條件都符合但代號不會出現在被檢查的組合以外；讓「整個市場都沒有」不成立
-    rows = [{**row, "code": c[1:], "name": "股" + c[1:], "mask": m} for c, m in masks.items()]
-    return {"date": day, "conds": CONDS, "cols": sc.ROW_COLS, "rows": [[r[k] for k in sc.ROW_COLS] for r in rows]}
+    rows = [{**row, "code": c[1:], "name": "股" + c[1:], "q": levels(m)} for c, m in masks.items()]
+    conds = [{"id": c.id, "from": "2026-01-02"} for c in sc.CONDS]
+    return {"date": day, "ver": ver, "conds": conds, "cols": sc.ROW_COLS, "rows": [[r[k] for k in sc.ROW_COLS] for r in rows]}
 
 
 @pytest.fixture
@@ -48,19 +57,36 @@ def env(tmp_path, monkeypatch):
 
 
 def test_parse_conds():
-    ids = ["bb", "etf", "ma60"]
-    for text in ("https://x.dev/#tab=screen&sc=ma60.bb", "https://x.dev/#sc=ma60%2Ebb&tab=screen", "ma60.bb", "bb, ma60"):
-        assert sa.parse_conds(text, ids) == ["bb", "ma60"]
-    for text in ("https://x.dev/#tab=screen", "bb.xyz", ""):
+    for text in ("https://x.dev/#tab=screen&sc=ma60.bb", "https://x.dev/#sc=ma60%2Cbb&tab=screen", "ma60.bb", "bb, ma60", "bb,ma60:0"):
+        assert sa.parse_conds(text) == ["bb", "ma60:0"]                       # 門檻一律寫出來
+    assert sa.parse_conds("https://x.dev/#tab=screen&sc=etf%3A3,trUp:0.5") == ["etf:3", "trUp:0.5"]
+    assert sa.parse_conds("bb.etf3") == ["bb", "etf:3"]                       # 舊網址
+    for text in ("https://x.dev/#tab=screen", "bb.xyz", "", "etf:99", "etf:abc", "bb:1"):
         with pytest.raises(RuntimeError):
-            sa.parse_conds(text, ids)
+            sa.parse_conds(text)
+
+
+def test_old_watch_file_still_works(env):
+    """門檻可調以前存的清單沒有寫門檻：當成預設值，而且要認得和新寫法是同一組。"""
+    with open(sa.WATCH, "w", encoding="utf-8") as f:
+        json.dump({"watches": [{"name": "", "conds": ["bb", "etf"], "runs": [D[0]], "seen": {"1101": D[0]}}]}, f)
+    assert env(D[0], "--add", "bb,etf:1", _1101=3)[0] == 1                    # 已經存過了
+    sent = env(D[1], _1101=3, _2330=3)[1]
+    assert len(sent) == 1 and "2330" in sent[0] and "主動 ETF 持有 ≥ 1 檔" in sent[0] and "sc=bb,etf:1" in sent[0]
+
+
+def test_stale_screener_file_is_refused(env, tmp_path):
+    """條件改版後 screener.json 還沒重算：級數的意思不同，不能拿來比對。"""
+    env(D[0], "--add", "bb", _1101=1)
+    (tmp_path / "screener.json").write_text(json.dumps(data(D[1], ver="old", _1101=1, _2330=1)), encoding="utf-8")
+    assert sa.main([]) == 1 and env.sent == []
 
 
 def test_only_new_matches_are_sent_once(env):
     assert env(D[0], "--add", "bb.etf", _1101=3, _2330=1) == (0, [])          # 存的當下已符合的不通知
     code, sent = env(D[1], _1101=3, _2330=3)
     assert code == 0 and len(sent) == 1 and "2330" in sent[0] and "1101" not in sent[0]
-    assert "新符合 1 檔（共 2 檔）" in sent[0] and "sc=bb.etf" in sent[0]
+    assert "新符合 1 檔（共 2 檔）" in sent[0] and "sc=bb,etf:1" in sent[0]
     assert env(D[1], _1101=3, _2330=3, _2454=3) == (0, [])                    # 同一天不發第二次
     code, sent = env(D[2], _1101=3, _2330=3, _2454=3)                         # 前一天發送後才符合的，隔天補通知
     assert len(sent) == 1 and "2454" in sent[0] and "2330" not in sent[0]
@@ -109,7 +135,7 @@ def test_two_sets_and_long_list(env):
     code, sent = env(D[1], **many)
     assert len(sent) == 1 and sent[0].count("【") == 2 and "【我的組合】" in sent[0] and "另有 5 檔" in sent[0]
     assert env(D[1], "--remove", "1", **many)[0] == 0 and env(D[1], "--remove", "9", **many)[0] == 1
-    assert [w["conds"] for w in sa.load_watch()] == [["etf"]]
+    assert [w["conds"] for w in sa.load_watch()] == [["etf:1"]]
 
 
 def test_broken_file_is_never_overwritten(env):

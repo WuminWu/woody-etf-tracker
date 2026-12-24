@@ -79,9 +79,10 @@ def test_pages_agree_with_the_screener(pages):
     if d["date"] != shared["date"]:
         pytest.skip("兩個檔案不是同一天產生的")
     assert [c for c, _ in shared["conds"]] == [c["id"] for c in d["conds"]]
+    assert ["etf", "主動 ETF 持有 ≥ 1 檔"] in shared["conds"]
     for r in (dict(zip(d["cols"], r)) for r in d["rows"]):
         s = stocks[r["code"]]
-        assert s["mask"] == r["mask"], r["code"]
+        assert s["mask"] == sp.screener.default_mask(r["q"]), r["code"]
         assert sum(e[1] > 0 or e[2] > 0 for e in s.get("etf", [])) == r["etfs"], r["code"]
 
 
