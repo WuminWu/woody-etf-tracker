@@ -104,6 +104,7 @@ Get-ScheduledTask -TaskName "ETF_Tracker_Daily_Update" | Get-ScheduledTaskInfo
 python non_active_flow.py [--date 2026-12-17] [--min 2 --top 30]    # 投信買賣超殘留
 python passive_rebalance.py --list                                   # 被動 ETF 換股公告
 python trust_flow.py 2308 6531 [--since 2m] [--no-daily]            # 個股投信拆解：誰在買賣、是不是停損
+python trust_holding_rank.py [--top 100 --min-cap 100]              # 全市場投信持股比例排行＋回檔驗證（首次約 10 分鐘）
 python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 30d   # 某檔個股被哪些主動 ETF 買賣
 python period_flow_report.py / active_flow_analysis.py              # 研究用，不在排程
 ```
