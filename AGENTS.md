@@ -27,6 +27,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
             ──update_cost_basis.py▶ cost_basis.json（平均成本法的經理人估計成本）
             ──daily/weekly_digest.py─▶ digests*.json ＋ Telegram
             ──etf_reports.py──────▶ etf_reports/<代號>.json（單檔日報週報，由 snapshots 重算）
+            ──scale_history.py────▶ scale_history/<代號>.json（網頁點「基金規模」的近一年股價＋規模走勢）
 證交所／櫃買 ──institutional.py───▶ institutional/<日>.json（三大法人、融資融券、期貨留倉）
 券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 被動 ETF 官網 ─passive_holdings.py▶ passive_snapshots/<日>.json（規模>=500 億的 15 檔）
@@ -58,6 +59,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `stock_splits.py` | 個股分割／大額配股對照表（`trust_flow`／`foreign_flow`／`holder_flow` 換算用） |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `foreign_flow.py` | 個股外資賣壓與下跌歸因：β×大盤、三大法人分月、外資持股%／借券／融資、全市場名次（連網，快取 `price_cache/foreign/`） |
+| `scale_history.py` | 每檔 ETF 近一年「收盤價＋單位數＋規模」→ `scale_history/`。投信數字以前的日子用集保每週單位數估（來源欄 1）；集保只能回查一年，`--backfill` 才連線 |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
 | `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
@@ -70,7 +72,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
 
-大量資料目錄：`holdings/`（~3,500 檔原始快照）、`snapshots/`、`institutional/`、`passive_snapshots/`、`etf_reports/`。**不要整個目錄讀進來**，用 Grep／指定日期讀。
+大量資料目錄：`holdings/`（~3,500 檔原始快照）、`snapshots/`、`institutional/`、`passive_snapshots/`、`etf_reports/`、`scale_history/`。**不要整個目錄讀進來**，用 Grep／指定日期讀。
 
 ---
 
@@ -149,7 +151,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 1. 找最像的 `check_and_update_*.py`（來源類型 A–Q 對照表在交接文件開頭）複製成 `check_and_update_<新代號>.py`，改常數與 `CFG = FundConfig(...)`。**一定要驗證官網的資料日期**：拿不到或不是預期持股日就不寫入、發「⏳ 尚未更新」，**絕不拿今天或前一交易日頂替**。
 2. `etfs.json` 加一筆（`code/name/fullName/shortName/group/t1/ipo/dist/risk/riskVerified`，海外型 `group="overseas"`，持股日晚一天的 `t1=true`）。
 3. `index.html` 的 `app.js?v=N` +1（破快取）。
-4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。
+4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。接的是早就掛牌的 ETF，另跑 `python scale_history.py --backfill <代號>` 補走勢圖的歷史。
 5. 跑 `python -m pytest -q tests`（`test_registry.py` 會檢查 etfs.json 與爬蟲檔一致），commit + push。
 - 現況：TWSE 清單已全接完；**D 系列債券／上櫃主動式未盤點**。
 

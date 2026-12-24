@@ -40,6 +40,7 @@ GLOBS = [
     os.path.join("snapshots", "*.json"),
     os.path.join("institutional", "*.json"),   # 三大法人（institutional/_raw/ 是暫存，不發布）
     os.path.join("etf_reports", "*.json"),    # 個別 ETF 日報／週報（etf_reports.py 產生）
+    os.path.join("scale_history", "*.json"),  # 近一年股價＋基金規模走勢（scale_history.py 產生）
 ]
 
 

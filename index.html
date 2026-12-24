@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=24">
+    <link rel="stylesheet" href="style.css?v=25">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -644,6 +644,35 @@
         </div>
     </dialog>
 
+    <!-- 近一年股價＋基金規模走勢（點標題列的「基金規模」「市值」開啟；app.js openScaleModal） -->
+    <dialog id="scale-modal" class="modal-box scale-modal" aria-labelledby="scale-modal-title" closedby="any">
+        <div class="modal-header">
+            <h1 id="scale-modal-title">股價與基金規模</h1>
+            <form method="dialog">
+                <button class="modal-close" aria-label="關閉"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        <div class="modal-body">
+            <div class="scale-controls">
+                <div class="inst-seg" role="group" aria-label="期間">
+                    <button type="button" data-months="3">3 個月</button>
+                    <button type="button" data-months="6">6 個月</button>
+                    <button type="button" data-months="12">1 年</button>
+                </div>
+                <div class="inst-seg" role="group" aria-label="基金規模單位">
+                    <button type="button" data-metric="units">規模看張數</button>
+                    <button type="button" data-metric="cap">看市值（億）</button>
+                </div>
+            </div>
+            <div id="scale-chart" class="scale-chart" role="group" tabindex="0"></div>
+            <p id="scale-note" class="scale-note"></p>
+            <details class="scale-details">
+                <summary>看每日數字</summary>
+                <div id="scale-table"></div>
+            </details>
+        </div>
+    </dialog>
+
     <!-- 經理人卡片放大圖 -->
     <dialog id="lightbox" class="lightbox" aria-label="00981A 經理人卡" closedby="any">
         <form method="dialog">
@@ -655,6 +684,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=77"></script>
+    <script src="app.js?v=78"></script>
 </body>
 </html>

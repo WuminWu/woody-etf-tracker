@@ -1004,6 +1004,65 @@ dialog.modal-box::backdrop {
 .clickable-stock:hover .stock-id::after { opacity: 0.7; }
 
 
+/* ── 近一年股價＋基金規模走勢 ─────────────────────────────── */
+.scale-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.scale-open > span { text-decoration: underline dotted; text-decoration-color: rgba(148, 163, 184, 0.6); text-underline-offset: 4px; }
+.scale-open:hover { color: var(--text-primary); }
+.scale-open:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; border-radius: 0.25rem; }
+.scale-open-hint { font-size: 0.8em; color: #60a5fa; }
+
+dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
+.scale-controls { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; margin-bottom: 0.9rem; }
+.scale-chart { position: relative; touch-action: pan-y; border-radius: 0.5rem; }
+.scale-chart:focus-visible { outline: 2px solid #60a5fa; outline-offset: 4px; }
+.scale-panel + .scale-panel { margin-top: 0.9rem; }
+.scale-panel svg { display: block; }
+.scale-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.4rem; font-size: 0.88rem; margin-bottom: 0.15rem; }
+.scale-key { flex: none; width: 14px; height: 3px; border-radius: 2px; align-self: center; }
+.scale-unit { color: var(--text-secondary); font-size: 0.8rem; margin-left: -0.4rem; }
+.scale-stat { margin-left: 0.3rem; }
+.scale-range { color: var(--text-secondary); font-size: 0.78rem; margin-left: auto; }
+.scale-grid { stroke: rgba(148, 163, 184, 0.16); stroke-width: 1; shape-rendering: crispEdges; }
+.scale-tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.scale-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.scale-line-est { stroke-dasharray: 5 5; stroke-linecap: butt; }
+.scale-est-dot { fill: #1c2738; stroke-width: 1.5; }
+.scale-dot { stroke: #1c2738; stroke-width: 2; }
+.scale-cross { stroke: rgba(226, 232, 240, 0.5); stroke-width: 1; }
+.scale-tip {
+    position: absolute;
+    top: 1.6rem;
+    z-index: 2;
+    padding: 0.5rem 0.7rem;
+    background: rgba(11, 15, 25, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.scale-tip-date, .scale-tip-note { color: var(--text-secondary); font-size: 0.76rem; }
+.scale-tip-row { display: flex; align-items: center; gap: 0.4rem; }
+.scale-tip-row > span:last-child { color: var(--text-secondary); }
+.scale-note { margin-top: 0.8rem; color: var(--text-secondary); font-size: 0.78rem; line-height: 1.6; }
+.scale-legend svg { vertical-align: middle; margin-right: 0.3rem; }
+.scale-details { margin-top: 0.7rem; font-size: 0.85rem; }
+.scale-details summary { cursor: pointer; color: #60a5fa; width: fit-content; }
+.scale-empty { padding: 2rem 1rem; text-align: center; color: var(--text-secondary); }
+@media (max-width: 768px) {
+    dialog.scale-modal { width: calc(100% - 1rem); padding: 1rem 0.9rem; border-radius: 1rem; }
+    .scale-range { margin-left: 0; flex-basis: 100%; }
+}
+
 /* ── 三大法人買賣超 tab ─────────────────────────────────── */
 .inst-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
 .inst-picker { display: flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: 0.85rem; }
@@ -1059,14 +1118,14 @@ dialog.modal-box::backdrop {
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
-    :is(#tab-inst, #tab-trust) table { display: table; }
-    :is(#tab-inst, #tab-trust) thead { display: table-header-group; }
-    :is(#tab-inst, #tab-trust) tbody { display: table-row-group; }
-    :is(#tab-inst, #tab-trust) thead tr { position: static; }
-    :is(#tab-inst, #tab-trust) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
-    :is(#tab-inst, #tab-trust) th, :is(#tab-inst, #tab-trust) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
-    :is(#tab-inst, #tab-trust) td:before { content: none; }
-    :is(#tab-inst, #tab-trust) .inst-table .align-right { text-align: right !important; }
+    :is(#tab-inst, #tab-trust, #scale-table) table { display: table; }
+    :is(#tab-inst, #tab-trust, #scale-table) thead { display: table-header-group; }
+    :is(#tab-inst, #tab-trust, #scale-table) tbody { display: table-row-group; }
+    :is(#tab-inst, #tab-trust, #scale-table) thead tr { position: static; }
+    :is(#tab-inst, #tab-trust, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+    :is(#tab-inst, #tab-trust, #scale-table) th, :is(#tab-inst, #tab-trust, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-inst, #tab-trust, #scale-table) td:before { content: none; }
+    :is(#tab-inst, #tab-trust, #scale-table) .inst-table .align-right { text-align: right !important; }
     :is(#tab-inst, #tab-trust) .inst-table th.inst-group { text-align: center !important; }
     :is(#tab-inst, #tab-trust) .table-container { overflow-x: auto; }
     :is(#tab-inst, #tab-trust) .inst-hide-sm { display: none; }

@@ -64,6 +64,7 @@ jobs:
           python record_common_actions.py || true
           python export_history.py || true
           python export_snapshots.py || true
+          python scale_history.py || true
           python big_move_alert.py || true
           python fund_flow_alert.py || true
           python daily_digest.py || true
@@ -77,6 +78,7 @@ jobs:
           git add data_*.json holdings/
           [ -f history.json ] && git add history.json || echo "history.json not produced this run, skipping"
           [ -d snapshots ] && git add snapshots/ || echo "snapshots/ not produced this run, skipping"
+          [ -d scale_history ] && git add scale_history/ || echo "scale_history/ not produced this run, skipping"
           [ -f last_digest.txt ] && git add last_digest.txt || echo "no digest marker yet"
           [ -f last_digest_overseas.txt ] && git add last_digest_overseas.txt || echo "no overseas marker yet"
           [ -f digests.json ] && git add digests.json || echo "no digests.json yet"
