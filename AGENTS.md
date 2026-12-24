@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-24（`python -m pytest -q tests` → 234 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-25（`python -m pytest -q tests` → 244 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -60,6 +60,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `buyback.py` | 庫藏股：網頁「庫藏股」分頁與歷史資料庫（只增不刪）。`active_on(日期)` 回傳當天已公告、還在買回期間的案件，回測／選股用 |
 | `screener.py` | 網頁「選股」分頁。條件定義只有一份（`CONDS`＋`conditions()`），今天的清單和歷史成績共用；`--report` 印每個條件的成績。改條件定義或順序後要跑 `--history` 重算樣本 |
+| `screener_alert.py` | 使用者存的選股條件有新股票符合就發 Telegram（晚間那輪呼叫）。條件在本機的 `screener_watch.json`，**私人設定，不可提交，也不要寫進文件或 commit** |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
 | `bigholder_export.py` | 網頁「大量持股申報」分頁。不自己抓：讀隔壁專案 `D:\Self_Tools\top10_shareholders\data\bigholder.json`（它每小時查公開資訊觀測站並發 Telegram）轉成 `bigholder.json`；它解析不出來的再用 `D:\Self_Tools\大股東申報交易\acquire.py` 補。`top10_shareholders` 的追蹤名單是私人的，**不可輸出**（本 repo 與網站都公開） |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
@@ -74,7 +75,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（234 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（244 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -120,6 +121,7 @@ python trust_flow.py 2308 6531 [--since 2m] [--no-daily]            # 個股投�
 python foreign_flow.py 2308 6223 [--since 2m]                       # 外資賣壓＋下跌歸因（大盤／外資／投信）
 python trust_holding_rank.py [--top 100 --min-cap 100] [--rescan]   # 投信持股比例排行＋回檔驗證（全市場重抓約 10 分鐘）
 python buyback.py 2474                                               # 某檔歷次庫藏股；--asof 2026-06-30 看那天正在實施的清單
+python screener_alert.py --add "<選股頁網址>"                           # 存一組選股條件，每天有新符合的就通知；--list、--remove N、--dry-run
 python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 30d   # 某檔個股被哪些主動 ETF 買賣
 python period_flow_report.py / active_flow_analysis.py              # 研究用，不在排程
 ```
@@ -135,7 +137,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
 | `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 選股 → 大量持股申報 → 被動 ETF → 殘留日報 → sanitize → commit → push |
-| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件 |
+| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件、發選股通知（`screener_alert.py`） |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 
 `run_update.ps1` 的設計重點（改它之前先看懂）：
@@ -180,7 +182,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 - 休市日更新：`sync_tw_holidays.py` 在證交所公布次年假日時自動匯入；颱風假等臨時休市要手動在 `tw_calendar.py` 的 `TW_HOLIDAY_REASONS` 加一行。
 
 ### 5.5 換機／災難復原
-`交接文件.md`「換機 / 災難復原」：clone → 放回 `.env`、`google_sa.json` → 設 git 認證 → `powershell -ExecutionPolicy Bypass -File setup_new_machine.ps1`；舊機器要 `Unregister-ScheduledTask`。機密檔另有雲端備份（位置寫在交接文件）。
+`交接文件.md`「換機 / 災難復原」：clone → 放回 `.env`、`google_sa.json`、`screener_watch.json`（選股通知的條件，沒有就跳過） → 設 git 認證 → `powershell -ExecutionPolicy Bypass -File setup_new_machine.ps1`；舊機器要 `Unregister-ScheduledTask`。機密檔另有雲端備份（位置寫在交接文件）。
 
 ---
 

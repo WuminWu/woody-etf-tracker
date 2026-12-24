@@ -147,3 +147,15 @@ def test_schedulers_run_and_commit_it():
     for s in (daily, late):
         assert re.search(r"screener\.json.*screener_history\.json", s)
     assert np.all([f in read("build_site.py") for f in ("screener.json", "screener_history.json")])
+
+
+def test_holiday_quotes_are_dropped(monkeypatch, tmp_path):
+    """Yahoo 在 2026-10-23（颱風假休市）給了一列報價；留著會讓 20／60 日多算一天。"""
+    days = pd.to_datetime(["2026-10-21", "2026-10-22", "2026-10-23", "2026-10-27"])
+    codes = [str(c) for c in range(1101, 1702)]
+    close = pd.DataFrame(50.0, index=days, columns=codes + ["^TWII"])
+    pd.to_pickle(pd.concat({"Close": close, "Volume": close}, axis=1), tmp_path / "px_2026-10-27.pkl")
+    monkeypatch.setattr(sc.th, "CACHE", str(tmp_path))
+    monkeypatch.setattr(sc, "listed_since", dict)
+    c, amount, twii = sc.load_prices([])
+    assert list(c.index) == list(amount.index) == list(twii.index) == ["2026-10-21", "2026-10-22", "2026-10-27"]

@@ -27,3 +27,6 @@ institutional/_raw/
 # build_site.py 的輸出（Cloudflare Pages 建置時產生，不進 git）
 dist/
 trust_holding_rank_*.csv
+
+# 使用者自己存的選股通知條件（私人設定，repo 是公開的；screener_alert.py）
+screener_watch.json*

@@ -105,4 +105,8 @@ if ($paths.Count -gt 0) {
         }
     }
 }
+
+# 你存的選股條件有新股票符合就發 Telegram（一天最多一則，發送失敗下一輪再試）。放在推送之後：連結點進去要看得到同一份資料。
+# 條件清單 screener_watch.json 只在本機，不進 git，所以不必加進 git add。
+Write-Out (& python $step --timeout 120 screener_alert.py 2>&1)
 Write-Log "===== run_institutional done ====="

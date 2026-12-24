@@ -39,6 +39,7 @@ import etf_registry
 import stock_splits as ss
 import trust_holding_rank as th
 import tw_prices
+from tw_calendar import is_trading_day
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "screener.json")
@@ -147,7 +148,8 @@ def load_prices(inst):
         raise RuntimeError("沒有股價快取，請先跑 python trust_holding_rank.py")
     px = pd.read_pickle(files[-1])
     c, v = px["Close"].copy(), px["Volume"].copy()
-    c = c[c.notna().sum(axis=1) > 500]
+    # Yahoo 休市日偶爾也有報價（例：2026-10-23 颱風假），留著會讓 20／60 日多算一天，還可能被當成當週最後一個交易日
+    c = c[[n > 500 and is_trading_day(d.date()) for d, n in c.notna().sum(axis=1).items()]]
     twii = c.pop("^TWII")
     c.index = [str(d.date()) for d in c.index]
     twii.index, v = c.index, v.loc[[d for d in v.index if str(d.date()) in set(c.index)]].drop(columns="^TWII", errors="ignore")
