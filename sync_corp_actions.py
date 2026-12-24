@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import stock_splits as ss
 from institutional import _get_json
-from market_utils import yf_symbol
+from market_utils import known_market, yf_symbol
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MARKER = os.path.join(ROOT, "price_cache", "corp_actions_synced.txt")   # 上次全部成功的日期
@@ -136,7 +136,7 @@ def overseas_codes(root=ROOT):
 def overseas(start, end):
     import yfinance as yf
 
-    sym = {yf_symbol(*c.rsplit(" ", 1)): c for c in overseas_codes()}
+    sym = {yf_symbol(*c.rsplit(" ", 1)): c for c in overseas_codes() if known_market(c.rsplit(" ", 1)[1])}
     if not sym:
         return []
     df = yf.download(list(sym), start=start.isoformat(), end=(end + timedelta(days=1)).isoformat(),

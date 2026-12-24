@@ -67,6 +67,12 @@ def normalize_code(code):
     return str(code or "").strip()
 
 
+def known_market(market):
+    """市場碼有沒有對照。沒有的話 yf_symbol 會把它當成美股代號，可能抓到同名的另一家公司，
+    所以查價前要先問這個（etf_core.get_price、sync_corp_actions）。"""
+    return market.upper() in YF_SUFFIX or market.upper() in CCY
+
+
 def yf_symbol(base, market):
     """'300757','CH' → '300757.SZ'；'992','HK' → '0992.HK'；'NVDA','US' → 'NVDA'。"""
     m = market.upper()
@@ -107,5 +113,5 @@ def is_stock_code(code):
     if len(parts) == 1:
         return bool(_TW_STOCK.match(c))
     if len(parts) == 2:
-        return parts[1].upper() in YF_SUFFIX or parts[1].upper() in CCY
+        return known_market(parts[1])
     return False

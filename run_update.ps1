@@ -191,6 +191,66 @@ if ($gitDir) {
     }
 }
 
+# --- 提交並推送（有變動才做）---
+# 一輪會呼叫兩次：發單檔通知之前先推一次（網站先更新），全部跑完再推一次（日報、三大法人等）。
+# 回傳 git commit／push 的執行結果，由呼叫端決定要不要記進失敗通報。
+function Publish-Site([int]$pushTimeout = 180) {
+    $out = @()
+    git add data_*.json holdings/ data_index.json 2>&1 | Out-Null
+    if (Test-Path "history.json")   { git add history.json   2>&1 | Out-Null }
+    if (Test-Path "snapshots")      { git add snapshots/     2>&1 | Out-Null }
+    if (Test-Path "last_digest.txt"){ git add last_digest.txt 2>&1 | Out-Null }
+    if (Test-Path "last_digest_overseas.txt"){ git add last_digest_overseas.txt 2>&1 | Out-Null }
+    if (Test-Path "digests.json")   { git add digests.json   2>&1 | Out-Null }
+    if (Test-Path "digests_overseas.json") { git add digests_overseas.json 2>&1 | Out-Null }
+    if (Test-Path "alert_state.json") { git add alert_state.json 2>&1 | Out-Null }   # 快速建倉／砍倉警示已發過哪些（防重發）
+    if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null }   # 海外台股部位已計入哪天日報（防重複計算）
+    if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
+    if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
+    if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
+    if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
+    if (Test-Path "scale_history") { git add scale_history/ 2>&1 | Out-Null }   # 近一年股價＋基金規模走勢（scale_history.py）
+    if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
+    if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的
+    if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
+    if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
+    if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }
+    if (Test-Path "digests_weekly.json") { git add digests_weekly.json 2>&1 | Out-Null }
+    if (Test-Path "digests_weekly_overseas.json") { git add digests_weekly_overseas.json 2>&1 | Out-Null }
+    # 休市日：sync_tw_holidays.py 匯入後兩個檔同一輪提交（留在工作目錄會讓下一輪 git pull 失敗）
+    git add tw_holidays_twse.json holidays.json 2>&1 | Out-Null
+    if (Test-Path "stock_splits.json") { git add stock_splits.json 2>&1 | Out-Null }   # 配股／分割倍數（sync_corp_actions.py）
+
+    # 只看暫存區：原本連「未暫存的修改」也算，本機正在改程式時會去 commit 卻沒東西可交（commit 失敗）
+    git diff --staged --quiet; $staged = $LASTEXITCODE
+    $commitExit = 0
+    if ($staged -ne 0) {
+        $msg = "Auto-update ETF holdings {0} (local)" -f (Get-Date -Format "yyyy-MM-dd")
+        Write-GitLog (git commit -m $msg 2>&1)
+        $commitExit = $LASTEXITCODE
+        if ($commitExit -ne 0) {
+            Write-Log "  !! git commit 以 exit=$commitExit 結束，本輪不 push"
+            $out += [pscustomobject]@{ script = "git commit"; exit = $commitExit; sec = 0; note = $null }
+        }
+    } else {
+        Write-Log "無變動，略過提交"
+    }
+    # 有還沒推上去的 commit 就推：包含本輪的，以及之前 push 失敗留下的
+    # （原本只有「本輪有新變動」才 push，21:00 那輪 push 失敗就要等到下一個交易日）
+    $ahead = 0
+    try { $ahead = [int](git rev-list --count '@{u}..HEAD' 2>$null) } catch {}
+    if ($commitExit -eq 0 -and $ahead -gt 0) {
+        $r = Invoke-Step (@("git") + $gitNet + @("push")) $pushTimeout "git push" "git: "
+        $out += $r
+        if ($r.exit -eq 0) {
+            Write-Log "已推送 $ahead 個 commit"
+        } else {
+            Write-Log "  !! git push 失敗（網站不會更新，下一輪會再推）"
+        }
+    }
+    return $out
+}
+
 # --- 先同步遠端，避免 push 衝突 ---
 # git 的結束碼也記進執行結果：pull/push 失敗原本完全靜默（日誌有 4 次 pull 失敗、1 次 401），
 # 現在交給 run_summary.py 發 Telegram。
@@ -218,19 +278,20 @@ if ($etfScripts.Count -eq 0) {
 # sync_tw_holidays.py：證交所一公布次年休市日就自動匯入（每天只連線一次）
 # sync_corp_actions.py：官方的配股／分割／減資倍數；爬蟲要靠它換算前一日股數，所以排在爬蟲前（每天只連線一次）
 $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
-    "send_queued_notifications.py", # 本輪暫存的單檔持股更新通知，依基金規模由大到小發送（排在日報之前）
     "check_and_update_index.py",
     "update_cost_basis.py",
     "sheets_reconcile.py",          # 試算表對帳：寫入失敗的日子自動補寫（須在 export_snapshots 之前）
     "record_common_actions.py",
     "export_history.py",
     "export_snapshots.py",
+    "etf_reports.py",     # 網頁「每日分析」的個別 ETF 日報／週報（由 snapshots 重算，存 etf_reports/；沒變的檔不改寫）
+    "scale_history.py",   # 網頁點「基金規模」的近一年走勢圖資料：官方收盤價＋snapshots 的規模 → scale_history/（沒變的檔不改寫）
+    # ↓ 執行到這支之前會先把網站推上去（$publishBefore）：通知裡的連結點進去要看得到新資料
+    "send_queued_notifications.py", # 本輪暫存的單檔持股更新通知，依基金規模由大到小發送（排在日報之前）
     "big_move_alert.py",   # 3 日內快速建倉／砍倉另發 🚨 警示（讀剛匯出的 snapshots，排在日報之前）
     "fund_flow_alert.py",  # 折價過大／單日大量贖回另發 ⚠️ 警示（讀 data_*.json meta，state 共用 alert_state.json）
     "daily_digest.py",
     "weekly_digest.py",
-    "etf_reports.py",     # 網頁「每日分析」的個別 ETF 日報／週報（由 snapshots 重算，存 etf_reports/；沒變的檔不改寫）
-    "scale_history.py",   # 網頁點「基金規模」的近一年走勢圖資料：官方收盤價＋snapshots 的規模 → scale_history/（沒變的檔不改寫）
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
     "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
     "passive_rebalance.py",  # 被動 ETF 換股紀錄：官方公告（臺灣指數公司、臺灣證交所×富時）＋從每日持股偵測實際換股，存 passive_rebalances.json；有新公告發 Telegram
@@ -249,13 +310,28 @@ $scraperBudgetMin = 18
 Write-Log ("本輪共 {0} 個步驟（{1} 檔 ETF）；爬蟲階段預算 {2} 分鐘" -f
     $scripts.Count, $etfScripts.Count, $scraperBudgetMin)
 
-# 單檔「📊 持股更新」通知改為先暫存、整輪跑完再依規模排序發送（見 notify.send_update_notification）
+# 單檔「📊 持股更新」通知改為先暫存，爬蟲都跑完、網站也推上去之後，再依規模排序發送（見 notify.send_update_notification）。
+# 2026-12-24 以前是先發通知、最後才推網站：通知要發 200 秒，使用者點進去有 4～8 分鐘看到的是前一天的資料。
+$publishBefore = "send_queued_notifications.py"
+function Test-NotifyQueue {
+    # 佇列有東西才先推：沒有新持股的那幾輪（一天有 5 輪左右）不必多一次 commit 與網站建置
+    $q = Join-Path $logDir "notify_queue.json"
+    if (-not (Test-Path $q)) { return $false }
+    try { return @(Get-Content $q -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }).Count -gt 0 } catch { return $false }
+}
 $env:ETF_QUEUE_NOTIFY = "1"
 $skipped = @()
 foreach ($s in $scripts) {
     if ($scraperSet.ContainsKey($s) -and ((Get-Date) - $runStart).TotalMinutes -gt $scraperBudgetMin) {
         $skipped += $s
         continue
+    }
+    if ($s -eq $publishBefore -and (Test-NotifyQueue)) {
+        Write-Log "--- 發單檔通知前先更新網站 ---"
+        # 先清 NaN/Inf 再推：清單最後那次 sanitize 只保護得到最後一次推送
+        $results += Invoke-Step @("sanitize_data.py") $defaultTimeout "sanitize_data.py（發通知前）"
+        # 這次失敗只記日誌、照樣發通知：最後還會再推一次，那次才算數
+        Publish-Site 90 | Out-Null
     }
     Write-Log "--- 執行 $s ---"
     $t = if ($stepTimeout.ContainsKey($s)) { $stepTimeout[$s] } else { $defaultTimeout }
@@ -267,59 +343,7 @@ if ($skipped.Count -gt 0) {
                                    note = "略過 $($skipped.Count) 支爬蟲，下一輪補跑" }
 }
 
-# --- 提交並推送（有變動才做）---
-git add data_*.json holdings/ data_index.json 2>&1 | Out-Null
-if (Test-Path "history.json")   { git add history.json   2>&1 | Out-Null }
-if (Test-Path "snapshots")      { git add snapshots/     2>&1 | Out-Null }
-if (Test-Path "last_digest.txt"){ git add last_digest.txt 2>&1 | Out-Null }
-if (Test-Path "last_digest_overseas.txt"){ git add last_digest_overseas.txt 2>&1 | Out-Null }
-if (Test-Path "digests.json")   { git add digests.json   2>&1 | Out-Null }
-if (Test-Path "digests_overseas.json") { git add digests_overseas.json 2>&1 | Out-Null }
-if (Test-Path "alert_state.json") { git add alert_state.json 2>&1 | Out-Null }   # 快速建倉／砍倉警示已發過哪些（防重發）
-if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null }   # 海外台股部位已計入哪天日報（防重複計算）
-if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
-if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
-if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
-if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
-if (Test-Path "scale_history") { git add scale_history/ 2>&1 | Out-Null }   # 近一年股價＋基金規模走勢（scale_history.py）
-if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
-if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的
-if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
-if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
-if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }
-if (Test-Path "digests_weekly.json") { git add digests_weekly.json 2>&1 | Out-Null }
-if (Test-Path "digests_weekly_overseas.json") { git add digests_weekly_overseas.json 2>&1 | Out-Null }
-# 休市日：sync_tw_holidays.py 匯入後兩個檔同一輪提交（留在工作目錄會讓下一輪 git pull 失敗）
-git add tw_holidays_twse.json holidays.json 2>&1 | Out-Null
-if (Test-Path "stock_splits.json") { git add stock_splits.json 2>&1 | Out-Null }   # 配股／分割倍數（sync_corp_actions.py）
-
-# 只看暫存區：原本連「未暫存的修改」也算，本機正在改程式時會去 commit 卻沒東西可交（commit 失敗）
-git diff --staged --quiet; $staged = $LASTEXITCODE
-$commitExit = 0
-if ($staged -ne 0) {
-    $msg = "Auto-update ETF holdings {0} (local)" -f (Get-Date -Format "yyyy-MM-dd")
-    Write-GitLog (git commit -m $msg 2>&1)
-    $commitExit = $LASTEXITCODE
-    if ($commitExit -ne 0) {
-        Write-Log "  !! git commit 以 exit=$commitExit 結束，本輪不 push"
-        $results += [pscustomobject]@{ script = "git commit"; exit = $commitExit; sec = 0; note = $null }
-    }
-} else {
-    Write-Log "無變動，略過提交"
-}
-# 有還沒推上去的 commit 就推：包含本輪的，以及之前 push 失敗留下的
-# （原本只有「本輪有新變動」才 push，21:00 那輪 push 失敗就要等到下一個交易日）
-$ahead = 0
-try { $ahead = [int](git rev-list --count '@{u}..HEAD' 2>$null) } catch {}
-if ($commitExit -eq 0 -and $ahead -gt 0) {
-    $r = Invoke-Step (@("git") + $gitNet + @("push")) 180 "git push" "git: "
-    $results += $r
-    if ($r.exit -eq 0) {
-        Write-Log "已推送 $ahead 個 commit"
-    } else {
-        Write-Log "  !! git push 失敗（網站不會更新，下一輪會再推）"
-    }
-}
+$results += @(Publish-Site)
 
 # --- 回報：有腳本或 git 失敗就發 Telegram（同一天同一組失敗只發一次）---
 # 結果檔由 PowerShell 以 UTF-8（含 BOM）寫出，run_summary.py 以 utf-8-sig 讀取

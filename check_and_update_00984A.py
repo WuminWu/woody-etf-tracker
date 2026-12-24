@@ -36,7 +36,7 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
-from tw_calendar import TW_MARKET_HOLIDAYS   # 單一來源：台股休市日（tw_calendar.py）
+from tw_calendar import TW_MARKET_HOLIDAYS, last_trading_day   # 單一來源：台股休市日（tw_calendar.py）
 
 # --- 共用核心（等價重構，見 etf_core.py 檔頭）---
 from alloc_sources import get_alloc   # 🧩 各投信資產配置（現金／期貨／保證金…）
@@ -198,6 +198,13 @@ def build_notification(wrapper, first_day=False):
 
 def main():
     log.info(f"=== {ETF_CODE} Check & Update started ===")
+
+    # 最新交易日已經存過就不用開瀏覽器（每次固定等 12 秒以上，一天 7 輪）；
+    # 更晚的日期下面本來就不收，所以連線也不會拿到新東西
+    latest_str = last_trading_day(datetime.now(timezone(timedelta(hours=8))).date()).isoformat()
+    if holdings_exist_for(CFG, latest_str):
+        log.info(f"Holdings for {latest_str} already exist. Nothing to do（未連線來源）.")
+        return
 
     raw_data, manager = fetch_fund_assets()
     if not raw_data:

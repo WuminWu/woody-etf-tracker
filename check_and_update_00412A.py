@@ -78,6 +78,11 @@ def main():
     log.info(f"=== {ETF_CODE} Check & Update started. Run {run_date}, expected data date {target_str} ===")
     pending_msg = f"⏳ {ETF_CODE} {ETF_NAME} 持股尚未更新\n📅 資料日期：{target_str}\n🔄 將於 30 分鐘後再次檢查..."
 
+    # 預期的那天已經存過就不用開瀏覽器（每次固定等 12 秒以上，一天 7 輪）
+    if holdings_exist_for(CFG, target_str):
+        log.info(f"Holdings for {target_str} already exist. Nothing to do（未連線來源）.")
+        return
+
     raw_data, manager = fetch_fund_assets(FUND_NO)
     if not raw_data:
         log.error("No data captured from Allianz API.")

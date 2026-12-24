@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-24（`python -m pytest -q tests` → 176 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-24（`python -m pytest -q tests` → 189 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -50,7 +50,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `redemption.py` | 「賣超是不是贖回造成的」（日報與單檔日報）＋週報的近 2 個月淨贖回排行 |
 | `tw_calendar.py` / `holidays.json` / `tw_holidays_twse.json` | **交易日與休市日的唯一來源**；別在別處另存假日表 |
 | `tw_prices.py` | 證交所／櫃買官方收盤價（快取 `price_cache/`，不進 git） |
-| `market_utils.py` | 海外代號 → yfinance 後綴／幣別 |
+| `market_utils.py` | 海外代號 → yfinance 後綴／幣別；沒對照的市場碼股價當 0 並發一次 Telegram（不會誤當美股查） |
 | `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
 | `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
@@ -67,7 +67,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（176 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（189 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -126,7 +126,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
-| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 通知 → 成本價 → 匯出 → 日週報 → 三大法人 → 被動 ETF → 殘留日報 → sanitize → commit → push |
+| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 被動 ETF → 殘留日報 → sanitize → commit → push |
 | `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）＋更新投信持股排行（`trust_holding_rank.py --daily`） |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 

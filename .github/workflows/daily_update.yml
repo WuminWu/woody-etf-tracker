@@ -57,6 +57,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GOOGLE_SHEETS_CREDENTIALS: ${{ secrets.GOOGLE_SHEETS_CREDENTIALS }}
         run: |
+          # 配股／分割倍數要在爬蟲之前同步，否則配股日的新股會被當成大加碼（同 run_update.ps1）
+          python sync_corp_actions.py || true
           # 爬蟲清單來自 etfs.json；00988A 由 daily_update_00988A.yml 另跑
           for s in $(python etf_registry.py 00988A); do python "$s" || true; done
           python check_and_update_index.py || true
@@ -75,7 +77,7 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add data_*.json holdings/
+          git add data_*.json holdings/ stock_splits.json
           [ -f history.json ] && git add history.json || echo "history.json not produced this run, skipping"
           [ -d snapshots ] && git add snapshots/ || echo "snapshots/ not produced this run, skipping"
           [ -d scale_history ] && git add scale_history/ || echo "scale_history/ not produced this run, skipping"

@@ -29,6 +29,7 @@ import glob
 import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time as dtime, timedelta, timezone
 
 import yfinance as yf
@@ -37,7 +38,7 @@ import etf_registry
 import stock_splits
 import tw_prices
 
-from market_utils import yf_symbol, ccy_of, is_stock_code
+from market_utils import yf_symbol, ccy_of, is_stock_code, known_market
 from sanity import validate_holdings, is_allowed, reject, HoldingsRejected   # noqa: F401（爬蟲可 import）
 from sanity import _prev_holdings_file
 # 休市日與交易日判斷只有 tw_calendar 一個來源（假日表曾在 17/19 支各存一份而漏更新）
@@ -225,6 +226,8 @@ def get_price(code_str, as_of=None):
                 return p
         return 0.0
     market = parts[1].upper()
+    if not known_market(market):
+        return 0.0   # 不認得的市場不能硬查：會被當成美股，抓到同名的另一家公司（通知見 _warn_unknown_markets）
     local_price = _close_on(yf_symbol(base, market), as_of)
     if local_price is None and market == "KS":
         # 來源把韓國股票一律標 KS，但 KOSDAQ 掛牌的（如 095340 ISC）Yahoo 要用 .KQ
@@ -235,6 +238,65 @@ def get_price(code_str, as_of=None):
         local_price /= 100   # Yahoo 倫敦掛牌（.L）報價單位是便士（GBp），匯率是英鎊
     fx = fx_to_twd(ccy_of(market), as_of)
     return round(local_price * fx, 2) if fx > 0 else 0.0
+
+
+PRICE_WORKERS = 8   # 同時查幾檔；yfinance 自己的 download(threads=True) 也是用執行緒
+
+
+def prefetch_overseas(codes, as_of=None):
+    """海外持股平行查價 → {代號: 台幣收盤價}。
+
+    逐檔查每檔約 0.35 秒，摩根／聯博那四檔各有 108～210 檔，首輪要花 200 多秒。
+    每一檔仍走 get_price（已收盤判斷、匯率、韓股 KQ 備援都相同），只是同時查。
+    台股不放進來：tw_prices 的官方收盤是整天一份快取，本來就快，也不必考慮多執行緒寫快取。
+    平行時萬一被 Yahoo 擋掉幾檔（_close_on 會回 None → 0），最後再逐檔補查一次，不會比逐檔查差。
+    """
+    codes = [c for c in dict.fromkeys(codes) if len(str(c).split()) == 2 and known_market(str(c).split()[1])]
+    if len(codes) < 2:
+        return {}
+    ccys = sorted({ccy_of(str(c).split()[1]) for c in codes})
+    with ThreadPoolExecutor(PRICE_WORKERS) as pool:
+        rates = list(pool.map(lambda c: fx_to_twd(c, as_of), ccys))     # 先備好匯率，免得每個執行緒各查一次
+        for ccy, rate in zip(ccys, rates):
+            if not rate:      # 查不到會被記成 0，整個幣別的股價都會是 0 → 清掉重查一次
+                for key in [k for k in _FX_CACHE if k[0] == ccy]:
+                    del _FX_CACHE[key]
+                fx_to_twd(ccy, as_of)
+        prices = dict(zip(codes, pool.map(lambda c: get_price(c, as_of), codes)))
+    missing = [c for c, p in prices.items() if not p]
+    for c in missing:
+        prices[c] = get_price(c, as_of)
+    if missing:
+        log.info(f"平行查價有 {len(missing)} 檔沒拿到，逐檔補查後仍缺：{[c for c in missing if not prices[c]] or '無'}")
+    return prices
+
+
+UNKNOWN_MARKETS_FILE = os.path.join("logs", "unknown_markets.json")
+
+
+def _warn_unknown_markets(etf_code, holdings):
+    """持股出現沒對照的市場碼 → 股價會是 0、買賣金額也是 0。每個市場碼只發一次 Telegram。
+    （00409A 的 LYC AU 從 2026-12-15 起股價一直是 0，只有日誌看得出來，沒人發現。）"""
+    bad = sorted({str(h["code"]) for h in holdings
+                  if len(str(h["code"]).split()) == 2 and not (h.get("is_futures") or h.get("isFutures"))
+                  and not known_market(str(h["code"]).split()[1])})
+    if not bad:
+        return
+    log.warning(f"沒對照的市場碼（股價當 0）：{'、'.join(bad)} → 請補 market_utils.YF_SUFFIX／CCY")
+    try:
+        with open(UNKNOWN_MARKETS_FILE, encoding="utf-8") as f:
+            told = set(json.load(f))
+    except (OSError, ValueError):
+        told = set()
+    markets = {c.split()[1].upper() for c in bad}
+    if markets <= told:
+        return
+    from notify import send_telegram
+    if send_telegram(f"⚠️ {etf_code} 有不認得的市場代碼：{'、'.join(bad)}\n"
+                     "這幾檔的股價與買賣金額會是 0，請在 market_utils.py 補上對照。"):
+        os.makedirs(os.path.dirname(UNKNOWN_MARKETS_FILE), exist_ok=True)
+        with open(UNKNOWN_MARKETS_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(told | markets), f)
 
 
 # ============================================================================
@@ -699,13 +761,20 @@ def build_data_json(cfg, today_holdings, prev_holdings, data_date_str,
             r = stock_splits.ratio(ph["code"], prev_price_date, data_date_str)
             prev_prices_map[ph["code"]] = ph["price"] if r == 1 else round(ph["price"] / r, 2)
 
-    def _price(code, is_futures):
-        # 期貨（如安聯的 TX 台指期）yfinance 查不到 → 一律 0，且不可混進個股統計。
-        return 0.0 if is_futures else price_of(code)
-
     final_output = []
     total = len(today_holdings)
     log.info(f"Fetching prices for {total} holdings...")
+    _warn_unknown_markets(cfg.code, today_holdings)
+    # 海外持股先平行查好（含今日已出清的，下面算賣出金額要用）；其餘逐檔查
+    batch = {} if price_fn else prefetch_overseas(
+        [h["code"] for h in list(today_holdings) + list(prev_holdings)
+         if not (h.get("is_futures") or h.get("isFutures"))], data_date_str)
+
+    def _price(code, is_futures):
+        # 期貨（如安聯的 TX 台指期）yfinance 查不到 → 一律 0，且不可混進個股統計。
+        if is_futures:
+            return 0.0
+        return batch[code] if code in batch else price_of(code)
 
     for i, h in enumerate(today_holdings):
         code = h["code"]
