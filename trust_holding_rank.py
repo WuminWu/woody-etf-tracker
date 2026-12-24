@@ -226,18 +226,50 @@ def etf_holdings(asof=None):
 
 
 # ── 股價 ────────────────────────────────────────────────────
+def fill_missing(px, sym, start, stop, rounds=6, wait=5):
+    """重抓最近 5 天沒有報價的股票。
+
+    yfinance 大量下載時偶爾會漏掉幾十檔（回傳空欄，再抓一次就有）。照用的話它們會直接從排行消失：
+    2026-12-24 漏了 57 檔，信驊、富世達等 24 檔不見。漏哪幾檔是隨機的，
+    重抓也會再漏，所以抓到連續兩輪都沒有新的才停。停牌的股票怎麼抓都不會有，留空即可。
+    """
+    import yfinance as yf
+
+    def missing():
+        ok = px["Close"].reindex(columns=list(sym.values())).tail(5).notna().any()
+        return [s for s, c in sym.items() if not ok[c]]
+
+    todo = first = missing()
+    idle = 0
+    for _ in range(rounds):
+        if not todo or idle == 2:
+            break
+        time.sleep(wait)
+        df = yf.download(todo, start=start, end=stop, progress=False, auto_adjust=True, threads=4)
+        df = df[["Close", "Volume"]].rename(columns=sym, level=1)
+        got = set(df["Close"].columns[df["Close"].notna().any()])
+        if got:
+            keep, new = (~px.columns.get_level_values(1).isin(got), df.columns.get_level_values(1).isin(got))
+            px = pd.concat([px.loc[:, keep], df.loc[:, new]], axis=1, sort=True)
+        before, todo = len(todo), missing()
+        idle = 0 if len(todo) < before else idle + 1
+    if first:
+        print(f"  股價漏抓 {len(first)} 檔，重抓後仍缺 {len(todo)} 檔" + (f"：{'、'.join(sym[s] for s in todo[:10])}" if todo else ""))
+    return px, len(todo) < len(first)
+
+
 def prices(uni, end, refresh=False):
     path = os.path.join(CACHE, f"px_{end}.pkl")
+    sym = {c + (".TW" if u["market"] == "上市" else ".TWO"): c for c, u in uni.items()}
+    start = (date.fromisoformat(end) - timedelta(days=520)).isoformat()
+    stop = (date.fromisoformat(end) + timedelta(days=1)).isoformat()
     px = None
     if not refresh and os.path.exists(path):
         px = pd.read_pickle(path)
     if px is None:
         import yfinance as yf
 
-        sym = {c + (".TW" if u["market"] == "上市" else ".TWO"): c for c, u in uni.items()}
         tickers = list(sym) + ["^TWII"]
-        start = (date.fromisoformat(end) - timedelta(days=520)).isoformat()
-        stop = (date.fromisoformat(end) + timedelta(days=1)).isoformat()
         frames = []
         for i in range(0, len(tickers), 200):
             df = yf.download(tickers[i:i + 200], start=start, end=stop, progress=False,
@@ -252,6 +284,9 @@ def prices(uni, end, refresh=False):
             sys.exit(f"股價只抓到 {covered}/{len(uni)} 檔，放棄本次更新")
         for old in glob.glob(os.path.join(CACHE, "px_*.pkl")):
             os.remove(old)
+        px.to_pickle(path)
+    px, filled = fill_missing(px, sym, start, stop)      # 快取檔有缺的也會補
+    if filled:
         px.to_pickle(path)
     px = px[px.index <= pd.Timestamp(end)]
     return px["Close"], px["Volume"]

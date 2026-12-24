@@ -54,3 +54,29 @@ def test_scan_stops_at_budget_and_resumes(tmp_path, monkeypatch):
     assert not t.scan(folder, deadline=1) and calls == []      # 時間用完：不抓、不算完成
     assert t.scan(folder, deadline=0) and sorted(calls) == ["1101", "2330"]
     assert t.scan(folder, deadline=0) and len(calls) == 2      # 抓過的不重抓
+
+def test_fill_missing_refetches_only_the_gaps(monkeypatch):
+    """漏抓的要補回來、抓到的不能被動到；一直抓不到的（停牌）留空，不能無限重試。"""
+    days = pd.date_range("2026-12-21", periods=3)
+    frame = lambda d: pd.DataFrame({(f, c): v for f in ("Close", "Volume") for c, v in d.items()}, index=days)   # noqa: E731
+    px = frame({"2330": [1.0, 2.0, 3.0], "5274": [None] * 3, "9999": [None] * 3})
+    calls = []
+
+    class FakeYF:
+        @staticmethod
+        def download(tickers, **kw):
+            calls.append(list(tickers))
+            hit = [7.0, 8.0, 9.0] if len(calls) == 2 else [None] * 3        # 第一次重抓還是漏，第二次才有
+            return frame({x: hit if x == "5274.TWO" else [None] * 3 for x in tickers})
+
+    monkeypatch.setitem(sys.modules, "yfinance", FakeYF)
+    sym = {"2330.TW": "2330", "5274.TWO": "5274", "9999.TW": "9999"}
+    out, filled = t.fill_missing(px, sym, "", "", wait=0)
+    assert calls == [["5274.TWO", "9999.TW"]] * 2 + [["9999.TW"]] * 2 and filled      # 連續兩輪沒進展就停
+    assert out["Close"]["5274"].tolist() == [7, 8, 9] and out["Volume"]["5274"].tolist() == [7, 8, 9]
+    assert out["Close"]["2330"].tolist() == [1, 2, 3] and out["Close"]["9999"].isna().all()
+    assert sorted(out["Close"].columns) == ["2330", "5274", "9999"]         # 不能留下重複欄
+
+    calls.clear()
+    same, filled = t.fill_missing(out[[c for c in out.columns if c[1] != "9999"]], {"2330.TW": "2330", "5274.TWO": "5274"}, "", "", wait=0)
+    assert calls == [] and not filled                                       # 沒缺就不連線
