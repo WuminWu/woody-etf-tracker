@@ -23,7 +23,8 @@ YF_SUFFIX = {
     "SW": ".SW", "IM": ".MI", "SM": ".MC", "SS": ".ST", "NO": ".OL", "DC": ".CO",
     "FH": ".HE", "BB": ".BR", "AV": ".VI", "PL": ".LS", "ID": ".IR",
     # 加拿大／澳洲／紐西蘭（2026-12 為聯博 00423A／00425A 新增）
-    "CT": ".TO", "AT": ".AX", "NZ": ".NZ",
+    # AU＝澳洲的另一種寫法（復華 00409A 的 LYC AU）。刻意不轉成 AT：前一天的持股檔存的是 AU，轉了會變成一賣一買
+    "CT": ".TO", "AT": ".AX", "AU": ".AX", "NZ": ".NZ",
     # LU＝倫敦掛牌但 Yahoo 報價是美元（不是便士）：目前只有 Compass（CPG.L）
     "LU": ".L",
 }
@@ -34,7 +35,7 @@ CCY = {
     "LN": "GBP", "SG": "SGD", "CH": "CNY",
     "SW": "CHF", "IM": "EUR", "SM": "EUR", "SS": "SEK", "NO": "NOK", "DC": "DKK",
     "FH": "EUR", "BB": "EUR", "AV": "EUR", "PL": "EUR", "ID": "EUR",
-    "CT": "CAD", "AT": "AUD", "NZ": "NZD", "LU": "USD",
+    "CT": "CAD", "AT": "AUD", "AU": "AUD", "NZ": "NZD", "LU": "USD",
 }
 
 # 北歐股別代號：來源不帶連字號（ERICB、NOVOB），Yahoo 要 ERIC-B.ST、NOVO-B.CO。

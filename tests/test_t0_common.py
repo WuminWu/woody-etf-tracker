@@ -110,6 +110,14 @@ def test_no_holdings_notifies(env):
 
 # ---- 代號轉換 ----
 
+def test_australia_codes():
+    """復華給 AU、聯博給 AT，都是澳洲；代號不能改寫，否則和前一天的持股檔對不上。"""
+    from market_utils import ccy_of, is_stock_code, normalize_code, yf_symbol
+    assert yf_symbol("LYC", "AU") == yf_symbol("LYC", "AT") == "LYC.AX"
+    assert ccy_of("AU") == "AUD" and is_stock_code("LYC AU")
+    assert normalize_code("LYC AU") == "LYC AU"
+
+
 def test_normalize_code_china():
     from market_utils import normalize_code, is_stock_code, yf_symbol
     assert normalize_code("688256 C1") == "688256 CH"
