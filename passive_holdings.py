@@ -29,14 +29,14 @@ passive_holdings.py — 每天把「規模 >= 500 億的被動式台股 ETF」�
   凱基   kgifund DownLoadRedemptionExcel（xlsx）     （009816；queryDate 填「資料日的下一個交易日」）
   中信   ctbcinvestments ETFHoldingWeight            （00891；StartDate 填資料日）
   大華銀 uobam WebSitePcfRequest                     （00918；pcfDate 填「資料日的下一個交易日」）
+  元大   etfapi.yuantaetfs.com bridge PCF/Daily      （0050 0056 00713 00940；date 填「資料日的下一個交易日」）
   富邦   websys.fsit.com.tw Assets.aspx              （006208 0052；只有最新一天）
-  元大   yuantaetfs.com Nuxt SSR（Playwright）       （0050 0056 00713 00940；只有最新一天）
-  只有最新一天的來源，補抓過去日期時會略過（來源日期 != 目標日就不存）。
+  只有最新一天的來源（富邦），補抓過去日期時會略過（來源日期 != 目標日就不存）。
 
 用法：
   python passive_holdings.py                    # 抓最近一個已收盤交易日（排程每輪呼叫，已存的 ETF 不重抓）
   python passive_holdings.py --date 2026-12-17  # 指定資料日
-  python passive_holdings.py --days 5           # 往前補最近 5 個交易日（只有最新一天的來源會略過）
+  python passive_holdings.py --days 5           # 往前補最近 5 個交易日（富邦只有最新一天，會略過）
   python passive_holdings.py --diff 0056        # 看 0056 最新一天相對前一份的持股變化
   python passive_holdings.py --diff 0056 --date 2026-12-17
   python passive_holdings.py --list             # 列出追蹤清單
@@ -297,53 +297,25 @@ def fetch_fubon(code, p, target):
                    _float(after("基金每單位淨值")))
 
 
-def fetch_yuanta_batch(codes, target):
-    """元大：官網是 Nuxt SSR，持股在 window.__NUXT__（StockWeights、PCF），只有最新一天。一個瀏覽器抓全部。
-    回傳 {code: result|None|Exception}。"""
-    from playwright.sync_api import sync_playwright
-    out = {}
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
-        try:
-            page = browser.new_context().new_page()
-            for code in codes:
-                try:
-                    page.goto(f"https://www.yuantaetfs.com/product/detail/{code}/ratio",
-                              wait_until="domcontentloaded", timeout=60000)
-                    page.wait_for_function(
-                        "()=>window.__NUXT__&&JSON.stringify(window.__NUXT__).includes('StockWeights')", timeout=40000)
-                    s = page.evaluate("()=>JSON.stringify(window.__NUXT__)")
-                    i = s.index('"StockWeights":[') + len('"StockWeights":')
-                    depth, j = 0, i
-                    for k in range(i, len(s)):
-                        if s[k] == "[":
-                            depth += 1
-                        elif s[k] == "]":
-                            depth -= 1
-                            if depth == 0:
-                                j = k + 1
-                                break
-                    sw = json.loads(s[i:j])
-                    pcf = re.search(r'"PCF":\{[^}]*?"trandate":"(\d{8})"[^}]*?"totalav":(\d+),"osunit":(\d+)(?:,"nav":([\d.]+))?', s)
-                    if not pcf:
-                        raise ValueError("找不到 PCF 區塊")
-                    d = f"{pcf.group(1)[:4]}-{pcf.group(1)[4:6]}-{pcf.group(1)[6:]}"
-                    if d != target.isoformat():
-                        out[code] = None
-                        continue
-                    hs = [_holding(x["code"], x["name"], x["qty"], x.get("weights"))
-                          for x in sw if _is_stock(x.get("code") or "") and x.get("qty")]
-                    out[code] = _result(d, hs, int(pcf.group(3)), int(pcf.group(2)),
-                                        float(pcf.group(4)) if pcf.group(4) else None)
-                except Exception as e:      # 單檔失敗不影響其他檔
-                    out[code] = e
-        finally:
-            browser.close()
-    return out
+def fetch_yuanta(code, p, target):
+    """元大：官網「申購買回清單」頁背後的 API，date 填「資料日的下一個交易日」，回傳該日完整持股（FundWeights）。"""
+    q = urllib.parse.urlencode({
+        "APIType": "ETFAPI", "CompanyName": "YUANTAFUNDS", "PageName": f"/tradeInfo/pcf/{code}",
+        "DeviceId": "00000000-0000-0000-0000-000000000000", "FuncId": "PCF/Daily", "AppName": "ETF",
+        "Device": 3, "Platform": "ETF", "ticker": code, "date": _next(target).strftime("%Y%m%d")})
+    d = _json(f"https://etfapi.yuantaetfs.com/ectranslation/api/bridge?{q}",
+              {"Referer": "https://www.yuantaetfs.com/"}, timeout=60)
+    pcf = d.get("PCF") or {}
+    if pcf.get("trandate") != target.strftime("%Y%m%d"):
+        return None
+    sw = (d.get("FundWeights") or {}).get("StockWeights") or []
+    hs = [_holding(x["code"], x["name"], x["qty"], x.get("weights"))
+          for x in sw if _is_stock(x.get("code") or "") and x.get("qty")]
+    return _result(target.isoformat(), hs, _int(pcf.get("osunit")), _int(pcf.get("totalav")), _float(pcf.get("nav")))
 
 
 FETCHERS = {"cathay": fetch_cathay, "fhtrust": fetch_fhtrust, "capital": fetch_capital, "kgi": fetch_kgi,
-            "ctbc": fetch_ctbc, "uob": fetch_uob, "fubon": fetch_fubon}
+            "ctbc": fetch_ctbc, "uob": fetch_uob, "fubon": fetch_fubon, "yuanta": fetch_yuanta}
 
 
 # --------------------------------------------------------------------------
@@ -404,20 +376,12 @@ def collect(target, only=None):
         return added, pending, errors
 
     results = {}
-    yuanta = [c for c in todo if PASSIVE[c][1] == "yuanta"]
     for c in todo:
         name, issuer, params = PASSIVE[c]
-        if issuer == "yuanta":
-            continue
         try:
             results[c] = FETCHERS[issuer](c, params, target)
         except Exception as e:
             results[c] = e
-    if yuanta:
-        try:
-            results.update(fetch_yuanta_batch(yuanta, target))
-        except Exception as e:
-            results.update({c: e for c in yuanta})
 
     now = datetime.now(TPE).isoformat(timespec="seconds")
     for c in todo:

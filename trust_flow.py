@@ -284,9 +284,11 @@ def report(code, rows, snaps, pfiles, prev, names, since, until, daily_table, in
             say(f"  {d} {e} {zh(x)} 張：整份清單等比例變動，視為實物申購、未計入")
 
     notes = []
-    if any(x["miss"] for x in recs):
+    lack = sorted(set().union(*(relevant - covered.get(x["d"], set()) for x in recs))) if recs else []
+    if lack:
         first = min((x["d"] for x in recs if not x["miss"]), default=None)
-        notes.append("* 被動持股缺前後日存檔，缺的量落在殘留" + (f"（{first} 起才有完整日子）" if first else ""))
+        who = "、".join(f"{e}（最新 {holders.get(e, 0) / 1000:,.0f} 張）" for e in lack)
+        notes.append(f"* 缺前後日存檔：{who}，缺的量落在殘留" + (f"（{first} 起才有完整日子）" if first else ""))
     latest = max((d for d, _ in snaps), default=until)
     stale = sorted(e for e, s in summ.items() if s["end"] and max(state[e]["meta"]) < latest)
     if stale:

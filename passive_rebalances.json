@@ -48,6 +48,18 @@
      "etf": "00927",
      "added": [],
      "removed": []
+    },
+    {
+     "date": "2026-12-14",
+     "etf": "00927",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-12-15",
+     "etf": "00927",
+     "added": [],
+     "removed": []
     }
    ]
   },
@@ -222,6 +234,34 @@
      "etf": "00713",
      "added": [],
      "removed": []
+    },
+    {
+     "date": "2026-12-16",
+     "etf": "00713",
+     "added": [
+      "1229",
+      "1232",
+      "2027",
+      "2211",
+      "2393",
+      "2501",
+      "2542",
+      "2597",
+      "2603",
+      "2607",
+      "2609",
+      "3005",
+      "3010",
+      "3231",
+      "6669"
+     ],
+     "removed": []
+    },
+    {
+     "date": "2026-12-17",
+     "etf": "00713",
+     "added": [],
+     "removed": []
     }
    ]
   },
@@ -360,6 +400,18 @@
       "3702",
       "8926"
      ],
+     "removed": []
+    },
+    {
+     "date": "2026-12-14",
+     "etf": "00919",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-12-15",
+     "etf": "00919",
+     "added": [],
      "removed": []
     }
    ]
@@ -686,7 +738,79 @@
     "2026-11-24"
    ],
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1351/tw",
-   "seen": []
+   "seen": [
+    {
+     "date": "2026-11-17",
+     "etf": "00940",
+     "added": [
+      "1476",
+      "2027",
+      "2451",
+      "3030",
+      "4904",
+      "5289",
+      "5536",
+      "5876",
+      "6505",
+      "6691"
+     ],
+     "removed": []
+    },
+    {
+     "date": "2026-11-18",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-19",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-20",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-23",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-24",
+     "etf": "00940",
+     "added": [],
+     "removed": [
+      "2356",
+      "2357",
+      "2454",
+      "3044",
+      "3702",
+      "4915",
+      "4938",
+      "5469",
+      "9904"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "etf": "00940",
+     "added": [],
+     "removed": [
+      "3706"
+     ]
+    },
+    {
+     "date": "2026-11-27",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    }
+   ]
   },
   {
    "id": "tip-1345",
@@ -730,7 +854,40 @@
    "waitlist": [],
    "transition": [],
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1345/tw",
-   "seen": []
+   "seen": [
+    {
+     "date": "2026-11-16",
+     "etf": "009816",
+     "added": [
+      "1301",
+      "1326",
+      "3189"
+     ],
+     "removed": []
+    },
+    {
+     "date": "2026-11-17",
+     "etf": "009816",
+     "added": [],
+     "removed": [
+      "3481",
+      "3665",
+      "4904"
+     ]
+    },
+    {
+     "date": "2026-11-18",
+     "etf": "009816",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-19",
+     "etf": "009816",
+     "added": [],
+     "removed": []
+    }
+   ]
   },
   {
    "id": "tip-1335",
@@ -782,7 +939,48 @@
    "waitlist": [],
    "transition": [],
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1335/tw",
-   "seen": []
+   "seen": [
+    {
+     "date": "2026-10-19",
+     "etf": "00881",
+     "added": [
+      "3081",
+      "3189",
+      "6770",
+      "8046"
+     ],
+     "removed": []
+    },
+    {
+     "date": "2026-10-20",
+     "etf": "00881",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-10-21",
+     "etf": "00881",
+     "added": [],
+     "removed": [
+      "3036",
+      "3105",
+      "4938",
+      "6515"
+     ]
+    },
+    {
+     "date": "2026-10-22",
+     "etf": "00881",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-10-27",
+     "etf": "00881",
+     "added": [],
+     "removed": []
+    }
+   ]
   },
   {
    "id": "tip-1321",
@@ -3439,6 +3637,51 @@
    "official": null
   },
   {
+   "etf": "00713",
+   "kind": "調倉",
+   "unitsChg": 0.00236,
+   "holdings": 65,
+   "changed": 58,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "1402",
+     "name": "遠東新",
+     "delta": -14121000
+    },
+    {
+     "code": "2845",
+     "name": "遠東銀",
+     "delta": -11510502
+    },
+    {
+     "code": "1229",
+     "name": "聯華",
+     "delta": 4374000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 4271000
+    },
+    {
+     "code": "1216",
+     "name": "統一",
+     "delta": -4109000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -4073000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-17",
+   "prevDate": "2026-12-16",
+   "official": "tip-1372"
+  },
+  {
    "etf": "00927",
    "kind": "調倉",
    "unitsChg": 0.00192,
@@ -3613,6 +3856,4625 @@
    "date": "2026-12-16",
    "prevDate": "2026-12-15",
    "official": null
+  },
+  {
+   "etf": "00713",
+   "kind": "換股",
+   "unitsChg": 0.00147,
+   "holdings": 65,
+   "changed": 45,
+   "added": [
+    {
+     "code": "6669",
+     "name": "緯穎",
+     "shares": 231000
+    },
+    {
+     "code": "3231",
+     "name": "緯創",
+     "shares": 2272000
+    },
+    {
+     "code": "2603",
+     "name": "長榮",
+     "shares": 1098000
+    },
+    {
+     "code": "1229",
+     "name": "聯華",
+     "shares": 5030000
+    },
+    {
+     "code": "3005",
+     "name": "神基",
+     "shares": 1898000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "shares": 4000000
+    },
+    {
+     "code": "2609",
+     "name": "陽明",
+     "shares": 2984000
+    },
+    {
+     "code": "2211",
+     "name": "長榮鋼",
+     "shares": 1040000
+    },
+    {
+     "code": "2393",
+     "name": "億光",
+     "shares": 1386000
+    },
+    {
+     "code": "2607",
+     "name": "榮運",
+     "shares": 1464000
+    },
+    {
+     "code": "3010",
+     "name": "華立",
+     "shares": 760000
+    },
+    {
+     "code": "1232",
+     "name": "大統益",
+     "shares": 322000
+    },
+    {
+     "code": "2501",
+     "name": "國建",
+     "shares": 1980000
+    },
+    {
+     "code": "2597",
+     "name": "潤弘",
+     "shares": 214000
+    },
+    {
+     "code": "2542",
+     "name": "興富發",
+     "shares": 210000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "1402",
+     "name": "遠東新",
+     "delta": -16810000
+    },
+    {
+     "code": "2845",
+     "name": "遠東銀",
+     "delta": -10232000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -3754000
+    },
+    {
+     "code": "1216",
+     "name": "統一",
+     "delta": -3644000
+    },
+    {
+     "code": "2903",
+     "name": "遠百",
+     "delta": -3208000
+    },
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 3171000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-16",
+   "prevDate": "2026-12-15",
+   "official": "tip-1372"
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.00085,
+   "holdings": 30,
+   "changed": 11,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3260",
+     "name": "威剛",
+     "delta": 2000000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦",
+     "delta": 1000000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": -890000
+    },
+    {
+     "code": "2451",
+     "name": "創見",
+     "delta": 700000
+    },
+    {
+     "code": "8299",
+     "name": "群聯",
+     "delta": 200000
+    },
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": -100000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-15",
+   "prevDate": "2026-12-14",
+   "official": "tip-1373"
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00818,
+   "holdings": 40,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -25000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -13000000
+    },
+    {
+     "code": "2603",
+     "name": "長榮",
+     "delta": 3950000
+    },
+    {
+     "code": "4763",
+     "name": "材料*-KY",
+     "delta": -3500000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": 3000000
+    },
+    {
+     "code": "2347",
+     "name": "聯強",
+     "delta": 2600000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-15",
+   "prevDate": "2026-12-14",
+   "official": "tip-1369"
+  },
+  {
+   "etf": "00918",
+   "kind": "調倉",
+   "unitsChg": 0.00811,
+   "holdings": 30,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 6651000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": 4231000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 3354000
+    },
+    {
+     "code": "2377",
+     "name": "微星",
+     "delta": 354000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": 229000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 144000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-15",
+   "prevDate": "2026-12-14",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2317",
+     "name": "鴻海",
+     "delta": -1083000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -1022000
+    },
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": -1005000
+    },
+    {
+     "code": "6770",
+     "name": "力積電",
+     "delta": -620000
+    },
+    {
+     "code": "3231",
+     "name": "緯創",
+     "delta": -521000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": -445000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-15",
+   "prevDate": "2026-12-14",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.0038,
+   "holdings": 50,
+   "changed": 32,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2327",
+     "name": "國巨*",
+     "delta": 170000
+    },
+    {
+     "code": "3231",
+     "name": "緯創",
+     "delta": 170000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電",
+     "delta": 165000
+    },
+    {
+     "code": "2408",
+     "name": "南亞科",
+     "delta": 120000
+    },
+    {
+     "code": "4958",
+     "name": "臻鼎-KY",
+     "delta": 29000
+    },
+    {
+     "code": "2360",
+     "name": "致茂",
+     "delta": 25000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-14",
+   "prevDate": "2026-12-11",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00295,
+   "holdings": 50,
+   "changed": 10,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "8422",
+     "name": "可寧衛股",
+     "delta": 1737000
+    },
+    {
+     "code": "8070",
+     "name": "長華電材",
+     "delta": 1302000
+    },
+    {
+     "code": "6548",
+     "name": "長華科技",
+     "delta": 1045000
+    },
+    {
+     "code": "2377",
+     "name": "微星科技",
+     "delta": 755000
+    },
+    {
+     "code": "8069",
+     "name": "元太科技",
+     "delta": 542000
+    },
+    {
+     "code": "3231",
+     "name": "緯創資通",
+     "delta": 505000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-14",
+   "prevDate": "2026-12-11",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.00107,
+   "holdings": 30,
+   "changed": 5,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3260",
+     "name": "威剛",
+     "delta": 1365000
+    },
+    {
+     "code": "2451",
+     "name": "創見",
+     "delta": 200000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": -170000
+    },
+    {
+     "code": "2454",
+     "name": "聯發科",
+     "delta": -31000
+    },
+    {
+     "code": "3661",
+     "name": "世芯-KY",
+     "delta": -28000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-14",
+   "prevDate": "2026-12-11",
+   "official": "tip-1373"
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00958,
+   "holdings": 40,
+   "changed": 19,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": 27000000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -25000000
+    },
+    {
+     "code": "4763",
+     "name": "材料*-KY",
+     "delta": -2500000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": -2200000
+    },
+    {
+     "code": "4915",
+     "name": "致伸",
+     "delta": -1600000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": -1100000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-14",
+   "prevDate": "2026-12-11",
+   "official": "tip-1369"
+  },
+  {
+   "etf": "00918",
+   "kind": "調倉",
+   "unitsChg": 0.00867,
+   "holdings": 30,
+   "changed": 18,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 755000
+    },
+    {
+     "code": "2377",
+     "name": "微星",
+     "delta": 732000
+    },
+    {
+     "code": "2542",
+     "name": "興富發",
+     "delta": 723000
+    },
+    {
+     "code": "2357",
+     "name": "華碩",
+     "delta": 309000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": 130000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-14",
+   "prevDate": "2026-12-11",
+   "official": null
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.01083,
+   "holdings": 40,
+   "changed": 18,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -22000000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": -2200000
+    },
+    {
+     "code": "4763",
+     "name": "材料*-KY",
+     "delta": -2200000
+    },
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "delta": 2000000
+    },
+    {
+     "code": "2357",
+     "name": "華碩",
+     "delta": 1100000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": -1100000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-11",
+   "prevDate": "2026-12-10",
+   "official": null
+  },
+  {
+   "etf": "00918",
+   "kind": "調倉",
+   "unitsChg": 0.01103,
+   "holdings": 30,
+   "changed": 26,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "8069",
+     "name": "元太",
+     "delta": 901000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 293000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": 266000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": 155000
+    },
+    {
+     "code": "2404",
+     "name": "漢唐",
+     "delta": 112000
+    },
+    {
+     "code": "8464",
+     "name": "億豐",
+     "delta": 33000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-11",
+   "prevDate": "2026-12-10",
+   "official": null
+  },
+  {
+   "etf": "00713",
+   "kind": "調倉",
+   "unitsChg": 0.00059,
+   "holdings": 50,
+   "changed": 25,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3045",
+     "name": "台灣大",
+     "delta": -2267000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": -2143000
+    },
+    {
+     "code": "2903",
+     "name": "遠百",
+     "delta": -1804000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "delta": -1659000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 1116000
+    },
+    {
+     "code": "2633",
+     "name": "台灣高鐵",
+     "delta": 1085000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-11",
+   "prevDate": "2026-12-10",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.0001,
+   "holdings": 50,
+   "changed": 15,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 836000
+    },
+    {
+     "code": "2881",
+     "name": "富邦金",
+     "delta": -151000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 119000
+    },
+    {
+     "code": "2393",
+     "name": "億光",
+     "delta": -101000
+    },
+    {
+     "code": "3023",
+     "name": "信邦",
+     "delta": 91000
+    },
+    {
+     "code": "3034",
+     "name": "聯詠",
+     "delta": -67000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-10",
+   "prevDate": "2026-12-09",
+   "official": null
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00225,
+   "holdings": 40,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -15600000
+    },
+    {
+     "code": "4763",
+     "name": "材料*-KY",
+     "delta": -2500000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": -1300000
+    },
+    {
+     "code": "4915",
+     "name": "致伸",
+     "delta": -900000
+    },
+    {
+     "code": "2211",
+     "name": "長榮鋼",
+     "delta": -400000
+    },
+    {
+     "code": "6890",
+     "name": "來億-KY",
+     "delta": -130000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-10",
+   "prevDate": "2026-12-09",
+   "official": null
+  },
+  {
+   "etf": "00713",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 50,
+   "changed": 28,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2633",
+     "name": "台灣高鐵",
+     "delta": 1624000
+    },
+    {
+     "code": "2903",
+     "name": "遠百",
+     "delta": -975000
+    },
+    {
+     "code": "2504",
+     "name": "國產",
+     "delta": 855000
+    },
+    {
+     "code": "2006",
+     "name": "東和鋼鐵",
+     "delta": 745000
+    },
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 626000
+    },
+    {
+     "code": "2385",
+     "name": "群光",
+     "delta": 602000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-10",
+   "prevDate": "2026-12-09",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.00091,
+   "holdings": 50,
+   "changed": 14,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -1045000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 549000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -517000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -332000
+    },
+    {
+     "code": "2393",
+     "name": "億光",
+     "delta": -115000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱",
+     "delta": -111000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-04",
+   "prevDate": "2026-12-03",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 50,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -1179000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 926000
+    },
+    {
+     "code": "2474",
+     "name": "可成",
+     "delta": 210000
+    },
+    {
+     "code": "2615",
+     "name": "萬海",
+     "delta": -194000
+    },
+    {
+     "code": "3406",
+     "name": "玉晶光",
+     "delta": -72000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 52000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-03",
+   "prevDate": "2026-12-02",
+   "official": null
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00568,
+   "holdings": 40,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2347",
+     "name": "聯強",
+     "delta": 2400000
+    },
+    {
+     "code": "2542",
+     "name": "興富發",
+     "delta": 2400000
+    },
+    {
+     "code": "2105",
+     "name": "正新",
+     "delta": 2300000
+    },
+    {
+     "code": "2855",
+     "name": "統一證",
+     "delta": 2200000
+    },
+    {
+     "code": "9910",
+     "name": "豐泰",
+     "delta": 2200000
+    },
+    {
+     "code": "9941",
+     "name": "裕融",
+     "delta": 700000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-03",
+   "prevDate": "2026-12-02",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00054,
+   "holdings": 30,
+   "changed": 16,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 53156000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 51046000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -34604000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 25813000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -19767000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -18388000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-03",
+   "prevDate": "2026-12-02",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.0001,
+   "holdings": 50,
+   "changed": 19,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -2060000
+    },
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 1591000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -1232000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 923000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": 693000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -572000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-02",
+   "prevDate": "2026-12-01",
+   "official": null
+  },
+  {
+   "etf": "00922",
+   "kind": "換股",
+   "unitsChg": 0.0,
+   "holdings": 50,
+   "changed": 2,
+   "added": [],
+   "removed": [
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "shares": 2530487
+    }
+   ],
+   "top": [],
+   "seen": [],
+   "date": "2026-12-02",
+   "prevDate": "2026-12-01",
+   "official": null
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00924,
+   "holdings": 40,
+   "changed": 25,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "1402",
+     "name": "遠東新",
+     "delta": 4500000
+    },
+    {
+     "code": "2603",
+     "name": "長榮",
+     "delta": 3520000
+    },
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "delta": 2590000
+    },
+    {
+     "code": "2347",
+     "name": "聯強",
+     "delta": 2300000
+    },
+    {
+     "code": "9910",
+     "name": "豐泰",
+     "delta": 2300000
+    },
+    {
+     "code": "8112",
+     "name": "至上",
+     "delta": 1500000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-02",
+   "prevDate": "2026-12-01",
+   "official": null
+  },
+  {
+   "etf": "00918",
+   "kind": "調倉",
+   "unitsChg": 0.01366,
+   "holdings": 30,
+   "changed": 16,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 6321000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": 5325000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 4561000
+    },
+    {
+     "code": "2474",
+     "name": "可成",
+     "delta": 379000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 321000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": 135000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-02",
+   "prevDate": "2026-12-01",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "換股",
+   "unitsChg": 0.00162,
+   "holdings": 30,
+   "changed": 27,
+   "added": [],
+   "removed": [
+    {
+     "code": "2603",
+     "name": "長榮",
+     "shares": 19811000
+    },
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "shares": 15303061
+    }
+   ],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 62919000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 53752000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 45464000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -33558000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -22771000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -18583000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-02",
+   "prevDate": "2026-12-01",
+   "official": null
+  },
+  {
+   "etf": "00922",
+   "kind": "換股",
+   "unitsChg": -0.00137,
+   "holdings": 51,
+   "changed": 51,
+   "added": [],
+   "removed": [
+    {
+     "code": "3665",
+     "name": "貿聯-KY",
+     "shares": 8680
+    },
+    {
+     "code": "6223",
+     "name": "旺矽",
+     "shares": 3012
+    },
+    {
+     "code": "1590",
+     "name": "亞德客-KY",
+     "shares": 5795
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "shares": 4939
+    }
+   ],
+   "top": [
+    {
+     "code": "3481",
+     "name": "群創電子",
+     "delta": 4900492
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": 2697320
+    },
+    {
+     "code": "2344",
+     "name": "華邦電",
+     "delta": 1552306
+    },
+    {
+     "code": "3045",
+     "name": "台灣大",
+     "delta": 1144014
+    },
+    {
+     "code": "2408",
+     "name": "南亞科",
+     "delta": 670908
+    },
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 195936
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-01",
+   "prevDate": "2026-11-30",
+   "official": null
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.00814,
+   "holdings": 40,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": 14950000
+    },
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "delta": 4500000
+    },
+    {
+     "code": "2347",
+     "name": "聯強",
+     "delta": 3100000
+    },
+    {
+     "code": "9910",
+     "name": "豐泰",
+     "delta": 2210000
+    },
+    {
+     "code": "8112",
+     "name": "至上",
+     "delta": 700000
+    },
+    {
+     "code": "3293",
+     "name": "鈊象",
+     "delta": 500000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-01",
+   "prevDate": "2026-11-30",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.0002,
+   "holdings": 32,
+   "changed": 31,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 55835000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 52733000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 41670000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -30859000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -22286000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 22065000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-01",
+   "prevDate": "2026-11-30",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.0002,
+   "holdings": 50,
+   "changed": 17,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -454000
+    },
+    {
+     "code": "2801",
+     "name": "彰銀",
+     "delta": -432000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 325000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 307000
+    },
+    {
+     "code": "3406",
+     "name": "玉晶光",
+     "delta": -180000
+    },
+    {
+     "code": "2615",
+     "name": "萬海",
+     "delta": -142000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-30",
+   "prevDate": "2026-11-27",
+   "official": null
+  },
+  {
+   "etf": "00922",
+   "kind": "換股",
+   "unitsChg": 0.0,
+   "holdings": 55,
+   "changed": 11,
+   "added": [
+    {
+     "code": "8299",
+     "name": "群聯",
+     "shares": 30000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電",
+     "shares": 388000
+    },
+    {
+     "code": "3481",
+     "name": "群創電子",
+     "shares": 1226000
+    },
+    {
+     "code": "2408",
+     "name": "南亞科",
+     "shares": 117000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "shares": 675000
+    },
+    {
+     "code": "3045",
+     "name": "台灣大",
+     "shares": 286000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "5871",
+     "name": "中租-KY",
+     "delta": -1300000
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "delta": -1080000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -1012000
+    },
+    {
+     "code": "1303",
+     "name": "南亞",
+     "delta": -831000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -368000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": -290000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-30",
+   "prevDate": "2026-11-27",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00062,
+   "holdings": 32,
+   "changed": 27,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 39780000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 38278000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 36117000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 23018000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -21839000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -21821000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-30",
+   "prevDate": "2026-11-27",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 50,
+   "changed": 17,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -2137000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -703000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 360000
+    },
+    {
+     "code": "2615",
+     "name": "萬海",
+     "delta": -290000
+    },
+    {
+     "code": "2474",
+     "name": "可成",
+     "delta": 266000
+    },
+    {
+     "code": "2451",
+     "name": "創見",
+     "delta": 261000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-27",
+   "prevDate": "2026-11-26",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00039,
+   "holdings": 32,
+   "changed": 27,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 36888000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 34767000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 32320000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 22466000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -21147000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 19839000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-27",
+   "prevDate": "2026-11-26",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00067,
+   "holdings": 32,
+   "changed": 27,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 32200000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 31127000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 28818000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 20283000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -20008000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 18217000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-26",
+   "prevDate": "2026-11-25",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "換股",
+   "unitsChg": -0.00101,
+   "holdings": 50,
+   "changed": 16,
+   "added": [],
+   "removed": [
+    {
+     "code": "3706",
+     "name": "神達",
+     "shares": 800
+    }
+   ],
+   "top": [
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 733000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -684000
+    },
+    {
+     "code": "2615",
+     "name": "萬海",
+     "delta": -424000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": 377000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -374000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "delta": 312000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-25",
+   "prevDate": "2026-11-24",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00941,
+   "holdings": 50,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3706",
+     "name": "神達控股",
+     "delta": 1899000
+    },
+    {
+     "code": "2474",
+     "name": "可成科技",
+     "delta": 1146000
+    },
+    {
+     "code": "2377",
+     "name": "微星科技",
+     "delta": 1060000
+    },
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": 941000
+    },
+    {
+     "code": "5483",
+     "name": "中美矽晶",
+     "delta": 784000
+    },
+    {
+     "code": "2317",
+     "name": "鴻海精密",
+     "delta": 307000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-25",
+   "prevDate": "2026-11-24",
+   "official": null
+  },
+  {
+   "etf": "00891",
+   "kind": "調倉",
+   "unitsChg": -0.00212,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": 416000
+    },
+    {
+     "code": "2330",
+     "name": "台灣積體電路製造",
+     "delta": 294000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電子",
+     "delta": 287000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投資控股",
+     "delta": 122000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進積體電路",
+     "delta": 109000
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "delta": 107000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-25",
+   "prevDate": "2026-11-24",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00431,
+   "holdings": 32,
+   "changed": 26,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 26755000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 26754000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 22437000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -17546000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 16270000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 16215000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-25",
+   "prevDate": "2026-11-24",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "換股",
+   "unitsChg": 0.0,
+   "holdings": 51,
+   "changed": 30,
+   "added": [],
+   "removed": [
+    {
+     "code": "2357",
+     "name": "華碩",
+     "shares": 364000
+    },
+    {
+     "code": "3044",
+     "name": "健鼎",
+     "shares": 445000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "shares": 2197000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "shares": 3382000
+    },
+    {
+     "code": "4915",
+     "name": "致伸",
+     "shares": 2440000
+    },
+    {
+     "code": "9904",
+     "name": "寶成",
+     "shares": 4245000
+    },
+    {
+     "code": "3702",
+     "name": "大聯大",
+     "shares": 1030000
+    },
+    {
+     "code": "2454",
+     "name": "聯發科",
+     "shares": 16000
+    },
+    {
+     "code": "5469",
+     "name": "瀚宇博",
+     "shares": 735000
+    }
+   ],
+   "top": [
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 3139000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "delta": 2768000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": 2417000
+    },
+    {
+     "code": "3706",
+     "name": "神達",
+     "delta": -1969000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -1113000
+    },
+    {
+     "code": "2801",
+     "name": "彰銀",
+     "delta": -979000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-24",
+   "prevDate": "2026-11-23",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00919",
+   "kind": "調倉",
+   "unitsChg": 0.0063,
+   "holdings": 40,
+   "changed": 25,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2603",
+     "name": "長榮",
+     "delta": 6000000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": 4400000
+    },
+    {
+     "code": "8112",
+     "name": "至上",
+     "delta": 2090000
+    },
+    {
+     "code": "1477",
+     "name": "聚陽",
+     "delta": 500000
+    },
+    {
+     "code": "2597",
+     "name": "潤弘",
+     "delta": 300000
+    },
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": 300000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-24",
+   "prevDate": "2026-11-23",
+   "official": null
+  },
+  {
+   "etf": "00918",
+   "kind": "調倉",
+   "unitsChg": 0.01373,
+   "holdings": 30,
+   "changed": 19,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2610",
+     "name": "華航",
+     "delta": 8961000
+    },
+    {
+     "code": "2353",
+     "name": "宏碁",
+     "delta": 1965000
+    },
+    {
+     "code": "8069",
+     "name": "元太",
+     "delta": 957000
+    },
+    {
+     "code": "2542",
+     "name": "興富發",
+     "delta": 621000
+    },
+    {
+     "code": "2474",
+     "name": "可成",
+     "delta": 321000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "delta": 151000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-24",
+   "prevDate": "2026-11-23",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 32,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 18139000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -17162000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 12649000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 12544000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -10396000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 9704000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-24",
+   "prevDate": "2026-11-23",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.00151,
+   "holdings": 60,
+   "changed": 47,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -9908000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 5554000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -5072000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 4506000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": -3298000
+    },
+    {
+     "code": "2801",
+     "name": "彰銀",
+     "delta": -3142000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-23",
+   "prevDate": "2026-11-20",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00878",
+   "kind": "換股",
+   "unitsChg": 0.00124,
+   "holdings": 32,
+   "changed": 21,
+   "added": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "shares": 20528000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "shares": 15486000
+    },
+    {
+     "code": "8299",
+     "name": "群聯",
+     "shares": 138000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 17360000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -15862000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 9535000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 9283000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -8992000
+    },
+    {
+     "code": "2880",
+     "name": "華南金",
+     "delta": -5791000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-23",
+   "prevDate": "2026-11-20",
+   "official": null
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.00071,
+   "holdings": 60,
+   "changed": 54,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -6066000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 4490000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -4164000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -4102000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 3821000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -3760000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-20",
+   "prevDate": "2026-11-19",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00174,
+   "holdings": 29,
+   "changed": 9,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 13000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -10000000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -10000000
+    },
+    {
+     "code": "2412",
+     "name": "中華電",
+     "delta": 7020000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 7005000
+    },
+    {
+     "code": "1216",
+     "name": "統一",
+     "delta": 4397000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-20",
+   "prevDate": "2026-11-19",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.00693,
+   "holdings": 50,
+   "changed": 35,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 10800000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -9300000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -9200000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -7800000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -7200000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -6800000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-19",
+   "prevDate": "2026-11-18",
+   "official": "tip-1345"
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": -0.0002,
+   "holdings": 60,
+   "changed": 57,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 7060000
+    },
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -5056000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -4206000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 3829000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -3774000
+    },
+    {
+     "code": "2801",
+     "name": "彰銀",
+     "delta": -3670000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-19",
+   "prevDate": "2026-11-18",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.00621,
+   "holdings": 50,
+   "changed": 29,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -11000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 10000000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -10000000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -8500000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -8000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -8000000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-18",
+   "prevDate": "2026-11-17",
+   "official": "tip-1345"
+  },
+  {
+   "etf": "00940",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 60,
+   "changed": 56,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -5548000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "delta": 4960000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": 4077000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 4041000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -3778000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -3694000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-18",
+   "prevDate": "2026-11-17",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00891",
+   "kind": "調倉",
+   "unitsChg": 0.01017,
+   "holdings": 30,
+   "changed": 27,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6415",
+     "name": "矽力杰",
+     "delta": -40000
+    },
+    {
+     "code": "3653",
+     "name": "健策精密工業",
+     "delta": -11000
+    },
+    {
+     "code": "3081",
+     "name": "聯亞光電工業",
+     "delta": -10000
+    },
+    {
+     "code": "6187",
+     "name": "萬潤科技",
+     "delta": -9000
+    },
+    {
+     "code": "3443",
+     "name": "創意電子",
+     "delta": -7000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-18",
+   "prevDate": "2026-11-17",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "換股",
+   "unitsChg": 0.00622,
+   "holdings": 50,
+   "changed": 44,
+   "added": [],
+   "removed": [
+    {
+     "code": "3481",
+     "name": "群創",
+     "shares": 15915000
+    },
+    {
+     "code": "3665",
+     "name": "貿聯-KY",
+     "shares": 382000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "shares": 1576000
+    }
+   ],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -22000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -15000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 12000000
+    },
+    {
+     "code": "1301",
+     "name": "台塑",
+     "delta": 11636000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -10000000
+    },
+    {
+     "code": "1326",
+     "name": "台化",
+     "delta": 9551000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-17",
+   "prevDate": "2026-11-16",
+   "official": "tip-1345"
+  },
+  {
+   "etf": "00940",
+   "kind": "換股",
+   "unitsChg": 0.0,
+   "holdings": 60,
+   "changed": 48,
+   "added": [
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "shares": 3285000
+    },
+    {
+     "code": "1476",
+     "name": "儒鴻",
+     "shares": 752000
+    },
+    {
+     "code": "5289",
+     "name": "宜鼎",
+     "shares": 339000
+    },
+    {
+     "code": "2451",
+     "name": "創見",
+     "shares": 1097000
+    },
+    {
+     "code": "2027",
+     "name": "大成鋼",
+     "shares": 4581000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "shares": 1717000
+    },
+    {
+     "code": "6691",
+     "name": "洋基工程",
+     "shares": 337000
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "shares": 2998000
+    },
+    {
+     "code": "5536",
+     "name": "聖暉*",
+     "shares": 221000
+    },
+    {
+     "code": "3030",
+     "name": "德律",
+     "shares": 472000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -6179000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -4113000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": -3742000
+    },
+    {
+     "code": "2801",
+     "name": "彰銀",
+     "delta": -3597000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": -2611000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -2449000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-17",
+   "prevDate": "2026-11-16",
+   "official": "tip-1351"
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00856,
+   "holdings": 50,
+   "changed": 14,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "8112",
+     "name": "至上電子",
+     "delta": 1302000
+    },
+    {
+     "code": "3702",
+     "name": "大聯大控",
+     "delta": 769000
+    },
+    {
+     "code": "3260",
+     "name": "威剛科技",
+     "delta": 505000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓科技",
+     "delta": 359000
+    },
+    {
+     "code": "3044",
+     "name": "健鼎科技",
+     "delta": 262000
+    },
+    {
+     "code": "3211",
+     "name": "順達科技",
+     "delta": 254000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-17",
+   "prevDate": "2026-11-16",
+   "official": null
+  },
+  {
+   "etf": "00891",
+   "kind": "調倉",
+   "unitsChg": 0.01185,
+   "holdings": 30,
+   "changed": 26,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "delta": -140000
+    },
+    {
+     "code": "3105",
+     "name": "穩懋半導體",
+     "delta": -41000
+    },
+    {
+     "code": "6531",
+     "name": "愛普科技",
+     "delta": -12000
+    },
+    {
+     "code": "3532",
+     "name": "台塑勝高科技",
+     "delta": -8000
+    },
+    {
+     "code": "5274",
+     "name": "信驊科技",
+     "delta": -4000
+    },
+    {
+     "code": "3443",
+     "name": "創意電子",
+     "delta": -2000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-17",
+   "prevDate": "2026-11-16",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "換股",
+   "unitsChg": 0.00318,
+   "holdings": 53,
+   "changed": 32,
+   "added": [
+    {
+     "code": "1301",
+     "name": "台塑",
+     "shares": 5000
+    },
+    {
+     "code": "1326",
+     "name": "台化",
+     "shares": 5000
+    },
+    {
+     "code": "3189",
+     "name": "景碩",
+     "shares": 5000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -21000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -16000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 11000000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -11000000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -9000000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -8000000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-16",
+   "prevDate": "2026-11-13",
+   "official": "tip-1345"
+  },
+  {
+   "etf": "00891",
+   "kind": "調倉",
+   "unitsChg": 0.012,
+   "holdings": 30,
+   "changed": 20,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": -653000
+    },
+    {
+     "code": "2330",
+     "name": "台灣積體電路製造",
+     "delta": -460000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電子",
+     "delta": -450000
+    },
+    {
+     "code": "3702",
+     "name": "大聯大控股",
+     "delta": -231000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投資控股",
+     "delta": -190000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進積體電路",
+     "delta": -172000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-16",
+   "prevDate": "2026-11-13",
+   "official": null
+  },
+  {
+   "etf": "00878",
+   "kind": "調倉",
+   "unitsChg": 0.00602,
+   "holdings": 29,
+   "changed": 18,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -13815000
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -12260000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": -5444000
+    },
+    {
+     "code": "2356",
+     "name": "英業達",
+     "delta": -4425000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": -4071000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -3651000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-16",
+   "prevDate": "2026-11-13",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.00791,
+   "holdings": 50,
+   "changed": 33,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -17000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 11000000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -11000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -11000000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -10000000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -8000000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-13",
+   "prevDate": "2026-11-12",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 50,
+   "changed": 9,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -16000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 11000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -11000000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -10000000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -9000000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -8000000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-12",
+   "prevDate": "2026-11-11",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.00646,
+   "holdings": 50,
+   "changed": 34,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -15000000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -9000000
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 9000000
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -9000000
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -8000000
+    },
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": -7000000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-11",
+   "prevDate": "2026-11-10",
+   "official": null
+  },
+  {
+   "etf": "00891",
+   "kind": "調倉",
+   "unitsChg": 0.00253,
+   "holdings": 30,
+   "changed": 24,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2344",
+     "name": "華邦電子",
+     "delta": 177000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進積體電路",
+     "delta": 68000
+    },
+    {
+     "code": "6239",
+     "name": "力成科技",
+     "delta": 40000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦科技",
+     "delta": 34000
+    },
+    {
+     "code": "2454",
+     "name": "聯發科技",
+     "delta": 31000
+    },
+    {
+     "code": "3105",
+     "name": "穩懋半導體",
+     "delta": 20000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-10",
+   "prevDate": "2026-11-09",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.006,
+   "holdings": 50,
+   "changed": 24,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 2100000
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": 2000000
+    },
+    {
+     "code": "2880",
+     "name": "華南金",
+     "delta": 1300000
+    },
+    {
+     "code": "2881",
+     "name": "富邦金",
+     "delta": 800000
+    },
+    {
+     "code": "3045",
+     "name": "台灣大",
+     "delta": 600000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": 500000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-09",
+   "prevDate": "2026-11-06",
+   "official": null
+  },
+  {
+   "etf": "0050",
+   "kind": "調倉",
+   "unitsChg": 0.00601,
+   "holdings": 50,
+   "changed": 50,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 13318887
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": 12812139
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 9598854
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": 8737215
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": 8066763
+    },
+    {
+     "code": "2317",
+     "name": "鴻海",
+     "delta": 6675672
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-09",
+   "prevDate": "2026-11-06",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00789,
+   "holdings": 50,
+   "changed": 13,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "4904",
+     "name": "遠傳電信",
+     "delta": 1165000
+    },
+    {
+     "code": "3045",
+     "name": "台灣大哥",
+     "delta": 1096000
+    },
+    {
+     "code": "2412",
+     "name": "中華電信",
+     "delta": 783000
+    },
+    {
+     "code": "5536",
+     "name": "聖暉工程",
+     "delta": 320000
+    },
+    {
+     "code": "3211",
+     "name": "順達科技",
+     "delta": 270000
+    },
+    {
+     "code": "6691",
+     "name": "洋基工程",
+     "delta": 256000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-06",
+   "prevDate": "2026-11-05",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00813,
+   "holdings": 50,
+   "changed": 16,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2377",
+     "name": "微星科技",
+     "delta": 1193000
+    },
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": 999000
+    },
+    {
+     "code": "3702",
+     "name": "大聯大控",
+     "delta": 967000
+    },
+    {
+     "code": "8070",
+     "name": "長華電材",
+     "delta": 909000
+    },
+    {
+     "code": "3231",
+     "name": "緯創資通",
+     "delta": 682000
+    },
+    {
+     "code": "6257",
+     "name": "矽格股份",
+     "delta": 577000
+    }
+   ],
+   "seen": [],
+   "date": "2026-11-05",
+   "prevDate": "2026-11-04",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.01363,
+   "holdings": 50,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2352",
+     "name": "佳世達科",
+     "delta": 8132000
+    },
+    {
+     "code": "3706",
+     "name": "神達控股",
+     "delta": 1673000
+    },
+    {
+     "code": "2301",
+     "name": "光寶科技",
+     "delta": 797000
+    },
+    {
+     "code": "2317",
+     "name": "鴻海精密",
+     "delta": 719000
+    },
+    {
+     "code": "3211",
+     "name": "順達科技",
+     "delta": 487000
+    },
+    {
+     "code": "6257",
+     "name": "矽格股份",
+     "delta": 485000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-30",
+   "prevDate": "2026-10-29",
+   "official": null
+  },
+  {
+   "etf": "00891",
+   "kind": "換股",
+   "unitsChg": 0.001,
+   "holdings": 30,
+   "changed": 26,
+   "added": [],
+   "removed": [
+    {
+     "code": "5483",
+     "name": "中美矽晶製品",
+     "shares": 351000
+    },
+    {
+     "code": "5269",
+     "name": "祥碩科技",
+     "shares": 29000
+    }
+   ],
+   "top": [
+    {
+     "code": "3702",
+     "name": "大聯大控股",
+     "delta": -59000
+    },
+    {
+     "code": "7769",
+     "name": "鴻勁",
+     "delta": 45000
+    },
+    {
+     "code": "2379",
+     "name": "瑞昱半導體",
+     "delta": -21000
+    },
+    {
+     "code": "3034",
+     "name": "聯詠科技",
+     "delta": -21000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-28",
+   "prevDate": "2026-10-27",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.01052,
+   "holdings": 50,
+   "changed": 44,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2344",
+     "name": "華邦電",
+     "delta": 124000
+    },
+    {
+     "code": "2408",
+     "name": "南亞科",
+     "delta": 123000
+    },
+    {
+     "code": "2301",
+     "name": "光寶科",
+     "delta": 110000
+    },
+    {
+     "code": "3017",
+     "name": "奇鋐",
+     "delta": 20000
+    },
+    {
+     "code": "6669",
+     "name": "緯穎",
+     "delta": 15000
+    },
+    {
+     "code": "3665",
+     "name": "貿聯-KY",
+     "delta": 15000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-27",
+   "prevDate": "2026-10-22",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00693,
+   "holdings": 50,
+   "changed": 13,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2352",
+     "name": "佳世達科",
+     "delta": 1569000
+    },
+    {
+     "code": "8070",
+     "name": "長華電材",
+     "delta": 1120000
+    },
+    {
+     "code": "2356",
+     "name": "英業達股",
+     "delta": 1046000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進",
+     "delta": 502000
+    },
+    {
+     "code": "2474",
+     "name": "可成科技",
+     "delta": 481000
+    },
+    {
+     "code": "3023",
+     "name": "信邦電子",
+     "delta": 333000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-27",
+   "prevDate": "2026-10-22",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.012,
+   "holdings": 30,
+   "changed": 13,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 1063000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": 203000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦",
+     "delta": 144000
+    },
+    {
+     "code": "6257",
+     "name": "矽格",
+     "delta": 135000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓",
+     "delta": 130000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-27",
+   "prevDate": "2026-10-22",
+   "official": null
+  },
+  {
+   "etf": "00891",
+   "kind": "換股",
+   "unitsChg": 0.01345,
+   "holdings": 32,
+   "changed": 30,
+   "added": [
+    {
+     "code": "7769",
+     "name": "鴻勁",
+     "shares": 283000
+    },
+    {
+     "code": "6187",
+     "name": "萬潤科技",
+     "shares": 290000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "5483",
+     "name": "中美矽晶製品",
+     "delta": -1934000
+    },
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": 1772000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電子",
+     "delta": -1156000
+    },
+    {
+     "code": "3702",
+     "name": "大聯大控股",
+     "delta": -678000
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "delta": -569000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投資控股",
+     "delta": 551000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-27",
+   "prevDate": "2026-10-22",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.00799,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6770",
+     "name": "力積電",
+     "delta": 522000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 465000
+    },
+    {
+     "code": "2345",
+     "name": "智邦",
+     "delta": 64000
+    },
+    {
+     "code": "2360",
+     "name": "致茂",
+     "delta": 50000
+    },
+    {
+     "code": "3189",
+     "name": "景碩",
+     "delta": 45000
+    },
+    {
+     "code": "3017",
+     "name": "奇鋐",
+     "delta": 38000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-27",
+   "prevDate": "2026-10-22",
+   "official": "tip-1335"
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.00167,
+   "holdings": 30,
+   "changed": 29,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 632000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -526000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 372000
+    },
+    {
+     "code": "6770",
+     "name": "力積電",
+     "delta": 339000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "delta": -318000
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "delta": -153000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-22",
+   "prevDate": "2026-10-21",
+   "official": "tip-1335"
+  },
+  {
+   "etf": "0056",
+   "kind": "調倉",
+   "unitsChg": 0.00598,
+   "holdings": 50,
+   "changed": 50,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -1380386
+    },
+    {
+     "code": "9904",
+     "name": "寶成",
+     "delta": -1299206
+    },
+    {
+     "code": "1216",
+     "name": "統一",
+     "delta": -1219778
+    },
+    {
+     "code": "5876",
+     "name": "上海商銀",
+     "delta": -1104670
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -1066558
+    },
+    {
+     "code": "1102",
+     "name": "亞泥",
+     "delta": -943578
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-22",
+   "prevDate": "2026-10-21",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00412,
+   "holdings": 50,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3706",
+     "name": "神達控股",
+     "delta": 1467000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳電信",
+     "delta": 1211000
+    },
+    {
+     "code": "3045",
+     "name": "台灣大哥",
+     "delta": 1112000
+    },
+    {
+     "code": "2377",
+     "name": "微星科技",
+     "delta": 529000
+    },
+    {
+     "code": "8069",
+     "name": "元太科技",
+     "delta": 521000
+    },
+    {
+     "code": "2474",
+     "name": "可成科技",
+     "delta": 459000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-21",
+   "prevDate": "2026-10-20",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "換股",
+   "unitsChg": 0.00167,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [
+    {
+     "code": "6515",
+     "name": "穎崴",
+     "shares": 9000
+    },
+    {
+     "code": "3105",
+     "name": "穩懋",
+     "shares": 9000
+    },
+    {
+     "code": "3036",
+     "name": "文曄",
+     "shares": 9000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "shares": 9000
+    }
+   ],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -1005000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 881000
+    },
+    {
+     "code": "6770",
+     "name": "力積電",
+     "delta": 803000
+    },
+    {
+     "code": "2317",
+     "name": "鴻海",
+     "delta": -613000
+    },
+    {
+     "code": "4904",
+     "name": "遠傳",
+     "delta": -551000
+    },
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 325000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-21",
+   "prevDate": "2026-10-20",
+   "official": "tip-1335"
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.0,
+   "holdings": 34,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6770",
+     "name": "力積電",
+     "delta": 5421000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -2170000
+    },
+    {
+     "code": "3189",
+     "name": "景碩",
+     "delta": 478000
+    },
+    {
+     "code": "4958",
+     "name": "臻鼎-KY",
+     "delta": -377000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 374000
+    },
+    {
+     "code": "8046",
+     "name": "南電",
+     "delta": 350000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-20",
+   "prevDate": "2026-10-19",
+   "official": "tip-1335"
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.01262,
+   "holdings": 50,
+   "changed": 39,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 2000000
+    },
+    {
+     "code": "1303",
+     "name": "南亞",
+     "delta": 280000
+    },
+    {
+     "code": "6505",
+     "name": "台塑化",
+     "delta": 200000
+    },
+    {
+     "code": "3037",
+     "name": "欣興",
+     "delta": 60000
+    },
+    {
+     "code": "4958",
+     "name": "臻鼎-KY",
+     "delta": 36000
+    },
+    {
+     "code": "2368",
+     "name": "金像電",
+     "delta": 32000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-19",
+   "prevDate": "2026-10-16",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.03188,
+   "holdings": 30,
+   "changed": 14,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 6914000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓",
+     "delta": 2633000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦",
+     "delta": 2305000
+    },
+    {
+     "code": "6257",
+     "name": "矽格",
+     "delta": 2151000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": 1386000
+    },
+    {
+     "code": "2454",
+     "name": "聯發科",
+     "delta": 93000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-19",
+   "prevDate": "2026-10-16",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "換股",
+   "unitsChg": 0.00605,
+   "holdings": 34,
+   "changed": 8,
+   "added": [
+    {
+     "code": "8046",
+     "name": "南電",
+     "shares": 584000
+    },
+    {
+     "code": "3189",
+     "name": "景碩",
+     "shares": 800000
+    },
+    {
+     "code": "3081",
+     "name": "聯  亞",
+     "shares": 235000
+    },
+    {
+     "code": "6770",
+     "name": "力積電",
+     "shares": 9088000
+    }
+   ],
+   "removed": [],
+   "top": [
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": -2638000
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -2176000
+    },
+    {
+     "code": "3036",
+     "name": "文曄",
+     "delta": -950000
+    },
+    {
+     "code": "3105",
+     "name": "穩懋",
+     "delta": -521000
+    },
+    {
+     "code": "3037",
+     "name": "欣興",
+     "delta": -250000
+    },
+    {
+     "code": "6515",
+     "name": "穎崴",
+     "delta": -48000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-19",
+   "prevDate": "2026-10-16",
+   "official": "tip-1335"
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.04926,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -10705000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓",
+     "delta": -3097000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦",
+     "delta": -2818000
+    },
+    {
+     "code": "6257",
+     "name": "矽格",
+     "delta": -2630000
+    },
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 2170000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": -2109000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-16",
+   "prevDate": "2026-10-15",
+   "official": null
+  },
+  {
+   "etf": "00922",
+   "kind": "調倉",
+   "unitsChg": 0.00286,
+   "holdings": 49,
+   "changed": 49,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": -1891702
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": -1571200
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": -1181481
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": -1079032
+    },
+    {
+     "code": "2885",
+     "name": "元大金",
+     "delta": -943520
+    },
+    {
+     "code": "5880",
+     "name": "合庫金",
+     "delta": -830604
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-16",
+   "prevDate": "2026-10-15",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.0032,
+   "holdings": 30,
+   "changed": 12,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": -3220000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 1528000
+    },
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": -1346000
+    },
+    {
+     "code": "3036",
+     "name": "文曄",
+     "delta": -488000
+    },
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 398000
+    },
+    {
+     "code": "3037",
+     "name": "欣興",
+     "delta": -371000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-16",
+   "prevDate": "2026-10-15",
+   "official": null
+  },
+  {
+   "etf": "0050",
+   "kind": "調倉",
+   "unitsChg": 0.00373,
+   "holdings": 50,
+   "changed": 50,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 9153816
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": 8516952
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 6355792
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": 5808120
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": 5476288
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 5207896
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-16",
+   "prevDate": "2026-10-15",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.01434,
+   "holdings": 50,
+   "changed": 28,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2886",
+     "name": "兆豐金",
+     "delta": 1718000
+    },
+    {
+     "code": "2892",
+     "name": "第一金",
+     "delta": 1675000
+    },
+    {
+     "code": "2882",
+     "name": "國泰金",
+     "delta": 469000
+    },
+    {
+     "code": "1216",
+     "name": "統一",
+     "delta": 270000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 233000
+    },
+    {
+     "code": "2344",
+     "name": "華邦電",
+     "delta": 194000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-15",
+   "prevDate": "2026-10-14",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.00656,
+   "holdings": 50,
+   "changed": 11,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2347",
+     "name": "聯強國際",
+     "delta": 1139000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓科技",
+     "delta": 615000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進",
+     "delta": 607000
+    },
+    {
+     "code": "6257",
+     "name": "矽格股份",
+     "delta": 431000
+    },
+    {
+     "code": "3231",
+     "name": "緯創資通",
+     "delta": 396000
+    },
+    {
+     "code": "3034",
+     "name": "聯詠科技",
+     "delta": 279000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-15",
+   "prevDate": "2026-10-14",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.0945,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2303",
+     "name": "聯電",
+     "delta": 7882000
+    },
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 1608000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": 1504000
+    },
+    {
+     "code": "6147",
+     "name": "頎邦",
+     "delta": 1067000
+    },
+    {
+     "code": "6257",
+     "name": "矽格",
+     "delta": 996000
+    },
+    {
+     "code": "3264",
+     "name": "欣銓",
+     "delta": 963000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-15",
+   "prevDate": "2026-10-14",
+   "official": null
+  },
+  {
+   "etf": "00881",
+   "kind": "調倉",
+   "unitsChg": 0.00271,
+   "holdings": 30,
+   "changed": 7,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "4938",
+     "name": "和碩",
+     "delta": -3995000
+    },
+    {
+     "code": "3036",
+     "name": "文曄",
+     "delta": -1449000
+    },
+    {
+     "code": "3105",
+     "name": "穩懋",
+     "delta": -802000
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "delta": 732000
+    },
+    {
+     "code": "2345",
+     "name": "智邦",
+     "delta": 110000
+    },
+    {
+     "code": "6515",
+     "name": "穎崴",
+     "delta": -17000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-15",
+   "prevDate": "2026-10-14",
+   "official": null
+  },
+  {
+   "etf": "0050",
+   "kind": "調倉",
+   "unitsChg": 0.0155,
+   "holdings": 50,
+   "changed": 50,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2330",
+     "name": "台積電",
+     "delta": 992238
+    },
+    {
+     "code": "2883",
+     "name": "凱基金",
+     "delta": 970394
+    },
+    {
+     "code": "2887",
+     "name": "台新新光金",
+     "delta": 954486
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "delta": 757660
+    },
+    {
+     "code": "2884",
+     "name": "玉山金",
+     "delta": 650910
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": 551928
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-15",
+   "prevDate": "2026-10-14",
+   "official": null
+  },
+  {
+   "etf": "009816",
+   "kind": "調倉",
+   "unitsChg": 0.00484,
+   "holdings": 50,
+   "changed": 29,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "3231",
+     "name": "緯創",
+     "delta": 120000
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "delta": 100000
+    },
+    {
+     "code": "2327",
+     "name": "國巨*",
+     "delta": 60000
+    },
+    {
+     "code": "4958",
+     "name": "臻鼎-KY",
+     "delta": 50000
+    },
+    {
+     "code": "2454",
+     "name": "聯發科",
+     "delta": 42000
+    },
+    {
+     "code": "6446",
+     "name": "藥華藥",
+     "delta": 26000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-14",
+   "prevDate": "2026-10-13",
+   "official": null
+  },
+  {
+   "etf": "00929",
+   "kind": "調倉",
+   "unitsChg": 0.01244,
+   "holdings": 50,
+   "changed": 22,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6548",
+     "name": "長華科技",
+     "delta": 2066000
+    },
+    {
+     "code": "8070",
+     "name": "長華電材",
+     "delta": 703000
+    },
+    {
+     "code": "3090",
+     "name": "日電貿股",
+     "delta": 541000
+    },
+    {
+     "code": "5483",
+     "name": "中美矽晶",
+     "delta": 514000
+    },
+    {
+     "code": "2303",
+     "name": "聯華電子",
+     "delta": 514000
+    },
+    {
+     "code": "5347",
+     "name": "世界先進",
+     "delta": 463000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-13",
+   "prevDate": "2026-10-12",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.09554,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 1892000
+    },
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": 569000
+    },
+    {
+     "code": "3014",
+     "name": "聯陽",
+     "delta": 487000
+    },
+    {
+     "code": "4961",
+     "name": "天鈺",
+     "delta": 317000
+    },
+    {
+     "code": "3227",
+     "name": "原相",
+     "delta": 313000
+    },
+    {
+     "code": "8081",
+     "name": "致新",
+     "delta": 256000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-13",
+   "prevDate": "2026-10-12",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.04021,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": 196000
+    },
+    {
+     "code": "3014",
+     "name": "聯陽",
+     "delta": 167000
+    },
+    {
+     "code": "4961",
+     "name": "天鈺",
+     "delta": 109000
+    },
+    {
+     "code": "3227",
+     "name": "原相",
+     "delta": 107000
+    },
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 89000
+    },
+    {
+     "code": "8081",
+     "name": "致新",
+     "delta": 88000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-12",
+   "prevDate": "2026-10-08",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.02479,
+   "holdings": 30,
+   "changed": 30,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 243000
+    },
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": 93000
+    },
+    {
+     "code": "3014",
+     "name": "聯陽",
+     "delta": 80000
+    },
+    {
+     "code": "3227",
+     "name": "原相",
+     "delta": 52000
+    },
+    {
+     "code": "4961",
+     "name": "天鈺",
+     "delta": 52000
+    },
+    {
+     "code": "8081",
+     "name": "致新",
+     "delta": 43000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-08",
+   "prevDate": "2026-10-07",
+   "official": null
+  },
+  {
+   "etf": "00927",
+   "kind": "調倉",
+   "unitsChg": 0.02327,
+   "holdings": 30,
+   "changed": 29,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "6548",
+     "name": "長科*",
+     "delta": 200000
+    },
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": 78000
+    },
+    {
+     "code": "3014",
+     "name": "聯陽",
+     "delta": 66000
+    },
+    {
+     "code": "3227",
+     "name": "原相",
+     "delta": 43000
+    },
+    {
+     "code": "8081",
+     "name": "致新",
+     "delta": 35000
+    },
+    {
+     "code": "3592",
+     "name": "瑞鼎",
+     "delta": 32000
+    }
+   ],
+   "seen": [],
+   "date": "2026-10-02",
+   "prevDate": "2026-10-01",
+   "official": null
   }
  ],
  "processed": {
@@ -3659,7 +8521,7 @@
   "2026-12-22",
   "2026-12-23"
  ],
- "updated": "2026-12-23T19:32:06+08:00",
+ "updated": "2026-12-24T10:06:14+08:00",
  "schedule": [
   {
    "index": "臺灣指數公司特選臺灣TOP50報酬指數",

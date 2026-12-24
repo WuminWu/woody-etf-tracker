@@ -272,3 +272,15 @@ def test_report_refresh_web_only_when_etfs_arrive(tmp_path, monkeypatch):
     assert st["missing"] == {} and len(calls) == 2
     msg = json.load(open(nr.WEB_FILE, encoding="utf-8"))["2026-12-21"]
     assert "補算版" in msg and "未公布" not in msg
+
+
+def test_fetch_yuanta_uses_next_day_and_checks_data_date(monkeypatch):
+    seen = []
+    payload = {"PCF": {"trandate": "20261216", "osunit": 1000, "totalav": 5000, "nav": 5.0},
+               "FundWeights": {"StockWeights": [{"code": "2330", "name": "台積電", "qty": 3000.0, "weights": 1.5},
+                                                {"code": "TX", "name": "臺股期貨", "qty": 1.0, "weights": 0.1}]}}
+    monkeypatch.setattr(ph, "_json", lambda url, *a, **k: seen.append(url) or payload)
+    r = ph.fetch_yuanta("0056", {}, date(2026, 12, 16))
+    assert "date=20261217" in seen[0]
+    assert r["units"] == 1000 and r["holdings"] == [{"code": "2330", "name": "台積電", "shares": 3000, "weight": 1.5}]
+    assert ph.fetch_yuanta("0056", {}, date(2026, 12, 15)) is None      # 回來的資料日不是要的那天

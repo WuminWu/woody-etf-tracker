@@ -9,9 +9,9 @@ non_active_flow.py — 找出「投信買賣超裡，不是主動式 ETF 造成�
   殘留 = 投信買賣超（institutional/{日期}.json）
          − 主動式 ETF 當日淨異動（snapshots/{日期}.json 對前一個快照；持股消失視為清倉）
          − 被動 ETF 淨異動（預設開，--no-passive 關閉）：
-             passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，元大／富邦也在內，從存檔起算的隔天才有前一日可比）
-             ＋ 00701、00923（沒存檔，即時向來源抓當日與前一日；只有有日期參數的來源能補過去）
-             存檔缺當日或前一日、且來源只有最新一天（元大、富邦）的 ETF 會略過並列出
+             passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，元大／富邦也在內；2026-10-01 起有存檔，富邦 12/17 起）
+             ＋ 00701、00923（沒存檔，即時向來源抓當日與前一日；富邦只有最新一天，補不了過去）
+             存檔缺當日或前一日、且來源只有最新一天（富邦）的 ETF 會略過並列出
              --inkind（預設 0050,006208）：這幾檔整份清單等比例放大時，按比例變動的個股視為實物申購、不計入扣除
              （逐檔判斷：同一天被剔除／納入／另外加減碼的照計）
   殘留 ≈ 一般共同基金 ＋ 沒納入的被動 ETF（規模 < 500 億的、略過的、以及 15 檔以外的）。
@@ -109,7 +109,7 @@ def _holdings(etf, d):
     if e:
         return {h["code"]: h["shares"] for h in e["holdings"]}, e.get("units")
     issuer, params = ph.PASSIVE[etf][1:3] if etf in ph.PASSIVE else EXTRA[etf]
-    if issuer in ("yuanta", "fubon"):
+    if issuer == "fubon":
         return None                       # 來源只有最新一天，補不了過去
     res = ph.FETCHERS[issuer](etf, params, date.fromisoformat(d))
     if not res:
@@ -151,7 +151,7 @@ def passive_deltas(d, notes, inkind=()):
 
 # ---------------- 疑似停損 ----------------
 # 一般基金沒有每日持股，看不到真實成本：拿「投信（扣掉被動 ETF）近 40 個交易日的買超均價」代替，再看是不是連著賣。
-# 是推估不是事實。被動持股存檔之前的日子（12/15 以前）扣不掉被動 ETF 的買賣。
+# 是推估不是事實。被動持股存檔之前的日子（2026-10-01 以前）扣不掉被動 ETF 的買賣。
 COST_DAYS = 40                  # 買超均價看幾個交易日
 SELL_SPAN, SELL_DAYS = 3, 2     # 近 3 日至少 2 天淨賣超
 STOP_DROP = 0.20                # 收盤比買超均價低這麼多以上
