@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=25">
+    <link rel="stylesheet" href="style.css?v=26">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -75,6 +75,9 @@
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-trust" data-tab="trust" aria-selected="false">
                 <i class="fa-solid fa-percent" aria-hidden="true"></i> 投信持股
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-buyback" data-tab="buyback" aria-selected="false">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 庫藏股
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-insider" data-tab="insider" aria-selected="false">
                 <i class="fa-solid fa-user-tie" aria-hidden="true"></i> 大股東申報
@@ -591,6 +594,99 @@
             </div>
         </section>
 
+        <!-- Tab: 庫藏股（buyback.py 產生 buyback.json、buyback_history.json；檢驗表由 buyback_study.py 產生）-->
+        <section class="dashboard-content fade-in-up delay-1" id="tab-buyback" role="tabpanel" aria-labelledby="tabbtn-buyback" hidden>
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-rotate-left"></i> 正在實施庫藏股</h2>
+                    <span class="badge" id="bb-badge">載入中...</span>
+                </div>
+                <div class="last-update-bar">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="bb-update-time">資料載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <div class="inst-seg" id="bb-purpose-seg" aria-label="買回目的">
+                        <button data-v="0" class="active">全部</button>
+                        <button data-v="3" title="買回後註銷，股本變小、每股盈餘變高">註銷</button>
+                        <button data-v="1" title="買回後轉讓給員工，股本不會變小">給員工</button>
+                    </div>
+                    <div class="inst-seg" id="bb-mkt-seg" aria-label="市場">
+                        <button data-v="all" class="active">全部</button>
+                        <button data-v="0">上市</button>
+                        <button data-v="1">上櫃</button>
+                    </div>
+                    <input type="search" id="bb-search" class="inst-search" placeholder="搜尋代號或名稱…" aria-label="搜尋正在實施的代號或名稱">
+                </div>
+                <fieldset class="bb-conds" id="bb-conds">
+                    <legend>選股條件（可複選，要同時符合）</legend>
+                </fieldset>
+                <div class="table-container" role="region" aria-label="正在實施庫藏股清單" tabindex="0">
+                    <table class="inst-table bb-table" id="bb-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">股票</th>
+                                <th scope="col" class="align-right" data-sort="pctPlan"><button type="button" class="th-sort-btn" aria-description="可排序">預定佔股本 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="cost"><button type="button" class="th-sort-btn" aria-description="可排序">買滿需(億) <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="pos"><button type="button" class="th-sort-btn" aria-description="可排序">現價在買回區間 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="since"><button type="button" class="th-sort-btn" aria-description="可排序">決議後漲跌 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="left"><button type="button" class="th-sort-btn" aria-description="可排序">剩餘 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="bought"><button type="button" class="th-sort-btn" aria-description="可排序">已買進度 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="histRate"><button type="button" class="th-sort-btn" aria-description="可排序">過去執行率 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="etfs"><button type="button" class="th-sort-btn" aria-description="可排序">主動ETF <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bb-body"></tbody>
+                    </table>
+                </div>
+                <button class="inst-more" id="bb-more" hidden>顯示更多</button>
+                <p class="inst-note">
+                    點代號看這家公司歷次庫藏股，點「主動ETF」的檔數看是哪幾檔持有。
+                    區間條：左端是買回價下限、右端是上限，圓點是現價；超出上限時公司不能買，低於下限多半會公告仍可繼續買。
+                    已買進度：公司買滿股本 2% 或 3 億元才需要申報，「未申報」不代表沒買。
+                    過去執行率＝歷次實際買回 ÷ 預定，括號是次數。主動ETF 欄第二行是近 20 個交易日合計增減。決議後漲跌未還原現金股利。
+                </p>
+            </div>
+
+            <div class="card glass-panel" id="bb-history-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-clock-rotate-left"></i> 歷史紀錄</h2>
+                    <span class="badge" id="bb-hist-badge">載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <input type="search" id="bb-hist-search" class="inst-search" placeholder="輸入代號或名稱，例如 2474…" aria-label="搜尋歷史紀錄的代號或名稱">
+                    <select id="bb-hist-year" class="etf-dropdown inst-select" aria-label="決議年度"><option value="">全部年度</option></select>
+                </div>
+                <p class="bb-summary" id="bb-hist-summary" role="status"></p>
+                <div class="table-container" role="region" aria-label="庫藏股歷史紀錄" tabindex="0">
+                    <table class="inst-table bb-table" id="bb-hist-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">決議日</th>
+                                <th scope="col">股票</th>
+                                <th scope="col" class="align-right inst-hide-sm">預定(張)</th>
+                                <th scope="col" class="align-right inst-hide-sm">買回(張)</th>
+                                <th scope="col" class="align-right">執行率</th>
+                                <th scope="col" class="align-right">均價</th>
+                                <th scope="col" class="align-right inst-hide-sm">買回價區間</th>
+                                <th scope="col" class="align-right inst-hide-sm">金額(億)</th>
+                                <th scope="col" class="align-right">佔股本</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bb-hist-body"></tbody>
+                    </table>
+                </div>
+                <button class="inst-more" id="bb-hist-more" hidden>顯示更多</button>
+            </div>
+
+            <div class="card glass-panel" id="bb-study-card" hidden>
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-flask"></i> 庫藏股能不能拿來選股</h2>
+                </div>
+                <div id="bb-study"></div>
+            </div>
+        </section>
+
         <!-- Tab: Insider Transfer（大股東申報交易，另一個專案：tw-insider-transfer，以 iframe 嵌入） -->
         <section class="dashboard-content fade-in-up delay-1" id="tab-insider" role="tabpanel" aria-labelledby="tabbtn-insider" hidden>
             <div class="card glass-panel insider-panel">
@@ -684,6 +780,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=79"></script>
+    <script src="app.js?v=80"></script>
 </body>
 </html>

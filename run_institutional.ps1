@@ -2,7 +2,7 @@
 # ------------------------------------------------------------
 # 晚間補抓「三大法人買賣超」分頁的資料（主要是融資融券：證交所約 22:00 才公布，
 # 主排程 run_update.ps1 最後一輪是 21:00，抓不到）。
-# 跑 institutional.py（最近 5 個交易日缺的部分補齊）、非主動 ETF 日報補發、投信持股排行（trust_holding_rank.py），有變動才 commit 並 push。
+# 跑 institutional.py（最近 5 個交易日缺的部分補齊）、非主動 ETF 日報補發、庫藏股（buyback.py，公司多在傍晚後才公告）、投信持股排行（trust_holding_rank.py），有變動才 commit 並 push。
 # 由工作排程器 ETF_Tracker_Institutional_Late 在週一～五 22:15、22:45、23:15 呼叫（register_task.ps1 註冊）。
 # 日誌：logs\institutional_<日期>.log
 # ------------------------------------------------------------
@@ -63,14 +63,17 @@ Write-Out (& python $step --timeout 300 institutional.py 2>&1)
 # 非主動 ETF 買賣超的 Telegram 日報：三大法人個股晚間才齊時由這一輪補發（已發過的日子自動略過；狀態在 logs\non_active_sent.json，不進 git）
 Write-Out (& python $step --timeout 240 non_active_report.py 2>&1)
 
+# 庫藏股：董事會多在收盤後開，21:00 那輪之後才上傳的公告在這裡補
+Write-Out (& python $step --timeout 120 buyback.py 2>&1)
+
 # digests_nonactive.json：晚間才補發的非主動 ETF 日報會改到它，不一起提交的話工作目錄變髒，下一輪 git pull --rebase 會失敗
-git add institutional/ 2>&1 | Out-Null
-if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }
-git diff --staged --quiet -- institutional/ digests_nonactive.json
+$paths = @("institutional/") + @("digests_nonactive.json", "buyback.json", "buyback_history.json" | Where-Object { Test-Path $_ })
+git add $paths 2>&1 | Out-Null
+git diff --staged --quiet -- $paths
 if ($LASTEXITCODE -ne 0) {
     $msg = "Auto-update institutional data {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
-    # 只提交 institutional/，不會把暫存區裡其他東西一起帶進去
-    Write-Out (git commit -m $msg -- institutional/ digests_nonactive.json 2>&1)
+    # 只提交這幾個路徑，不會把暫存區裡其他東西一起帶進去
+    Write-Out (git commit -m $msg -- $paths 2>&1)
     if ($LASTEXITCODE -eq 0) {
         Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
         if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }
