@@ -229,6 +229,16 @@ def test_total_listed_before_the_details():
     assert r["who"][0] == ["三門", None, None, None]
 
 
+def test_total_verified_by_the_source_is_used():
+    """來源 2026-12-24 起自己存合計；沒把握的前次是 null，這裡不能當成初次申報。"""
+    f = filing([holder("甲 A123456789", 3000, 3.0)], who_text="前一次公告持股總額:2,000,000股…本次…")
+    r, = build({**f, "total": {"shares": 9000, "pct": 9.0, "prev_shares": 8000, "prev_pct": 8.0}})
+    assert (r["kind"], r["shares"], r["diff"], r["pct"], r["prevPct"]) == ("up", 9000, 1000, 9.0, 8.0)
+    assert r["who"] == [["甲", 3000, 3.0, None]]                                                        # 證號再擋一次
+    r, = build({**f, "total": {"shares": 9000, "pct": 9.0, "prev_shares": None, "prev_pct": None}})
+    assert (r["kind"], r["prevPct"]) == ("na", None)
+
+
 def test_change_amount_is_not_a_total():
     """2371 大同：「合計減少19,271,300股(0.83%」是增減，不是持股。"""
     text = "本次申報持股總額:139,177,850股,占6.26%合計減少19,271,300股(0.83%)"

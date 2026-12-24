@@ -168,7 +168,13 @@ def recount(f, holders):
     """來源把「合計」當成一位取得人、或漏掉幾位時，改用原文寫的合計。
 
     回傳 (給畫面列的取得人, 給加總用的 holders)；沒有問題就原樣回傳。
+    2026-12-24 起來源自己會存合計（total，已驗算過），有就直接用。
     """
+    if f.get("total") and f["total"]["pct"] is not None:
+        t = {"name": holders[0]["name"] if holders else "", **f["total"]}
+        if t["prev_pct"] is None and t["prev_shares"] is None:                  # 來源沒把握的前次，這裡再找一次
+            t["prev_shares"], t["prev_pct"] = stated_total((f.get("who_text") or "").replace("\n", ""), PREV, f.get("issued")) or (None, None)
+        return holders, [t]
     text = (f.get("who_text") or "").replace("\n", "")
     now = stated_total(text, NOW, f.get("issued"))
     pct = _sum(h["pct"] for h in holders)
@@ -283,7 +289,7 @@ def build(db, names, closes, fix=None):
         code = f.get("target")
         if not code:
             continue
-        holders = f.get("holders") or []
+        holders = [{**h, "name": _NAME_ID.sub("", h["name"]) or h["name"]} for h in f.get("holders") or []]
         holders, total = recount(f, holders)
         kind, diff, before = classify(f, total, seen)
         if kind == "raw" and fix:
@@ -297,7 +303,7 @@ def build(db, names, closes, fix=None):
             if found and (found[0]["pct"] or 0) >= 5:
                 total = found
                 kind, diff, before = classify(f, total, seen)
-        if kind == "new" and total is not holders and any(
+        if kind == "new" and any(
                 _ints(seg, rf"({_NUM})\s*股") for seg in _segments((f.get("who_text") or "").replace("\n", ""), PREV)):
             kind = "na"                              # 有寫前次股數，只是合計對不起來，不能當成初次
         seen.update((code, h["name"]) for h in holders)
