@@ -280,6 +280,7 @@ if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # �
 if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
 if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
 if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
+if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的
 if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
 if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
 if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }

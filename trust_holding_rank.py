@@ -2,10 +2,18 @@
 # -*- coding: utf-8 -*-
 """
 trust_holding_rank.py — 全市場「投信持股比例」排行（由高到低）＋大盤回檔驗證。
+網頁「投信持股」分頁讀的 trust_holding.json 由這支產生。
 
-    python trust_holding_rank.py                # 抓最新、印前 40、寫 CSV
+    python trust_holding_rank.py                # 更新 JSON、印前 40、寫 CSV
     python trust_holding_rank.py --top 100 --min-cap 100
-    python trust_holding_rank.py --refresh      # 忽略快取重抓
+    python trust_holding_rank.py --daily        # 排程用：已是最新就結束，不印表、不寫 CSV
+    python trust_holding_rank.py --rescan       # 強制全市場重抓
+
+更新方式
+  全市場逐檔抓一次約 10 分鐘，所以隔 7 天才重抓一次（校正）；其他日子用
+  institutional/ 的投信買賣超往上累加（估計持股＝前日＋當日買賣超，實測 805 檔
+  有 804 檔吻合），不再打券商網站。重抓超過時間預算（--budget 秒）就停，
+  下一輪接著抓，期間沿用上一次完成的掃描。
 
 欄位
   非被動%  = 投信持股% − 大型被動 ETF%（主動 ETF＋共同基金＋小型被動）。
@@ -17,7 +25,7 @@ trust_holding_rank.py — 全市場「投信持股比例」排行（由高到低
                  這是券商估算值；估值明顯低於 ETF 實際持股者標 ⚠。
   發行股數     = 證交所 t187ap03_L／櫃買 mopsfin_t187ap03_O
   股價／量     = yfinance（還原權值）
-快取在 price_cache/trust_hold/<資料日>/（不進 git），全市場首次抓約 10 分鐘。
+快取在 price_cache/trust_hold/（不進 git）。
 """
 import argparse
 import csv
@@ -25,10 +33,11 @@ import glob
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -36,12 +45,17 @@ import requests
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(ROOT, "price_cache", "trust_hold")
+OUT_JSON = os.path.join(ROOT, "trust_holding.json")
 UA = {"User-Agent": "Mozilla/5.0"}
 ZCL = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zcl/zcl.djhtm"
-BUCKETS = [(15, 999, ">=15%"), (10, 15, "10~15%"), (5, 10, "5~10%"),
+RESCAN_DAYS = 7
+BUCKETS = [(15, 999, "≥15%"), (10, 15, "10~15%"), (5, 10, "5~10%"),
            (2, 5, "2~5%"), (0, 2, "<2%")]
+COLS = ["code", "name", "mkt", "ratio", "nonPassive", "lots", "chg20", "active",
+        "passive", "days", "cap", "sincePeak", "warn"]
 
 
+# ── 資料來源 ────────────────────────────────────────────────
 def universe():
     """上市＋上櫃普通股（4 碼）與發行股數。"""
     src = [
@@ -93,36 +107,105 @@ def fetch(code, start, end):
     return None
 
 
-def chips(uni, start, end, folder, refresh):
+def institutional_days():
+    """institutional/ 裡上市櫃投信買賣超都到齊的日子 → [(日期, {代號: 股數}, 更新時間)]。"""
+    out = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "institutional", "20*.json")))[-40:]:
+        with open(path, encoding="utf-8") as f:
+            day = json.load(f)
+        rows = (day.get("stocks") or {}).get("rows") or []
+        if {r[2] for r in rows if r[5]} >= {0, 1}:
+            out.append((day["date"], {r[0]: r[5] for r in rows if r[5]}, day.get("updated", "")))
+    return out
+
+
+def roll_forward(data, days):
+    """用投信買賣超把估計持股往後累加（days 舊到新；只補各檔最後一列之後的日子）。"""
+    out = {}
+    for code, rows in data.items():
+        rows = list(rows)
+        for d, net, _ in days:
+            if rows and d > rows[-1][0]:
+                lots = net.get(code, 0) / 1000
+                rows.append([d, lots, max(rows[-1][2] + lots, 0)])
+        out[code] = rows
+    return out
+
+
+# ── 全市場掃描（快取）──────────────────────────────────────
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _write(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    os.replace(tmp, path)
+
+
+def scan_dirs():
+    """快取裡的掃描資料夾（舊到新）→ [(日期, 路徑, 是否完成)]"""
+    out = []
+    for path in sorted(glob.glob(os.path.join(CACHE, "20??-??-??"))):
+        done = os.path.exists(os.path.join(path, "_done.json"))
+        out.append((os.path.basename(path), path, done))
+    return out
+
+
+def scan(folder, deadline):
+    """抓 folder 裡還沒抓的股票。全部到齊（失敗 <=1%）→ 寫 _done.json 回 True。"""
+    uni = _read(os.path.join(folder, "_uni.json"))
+    if not uni:
+        uni = universe()
+        _write(os.path.join(folder, "_uni.json"), uni)
+    today = date.today()
+    start = (today - timedelta(days=364)).isoformat()
+    todo = [c for c in uni if _read(os.path.join(folder, f"{c}.json")) is None]
+    print(f"全市場 {len(uni)} 檔，還要抓 {len(todo)} 檔", file=sys.stderr, flush=True)
+    skipped, failed = [], []
+
     def one(code):
-        path = os.path.join(folder, f"{code}.json")
-        if not refresh and os.path.exists(path):
-            with open(path) as f:
-                return code, json.load(f)
-        rows = fetch(code, start, end)
-        if rows is not None:
-            with open(path, "w") as f:
-                json.dump(rows, f)
+        if deadline and time.time() > deadline:
+            skipped.append(code)
+            return
+        rows = fetch(code, start, today.isoformat())
+        if rows is None:
+            failed.append(code)
+        else:
+            _write(os.path.join(folder, f"{code}.json"), rows)
         time.sleep(0.15)
-        return code, rows
 
-    out, failed = {}, []
     with ThreadPoolExecutor(max_workers=5) as ex:
-        futs = [ex.submit(one, c) for c in uni]
+        futs = [ex.submit(one, c) for c in todo]
         for i, fu in enumerate(as_completed(futs), 1):
-            code, rows = fu.result()
-            if rows is None:
-                failed.append(code)
-            else:
-                out[code] = rows
+            fu.result()
             if i % 200 == 0:
-                print(f"  籌碼 {i}/{len(uni)}", file=sys.stderr, flush=True)
-    return out, failed
+                print(f"  籌碼 {i}/{len(todo)}", file=sys.stderr, flush=True)
+    if skipped or len(failed) > len(uni) * 0.01:
+        print(f"掃描未完成：超時略過 {len(skipped)}、失敗 {len(failed)}，下一輪接著抓", file=sys.stderr)
+        return False
+    _write(os.path.join(folder, "_done.json"), {"failed": failed})
+    return True
 
 
-def etf_holdings():
-    """主動 ETF（data_*.json）與大型被動 ETF（passive_snapshots）持股股數。"""
-    act, pas = {}, {}
+def load_scan(folder):
+    uni = _read(os.path.join(folder, "_uni.json"))
+    data = {c: _read(os.path.join(folder, f"{c}.json")) for c in uni}
+    return uni, {c: v for c, v in data.items() if v}
+
+
+# ── ETF 持股 ────────────────────────────────────────────────
+def etf_holdings(asof=None):
+    """主動 ETF（data_*.json）與大型被動 ETF 持股股數。
+
+    被動取 asof 當天或之前最近的存檔；沒有那麼早的就用最早一份。回傳 (主動, 被動, 存檔日)。
+    """
+    act, pas, snap_date = {}, {}, None
     for path in glob.glob(os.path.join(ROOT, "data_*.json")):
         with open(path, encoding="utf-8") as f:
             for h in json.load(f).get("holdings", []):
@@ -131,36 +214,50 @@ def etf_holdings():
                     act[c] = act.get(c, 0) + (h.get("shares") or 0)
     snaps = sorted(glob.glob(os.path.join(ROOT, "passive_snapshots", "20*.json")))
     if snaps:
-        with open(snaps[-1], encoding="utf-8") as f:
+        name = lambda p: os.path.basename(p)[:10]
+        past = [p for p in snaps if not asof or name(p) <= asof]
+        path = past[-1] if past else snaps[0]
+        snap_date = name(path)
+        with open(path, encoding="utf-8") as f:
             for e in json.load(f)["etfs"].values():
                 for h in e["holdings"]:
                     pas[h["code"]] = pas.get(h["code"], 0) + h["shares"]
-    return act, pas
+    return act, pas, snap_date
 
 
-def prices(uni, end, folder, refresh):
-    path = os.path.join(folder, "px.pkl")
+# ── 股價 ────────────────────────────────────────────────────
+def prices(uni, end, refresh=False):
+    path = os.path.join(CACHE, f"px_{end}.pkl")
+    px = None
     if not refresh and os.path.exists(path):
         px = pd.read_pickle(path)
-    else:
+    if px is None:
         import yfinance as yf
 
         sym = {c + (".TW" if u["market"] == "上市" else ".TWO"): c for c, u in uni.items()}
         tickers = list(sym) + ["^TWII"]
+        start = (date.fromisoformat(end) - timedelta(days=520)).isoformat()
+        stop = (date.fromisoformat(end) + timedelta(days=1)).isoformat()
         frames = []
         for i in range(0, len(tickers), 200):
-            df = yf.download(tickers[i:i + 200], start="2025-08-01", progress=False,
+            df = yf.download(tickers[i:i + 200], start=start, end=stop, progress=False,
                              auto_adjust=True, threads=True)
             frames.append(df[["Close", "Volume"]])
             print(f"  股價 {min(i + 200, len(tickers))}/{len(tickers)}",
                   file=sys.stderr, flush=True)
-        px = pd.concat(frames, axis=1).sort_index()
-        px = px.rename(columns=sym, level=1)
+        px = pd.concat(frames, axis=1, sort=True).rename(columns=sym, level=1)
+        covered = px["Close"].tail(5).notna().any().sum()
+        if covered < len(uni) * 0.9 or pd.isna(px["Close"]["^TWII"].tail(5)).all():
+            # yfinance 被限流時寧可失敗、保留上一版 JSON
+            sys.exit(f"股價只抓到 {covered}/{len(uni)} 檔，放棄本次更新")
+        for old in glob.glob(os.path.join(CACHE, "px_*.pkl")):
+            os.remove(old)
         px.to_pickle(path)
     px = px[px.index <= pd.Timestamp(end)]
     return px["Close"], px["Volume"]
 
 
+# ── 分析 ────────────────────────────────────────────────────
 def episodes(idx, since, depth=-0.10):
     """大盤自高點回落超過 depth 的波段 → [(高點日, 低點日, 跌幅)]"""
     out, peak, pday, low = [], 0.0, None, None
@@ -186,16 +283,18 @@ def study(uni, data, close, vol, eps):
     """回檔起點當下的投信比例 → 波段跌幅（避免用現在比例回推的前視偏差）。
 
     投信比例再拆成「大型被動 ETF」與「其餘（主動 ETF＋共同基金＋小型被動）」。
-    被動部位沒有長歷史，用目前持股近似。
     """
-    _, pas = etf_holdings()
     ret_all = close.pct_change(fill_method=None)
     value20 = (close * vol).rolling(20, min_periods=10).mean()
+    out = []
     for p, t, mdd in eps:
+        _, pas, snap_date = etf_holdings(f"{p:%Y-%m-%d}")
         recs = []
         beta_win = ret_all[ret_all.index <= p].tail(100)
         m = beta_win["^TWII"]
         i = close.index.get_loc(p)
+        if i < 60:
+            continue
         for c, u in uni.items():
             if c not in close.columns or not data.get(c):
                 continue
@@ -221,16 +320,20 @@ def study(uni, data, close, vol, eps):
                 "mom": (p0 / mom0 - 1) * 100,
                 "logcap": np.log10(p0 * u["shares"] / 1e8),
             })
+        if len(recs) < 100:
+            continue
         df = pd.DataFrame(recs)
-        print(f"\n■ {p:%m/%d}→{t:%m/%d} 大盤 {mdd * 100:.1f}%　樣本 {len(df)} 檔（日均值≥3千萬）")
-        for col, title in [("total", "投信全部"), ("active", "扣掉大型被動 ETF")]:
-            print(f"  [{title}] 起點比例 | 檔數 | 跌幅中位數 | 跌超過大盤 | beta中位 | 前60日漲幅")
+        ep = {"peak": f"{p:%Y-%m-%d}", "trough": f"{t:%Y-%m-%d}",
+              "mdd": round(float(mdd) * 100, 1), "n": len(df), "passiveDate": snap_date}
+        for col in ("total", "active"):
+            ep[col] = []
             for lo, hi, label in BUCKETS:
                 g = df[(df[col] >= lo) & (df[col] < hi)]
                 if len(g):
-                    print(f"  {label:>8} | {len(g):4d} | {g.ret.median():8.1f}% | "
-                          f"{(g.ret < mdd * 100).mean() * 100:7.0f}% | "
-                          f"{g.beta.median():6.2f} | {g.mom.median():7.1f}%")
+                    ep[col].append([label, len(g), round(float(g.ret.median()), 1),
+                                    round(float((g.ret < mdd * 100).mean()) * 100),
+                                    round(float(g.beta.median()), 2),
+                                    round(float(g.mom.median()), 1)])
         X = np.column_stack([np.ones(len(df)), df.active / 10, df.passive / 10,
                              df.beta, df["mom"], df.logcap])
         b = np.linalg.lstsq(X, df.ret.values, rcond=None)[0]
@@ -238,87 +341,158 @@ def study(uni, data, close, vol, eps):
         xtx = np.linalg.pinv(X.T @ X)
         hc = xtx @ (X.T * resid ** 2) @ X @ xtx  # White robust SE
         tv = b / np.sqrt(np.diag(hc))
-        print(f"  控制 beta/動能/市值後，每 +10pp：非被動 {b[1]:+.1f}%（t={tv[1]:.1f}）"
-              f"｜大型被動 {b[2]:+.1f}%（t={tv[2]:.1f}）")
+        ep["coef"] = {"active": [round(float(b[1]), 1), round(float(tv[1]), 1)],
+                      "passive": [round(float(b[2]), 1), round(float(tv[2]), 1)]}
+        out.append(ep)
+    return out
+
+
+def print_study(result):
+    for ep in result:
+        print(f"\n■ {ep['peak'][5:]}→{ep['trough'][5:]} 大盤 {ep['mdd']}%　"
+              f"樣本 {ep['n']} 檔（日均值≥3千萬）")
+        for col, title in [("total", "投信全部"), ("active", "扣掉大型被動 ETF")]:
+            print(f"  [{title}] 起點比例 | 檔數 | 跌幅中位數 | 跌超過大盤 | beta中位 | 前60日漲幅")
+            for label, n, med, worse, beta, mom in ep[col]:
+                print(f"  {label:>8} | {n:4d} | {med:8.1f}% | {worse:7d}% | "
+                      f"{beta:6.2f} | {mom:7.1f}%")
+        (a, ta), (p, tp) = ep["coef"]["active"], ep["coef"]["passive"]
+        print(f"  控制 beta/動能/市值後，每 +10pp：非被動 {a:+.1f}%（t={ta}）｜大型被動 {p:+.1f}%（t={tp}）")
 
 
 def rank(uni, data, close, vol, peak_day):
-    act, pas = etf_holdings()
+    act, pas, snap_date = etf_holdings()
     rows = []
     for c, u in uni.items():
         hist = data.get(c)
-        if not hist or hist[-1][2] <= 0 or c not in close.columns:
+        if not hist or round(hist[-1][2]) <= 0 or c not in close.columns:
             continue
         s = close[c].dropna()
         if s.empty:
             continue
         sh, lots = u["shares"], hist[-1][2]
-        price = s.iloc[-1]
+        price = float(s.iloc[-1])
         adv = vol[c].dropna().tail(20).mean()
         prev = hist[-21][2] if len(hist) > 20 else hist[0][2]
         at_peak = close.at[peak_day, c]
         etf = act.get(c, 0) + pas.get(c, 0)
         rows.append({
-            "代號": c,
-            "名稱": u["name"],
-            "市場": u["market"],
-            "投信持股%": round(lots * 1000 / sh * 100, 2),
-            "非被動%": round(max(lots * 1000 - pas.get(c, 0), 0) / sh * 100, 2),
-            "投信持股張": lots,
-            "近20日增減pp": round((lots - prev) * 1000 / sh * 100, 2),
-            "主動ETF%": round(act.get(c, 0) / sh * 100, 2),
-            "大型被動ETF%": round(pas.get(c, 0) / sh * 100, 2),
-            "出清天數": round(lots * 1000 / adv, 1) if adv else "",
-            "市值億": round(price * sh / 1e8),
-            "收盤(還原)": round(float(price), 2),
-            "大盤高點以來%": round((price / at_peak - 1) * 100, 1)
-            if pd.notna(at_peak) else "",
-            "估值警示": "⚠低於ETF實持" if etf > lots * 1000 * 1.1 else "",
+            "code": c,
+            "name": u["name"],
+            "mkt": 0 if u["market"] == "上市" else 1,
+            "ratio": round(lots * 1000 / sh * 100, 2),
+            "nonPassive": round(max(lots * 1000 - pas.get(c, 0), 0) / sh * 100, 2),
+            "lots": round(lots),
+            "chg20": round((lots - prev) * 1000 / sh * 100, 2),
+            "active": round(act.get(c, 0) / sh * 100, 2),
+            "passive": round(pas.get(c, 0) / sh * 100, 2),
+            "days": round(float(lots * 1000 / adv), 1) if adv > 0 else None,
+            "cap": round(price * sh / 1e8),
+            "sincePeak": round((price / float(at_peak) - 1) * 100, 1)
+            if pd.notna(at_peak) else None,
+            "warn": int(etf > lots * 1000 * 1.1),
         })
-    rows.sort(key=lambda r: -r["投信持股%"])
-    return rows
+    rows.sort(key=lambda r: (-r["ratio"], r["code"]))
+    return rows, snap_date
+
+
+def write_json(payload):
+    """內容沒變就不改寫（避免排程每輪都產生只有時間戳不同的 commit）。"""
+    old = _read(OUT_JSON) or {}
+    if {k: v for k, v in old.items() if k != "updated"} == payload:
+        return False
+    _write(OUT_JSON, {**payload, "updated": f"{datetime.now():%Y-%m-%d %H:%M}"})
+    return True
+
+
+def write_csv(rows, asof):
+    path = os.path.join(ROOT, f"trust_holding_rank_{asof}.csv")
+    head = {"code": "代號", "name": "名稱", "mkt": "市場", "ratio": "投信持股%",
+            "nonPassive": "非被動%", "lots": "投信持股張", "chg20": "近20日增減pp",
+            "active": "主動ETF%", "passive": "大型被動ETF%", "days": "出清天數",
+            "cap": "市值億", "sincePeak": "大盤高點以來%", "warn": "估值警示"}
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["排名"] + [head[k] for k in COLS])
+        for i, r in enumerate(rows, 1):
+            shown = {**r, "mkt": "上櫃" if r["mkt"] else "上市",
+                     "warn": "⚠低於ETF實持" if r["warn"] else ""}
+            w.writerow([i] + [shown[k] for k in COLS])
+    return path
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--top", type=int, default=40)
     ap.add_argument("--min-cap", type=float, default=0, help="市值下限（億），只影響螢幕輸出")
-    ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--daily", action="store_true", help="排程用")
+    ap.add_argument("--rescan", action="store_true", help="強制全市場重抓")
+    ap.add_argument("--budget", type=float, default=0, help="掃描時間預算（秒），0＝不限")
     a = ap.parse_args()
+    started = time.time()
 
-    today = date.today()
-    start = (today - timedelta(days=364)).isoformat()
-    probe = fetch("2330", start, today.isoformat())
-    if not probe:
-        sys.exit("券商頁抓不到資料")
-    asof = probe[-1][0]
-    folder = os.path.join(CACHE, asof)
-    os.makedirs(folder, exist_ok=True)
+    days = institutional_days()
+    if not days:
+        sys.exit("institutional/ 沒有可用的投信買賣超")
+    asof, _, inst_updated = days[-1]
+    os.makedirs(CACHE, exist_ok=True)
 
-    uni = universe()
-    print(f"資料日 {asof}，上市櫃 {len(uni)} 檔", file=sys.stderr, flush=True)
-    data, failed = chips(uni, start, today.isoformat(), folder, a.refresh)
-    close, vol = prices(uni, asof, folder, a.refresh)
-    eps = episodes(close["^TWII"], pd.Timestamp("2026-01-01") if today.year == 2026
-                   else pd.Timestamp(start))
+    dirs = scan_dirs()
+    done = [d for d in dirs if d[2]]
+    due = (a.rescan or not done
+           or (date.fromisoformat(asof) - date.fromisoformat(done[-1][0])).days >= RESCAN_DAYS)
+    old = _read(OUT_JSON) or {}
+    if a.daily and not due and (old.get("date"), old.get("instUpdated")) == (asof, inst_updated):
+        print(f"{asof} 已是最新，略過")
+        return
+
+    if due:
+        # 上一輪沒抓完（3 天內）就接著抓，否則開新資料夾
+        pending = [d for d in dirs if not d[2]
+                   and (date.fromisoformat(asof) - date.fromisoformat(d[0])).days <= 3]
+        folder = pending[-1][1] if pending else os.path.join(CACHE, asof)
+        if a.rescan and os.path.isdir(folder):
+            shutil.rmtree(folder)
+        os.makedirs(folder, exist_ok=True)
+        if scan(folder, started + a.budget if a.budget else 0):
+            for _, path, _ in scan_dirs():
+                if path != folder:
+                    shutil.rmtree(path, ignore_errors=True)
+            done = [(os.path.basename(folder), folder, True)]
+    if not done:
+        print("首次全市場掃描還沒完成，下一輪接著抓")
+        return
+
+    scan_date, folder, _ = done[-1]
+    uni, data = load_scan(folder)
+    data = roll_forward(data, days)
+    close, vol = prices(uni, asof)
+    since = pd.Timestamp(date.fromisoformat(asof) - timedelta(days=364))
+    eps = episodes(close["^TWII"], since)
     peak_day = eps[-1][0] if eps else close.index[-21]
 
-    rows = rank(uni, data, close, vol, peak_day)
-    out = os.path.join(ROOT, f"trust_holding_rank_{asof}.csv")
-    with open(out, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=["排名"] + list(rows[0]))
-        w.writeheader()
-        w.writerows({"排名": i, **r} for i, r in enumerate(rows, 1))
+    rows, snap_date = rank(uni, data, close, vol, peak_day)
+    if len(rows) < 300:
+        sys.exit(f"排行只有 {len(rows)} 檔，資料不完整，不覆蓋")
+    result = study(uni, data, close, vol, eps)
+    changed = write_json({
+        "date": asof, "instUpdated": inst_updated, "scanDate": scan_date,
+        "peakDate": f"{peak_day:%Y-%m-%d}", "passiveDate": snap_date,
+        "cols": COLS, "rows": [[r[k] for k in COLS] for r in rows], "study": result,
+    })
+    print(f"trust_holding.json {'已更新' if changed else '沒有變動'}："
+          f"{asof}，{len(rows)} 檔（全市場掃描 {scan_date}）")
+    if a.daily:
+        return
 
-    shown = [r for r in rows if r["市值億"] >= a.min_cap]
+    shown = [r for r in rows if r["cap"] >= a.min_cap]
     print(f"\n投信持股比例排行 {asof}（大盤高點 {peak_day:%m/%d}）")
-    print(pd.DataFrame(shown[:a.top]).drop(columns=["市場", "收盤(還原)"]).to_string(index=False))
-    n = {t: sum(r["投信持股%"] >= t for r in rows) for t in (20, 15, 10, 5)}
+    print(pd.DataFrame(shown[:a.top]).drop(columns=["mkt", "warn"]).to_string(index=False))
+    n = {t: sum(r["ratio"] >= t for r in rows) for t in (20, 15, 10, 5)}
     print(f"\n>=20%: {n[20]} 檔｜>=15%: {n[15]}｜>=10%: {n[10]}｜>=5%: {n[5]}"
-          f"｜估值警示: {sum(bool(r['估值警示']) for r in rows)}｜抓取失敗: {len(failed)} {failed[:10]}")
-
-    study(uni, data, close, vol, eps)
-    print(f"\n完整清單 → {out}")
+          f"｜估值警示: {sum(r['warn'] for r in rows)}")
+    print_study(result)
+    print(f"\n完整清單 → {write_csv(rows, asof)}")
 
 
 if __name__ == "__main__":

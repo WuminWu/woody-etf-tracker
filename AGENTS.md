@@ -28,6 +28,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
             ──daily/weekly_digest.py─▶ digests*.json ＋ Telegram
             ──etf_reports.py──────▶ etf_reports/<代號>.json（單檔日報週報，由 snapshots 重算）
 證交所／櫃買 ──institutional.py───▶ institutional/<日>.json（三大法人、融資融券、期貨留倉）
+券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 被動 ETF 官網 ─passive_holdings.py▶ passive_snapshots/<日>.json（規模>=500 億的 15 檔）
 ```
 
@@ -52,6 +53,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
 | `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
+| `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
@@ -104,7 +106,7 @@ Get-ScheduledTask -TaskName "ETF_Tracker_Daily_Update" | Get-ScheduledTaskInfo
 python non_active_flow.py [--date 2026-12-17] [--min 2 --top 30]    # 投信買賣超殘留
 python passive_rebalance.py --list                                   # 被動 ETF 換股公告
 python trust_flow.py 2308 6531 [--since 2m] [--no-daily]            # 個股投信拆解：誰在買賣、是不是停損
-python trust_holding_rank.py [--top 100 --min-cap 100]              # 全市場投信持股比例排行＋回檔驗證（首次約 10 分鐘）
+python trust_holding_rank.py [--top 100 --min-cap 100] [--rescan]   # 投信持股比例排行＋回檔驗證（全市場重抓約 10 分鐘）
 python .claude/skills/etf-holder-flow/scripts/holder_flow.py 6531 --since 30d   # 某檔個股被哪些主動 ETF 買賣
 python period_flow_report.py / active_flow_analysis.py              # 研究用，不在排程
 ```
@@ -120,7 +122,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
 | `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 通知 → 成本價 → 匯出 → 日週報 → 三大法人 → 被動 ETF → 殘留日報 → sanitize → commit → push |
-| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布） |
+| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）＋更新投信持股排行（`trust_holding_rank.py --daily`） |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 
 `run_update.ps1` 的設計重點（改它之前先看懂）：
@@ -152,7 +154,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 - 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
 - 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
 - 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。
-- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`insider`（大股東申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
+- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`insider`（大股東申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
 
 ### 5.3 改共用邏輯（`etf_core.py`、`sanity.py` 等）
 - 這些影響全部爬蟲。先跑 golden master（§3）：輸出變了而且「應該」變，才重新產生 `tests/reference_snapshot.json`，並在 commit 說明原因。

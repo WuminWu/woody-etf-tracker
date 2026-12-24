@@ -2,7 +2,7 @@
 # ------------------------------------------------------------
 # 晚間補抓「三大法人買賣超」分頁的資料（主要是融資融券：證交所約 22:00 才公布，
 # 主排程 run_update.ps1 最後一輪是 21:00，抓不到）。
-# 只跑 institutional.py（最近 5 個交易日缺的部分補齊），有變動才 commit institutional/ 並 push。
+# 跑 institutional.py（最近 5 個交易日缺的部分補齊）、非主動 ETF 日報補發、投信持股排行（trust_holding_rank.py），有變動才 commit 並 push。
 # 由工作排程器 ETF_Tracker_Institutional_Late 在週一～五 22:15、22:45、23:15 呼叫（register_task.ps1 註冊）。
 # 日誌：logs\institutional_<日期>.log
 # ------------------------------------------------------------
@@ -77,5 +77,21 @@ if ($LASTEXITCODE -ne 0) {
     }
 } else {
     Write-Log "無變動，略過提交"
+}
+
+# 網頁「投信持股」分頁：平常用當天投信買賣超往上累加（約 2 分鐘），隔 7 天全市場重抓一次（約 10 分鐘；
+# 超過 --budget 秒就停，下一輪接著抓）。放在最後：這個工作排程上限 15 分鐘，就算被中止也不影響上面的推送。
+Write-Out (& python $step --timeout 660 trust_holding_rank.py --daily --budget 420 2>&1)
+if (Test-Path "trust_holding.json") {
+    git add trust_holding.json 2>&1 | Out-Null
+    git diff --staged --quiet -- trust_holding.json
+    if ($LASTEXITCODE -ne 0) {
+        $msg = "Auto-update trust holding ranking {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
+        Write-Out (git commit -m $msg -- trust_holding.json 2>&1)
+        if ($LASTEXITCODE -eq 0) {
+            Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
+            if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }
+        }
+    }
 }
 Write-Log "===== run_institutional done ====="

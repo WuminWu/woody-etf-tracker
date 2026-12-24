@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*-
+"""trust_holding_rank.py 的解析與累加（不連網）。"""
+import os
+import sys
+
+import pandas as pd
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, ROOT)
+
+import trust_holding_rank as t   # noqa: E402
+
+
+def test_parse_rows_reads_trust_columns_oldest_first():
+    cells = lambda *v: "<tr>" + "".join(f'<td class="x">{c}</td>' for c in v) + "</tr>"
+    html = (cells("115/12/23", "-3,411", "-67", "438", "-3,040", "17,474,049", "1,043,235",
+                  "456,962", "18,974,246", "67.38%", "73.17%")
+            + cells("115/12/22", "-6,570", "343", "745", "-5,482", "17,477,401", "1,043,302",
+                    "456,524", "18,977,227", "67.39%", "73.17%")
+            + cells("合計買賣超", "2,051"))
+    assert t.parse_rows(html) == [["2026-12-22", 343, 1043302], ["2026-12-23", -67, 1043235]]
+
+
+def test_roll_forward_only_adds_days_after_last_row():
+    data = {"2330": [["2026-12-23", 0, 1000]], "1101": [["2026-12-23", 0, 1]]}
+    days = [("2026-12-23", {"2330": 999000}, ""),          # 已含在掃描裡，不能重複加
+            ("2026-12-24", {"2330": 5000, "1101": -9000}, ""),
+            ("2026-12-28", {"2330": -2000}, "")]
+    out = t.roll_forward(data, days)
+    assert out["2330"][-1] == ["2026-12-28", -2.0, 1003.0]
+    assert out["1101"][-1][2] == 0                          # 不會累加成負的
+    assert data["2330"] == [["2026-12-23", 0, 1000]]        # 不改到原本的快取
+
+
+def test_episodes_finds_drawdowns_over_threshold():
+    idx = pd.Series([100, 110, 95, 90, 120, 115, 130, 100],
+                    index=pd.date_range("2026-01-01", periods=8))
+    got = [(p.day, q.day, round(d * 100)) for p, q, d in t.episodes(idx, idx.index[0])]
+    assert got == [(2, 4, -18), (7, 8, -23)]
+
+
+def test_write_json_skips_when_only_timestamp_would_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(t, "OUT_JSON", str(tmp_path / "trust_holding.json"))
+    assert t.write_json({"date": "2026-12-23", "rows": []})
+    assert not t.write_json({"date": "2026-12-23", "rows": []})
+    assert t.write_json({"date": "2026-12-24", "rows": []})
+
+
+def test_scan_stops_at_budget_and_resumes(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(t, "universe", lambda: {"1101": {}, "2330": {}})
+    monkeypatch.setattr(t, "fetch", lambda code, start, end: calls.append(code) or [])
+    folder = str(tmp_path)
+    assert not t.scan(folder, deadline=1) and calls == []      # 時間用完：不抓、不算完成
+    assert t.scan(folder, deadline=0) and sorted(calls) == ["1101", "2330"]
+    assert t.scan(folder, deadline=0) and len(calls) == 2      # 抓過的不重抓

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=23">
+    <link rel="stylesheet" href="style.css?v=24">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -72,6 +72,9 @@
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-inst" data-tab="inst" aria-selected="false">
                 <i class="fa-solid fa-building-columns" aria-hidden="true"></i> 三大法人買賣超
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-trust" data-tab="trust" aria-selected="false">
+                <i class="fa-solid fa-percent" aria-hidden="true"></i> 投信持股
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-insider" data-tab="insider" aria-selected="false">
                 <i class="fa-solid fa-user-tie" aria-hidden="true"></i> 大股東申報
@@ -522,6 +525,72 @@
             </div>
         </section>
 
+        <!-- Tab: 投信持股比例排行（trust_holding_rank.py 產生 trust_holding.json）-->
+        <section class="dashboard-content fade-in-up delay-1" id="tab-trust" role="tabpanel" aria-labelledby="tabbtn-trust" hidden>
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-percent"></i> 投信持股比例排行</h2>
+                    <span class="badge" id="trust-badge">載入中...</span>
+                </div>
+                <div class="last-update-bar">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="trust-update-time">資料載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <div class="inst-seg" id="trust-filter-seg">
+                        <button data-v="all" class="active">全部</button>
+                        <button data-v="active" title="非被動 ≥8%">主動型重倉</button>
+                        <button data-v="selling" title="非被動 ≥8%，且近 20 日投信持股比例掉超過 1 個百分點">投信撤退中</button>
+                    </div>
+                    <div class="inst-seg" id="trust-cap-seg" aria-label="市值門檻">
+                        <button data-v="0" class="active">市值不限</button>
+                        <button data-v="50">≥50億</button>
+                        <button data-v="200">≥200億</button>
+                        <button data-v="1000">≥1000億</button>
+                    </div>
+                    <div class="inst-seg" id="trust-mkt-seg">
+                        <button data-v="all" class="active">全部</button>
+                        <button data-v="0">上市</button>
+                        <button data-v="1">上櫃</button>
+                    </div>
+                    <input type="search" id="trust-search" class="inst-search" placeholder="搜尋代號或名稱…" aria-label="搜尋代號或名稱">
+                </div>
+                <div class="table-container">
+                    <table class="inst-table" id="trust-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="inst-hide-sm">#</th>
+                                <th scope="col">股票</th>
+                                <th scope="col" class="align-right" data-sort="ratio" aria-sort="descending"><button type="button" class="th-sort-btn">投信% <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="nonPassive"><button type="button" class="th-sort-btn">非被動% <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="active"><button type="button" class="th-sort-btn">主動ETF% <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="passive"><button type="button" class="th-sort-btn">大型被動% <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="chg20"><button type="button" class="th-sort-btn">20日增減 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="days"><button type="button" class="th-sort-btn">出清天數 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right inst-hide-sm" data-sort="cap"><button type="button" class="th-sort-btn">市值(億) <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                                <th scope="col" class="align-right" data-sort="sincePeak"><button type="button" class="th-sort-btn"><span id="trust-peak-label">高點</span>以來 <i class="fa-solid fa-sort sort-icon" aria-hidden="true"></i></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="trust-body"></tbody>
+                    </table>
+                </div>
+                <button class="inst-more" id="trust-more">顯示更多</button>
+                <p class="inst-note">
+                    投信持股＝券商估計張數 ÷ 發行股數（交易所不公布投信持股，僅供參考）。
+                    非被動＝扣掉規模 500 億以上的被動 ETF（剩下主動 ETF、共同基金與小型被動 ETF）。
+                    出清天數＝投信持股 ÷ 近 20 日均量。20 日增減的單位是百分點。黃字＝非被動 8% 以上。代號有底線的可以點，看哪些主動 ETF 持有。
+                </p>
+            </div>
+
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-flask"></i> 大盤回檔驗證</h2>
+                </div>
+                <p class="inst-note">近一年大盤回落超過 10% 的波段。用<strong>回檔起點當天</strong>的投信比例分組，看高點到低點各組跌幅的中位數（日均成交值 3 千萬以上的個股）。</p>
+                <div id="trust-study"></div>
+            </div>
+        </section>
+
         <!-- Tab: Insider Transfer（大股東申報交易，另一個專案：tw-insider-transfer，以 iframe 嵌入） -->
         <section class="dashboard-content fade-in-up delay-1" id="tab-insider" role="tabpanel" aria-labelledby="tabbtn-insider" hidden>
             <div class="card glass-panel insider-panel">
@@ -586,6 +655,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=76"></script>
+    <script src="app.js?v=77"></script>
 </body>
 </html>

@@ -566,13 +566,15 @@ tbody tr:last-child td {
 
 .page-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     margin-bottom: 1.5rem;
 }
 
 .tab-btn {
     position: relative;
-    padding: 0.6rem 1.4rem;
+    white-space: nowrap;
+    padding: 0.6rem 1.1rem;
     border-radius: 2rem;
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
@@ -1057,18 +1059,18 @@ dialog.modal-box::backdrop {
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
-    #tab-inst table { display: table; }
-    #tab-inst thead { display: table-header-group; }
-    #tab-inst tbody { display: table-row-group; }
-    #tab-inst thead tr { position: static; }
-    #tab-inst tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
-    #tab-inst th, #tab-inst td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
-    #tab-inst td:before { content: none; }
-    #tab-inst .inst-table .align-right { text-align: right !important; }
-    #tab-inst .inst-table th.inst-group { text-align: center !important; }
-    #tab-inst .table-container { overflow-x: auto; }
-    #tab-inst .inst-hide-sm { display: none; }
-    #tab-inst .card { padding: 1rem 0.6rem; }
+    :is(#tab-inst, #tab-trust) table { display: table; }
+    :is(#tab-inst, #tab-trust) thead { display: table-header-group; }
+    :is(#tab-inst, #tab-trust) tbody { display: table-row-group; }
+    :is(#tab-inst, #tab-trust) thead tr { position: static; }
+    :is(#tab-inst, #tab-trust) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+    :is(#tab-inst, #tab-trust) th, :is(#tab-inst, #tab-trust) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-inst, #tab-trust) td:before { content: none; }
+    :is(#tab-inst, #tab-trust) .inst-table .align-right { text-align: right !important; }
+    :is(#tab-inst, #tab-trust) .inst-table th.inst-group { text-align: center !important; }
+    :is(#tab-inst, #tab-trust) .table-container { overflow-x: auto; }
+    :is(#tab-inst, #tab-trust) .inst-hide-sm { display: none; }
+    :is(#tab-inst, #tab-trust) .card { padding: 1rem 0.6rem; }
     .inst-table th, .inst-table td { padding: 0.45rem 0.4rem; font-size: 0.82rem; }
     .inst-search { min-width: 0; flex: 1 1 100%; }
 }
@@ -1091,6 +1093,24 @@ th:has(> .th-sort-btn) { padding: 0; }
     text-transform: inherit;
     letter-spacing: inherit;
     cursor: pointer;
+}
+/* 投信持股分頁：緊湊表頭、可點的股票代號 */
+.inst-table th:has(> .th-sort-btn) { padding: 0; }
+#trust-table .th-sort-btn { padding: 0.55rem 0.45rem; white-space: nowrap; }
+.trust-code { background: none; border: 0; padding: 0; margin-right: 0.25rem; font: inherit; font-weight: 600; color: #60a5fa; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.trust-hot { color: #fbbf24; font-weight: 700; }
+@media (min-width: 769px) {
+    #trust-table td, #trust-table th:not([data-sort]) { padding-left: 0.45rem; padding-right: 0.45rem; }
+}
+@media (max-width: 768px) {
+    /* 手機：代號、名稱上下兩行，讓股票＋4 個數字欄一頁看完 */
+    #trust-table .th-sort-btn { padding: 0.45rem 0.25rem; }
+    #tab-trust #trust-table th, #tab-trust #trust-table .th-sort-btn { white-space: normal; font-size: 0.74rem; }
+    #tab-trust #trust-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
+    #tab-trust #trust-table th:not([data-sort]), #tab-trust #trust-table td { padding: 0.4rem 0.25rem; font-size: 0.8rem; }
+    #trust-table .trust-code, #trust-table .inst-code { display: block; text-align: left; }
+    #trust-table .inst-empty { font-size: 0.85rem; }
+    #trust-study th, #trust-study td { padding-left: 0.3rem; padding-right: 0.3rem; }
 }
 .th-sort-btn:hover { color: var(--text-primary); }
 .th-sort-btn:focus-visible {
