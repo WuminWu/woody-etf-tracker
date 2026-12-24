@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.join(ROOT, ".claude", "skills", "etf-holder-flow", "s
 from holder_flow import resolve_date                      # 日期參數寫法和 holder_flow 一致
 from non_active_flow import INKIND_DEFAULT, jload, say
 import passive_holdings as ph
+import stock_splits as ss
 
 
 def dated(folder):
@@ -55,7 +56,7 @@ def load_inst(codes):
         for r in st["rows"]:
             if r[0] in out:
                 out[r[0]][d] = dict(zip(st["fields"], r))
-    return out
+    return {c: ss.adjust_rows(c, v) for c, v in out.items()}     # 分割前的股數、股價換算成分割後
 
 
 # ---------------- 主動 ETF ----------------
@@ -69,11 +70,12 @@ def active_history(code, snaps, close):
             if not hs:
                 continue
             h = next((x for x in hs if x["code"] == code), None)
-            n = h["shares"] if h else 0
-            px = close.get(d) or (h or {}).get("price") or 0
+            f = ss.factor(code, d)                       # close 已在 load_inst 換算過
+            n = h["shares"] * f if h else 0
+            px = close.get(d) or ((h or {}).get("price") or 0) / f
             st = state.get(etf)
             if st is None:
-                was = (h.get("prevShares") or 0) if h else 0
+                was = (h.get("prevShares") or 0) * f if h else 0
                 st = state[etf] = dict(sh=was, cost=px if was else 0, seeded=bool(was), trades=[], meta={})
             delta = n - st["sh"]
             if delta:
@@ -150,12 +152,12 @@ def passive_history(code, files, prev, inkind):
     for d in sorted(files):
         old_etfs = (files.get(prev.get(d)) or {}).get("etfs") or {}
         for etf, v in files[d]["etfs"].items():
-            now = {h["code"]: h["shares"] for h in v["holdings"]}
+            now = {h["code"]: h["shares"] * ss.factor(h["code"], d) for h in v["holdings"]}
             holders[etf] = now.get(code, 0)
             if etf not in old_etfs:
                 continue
             covered.setdefault(d, set()).add(etf)
-            was = {h["code"]: h["shares"] for h in old_etfs[etf]["holdings"]}
+            was = {h["code"]: h["shares"] * ss.factor(h["code"], prev[d]) for h in old_etfs[etf]["holdings"]}
             delta = now.get(code, 0) - was.get(code, 0)
             if not delta:
                 continue
@@ -230,6 +232,8 @@ def report(code, rows, snaps, pfiles, prev, names, since, until, daily_table, in
 
     name = rows[sel_days[-1]]["name"]
     say(f"\n===== {code} {name}　{recs[0]['d']} ~ {recs[-1]['d']}（單位：張；金額＝股數×收盤價）=====")
+    for note in ss.notes(code, rows, min(d for d, _ in snaps), until):
+        say(note)
 
     head = "收盤 | 漲跌 | 投信 | 主動ETF | 被動ETF | 殘留 | 外資"
     say("\n## 週小計\n週 | " + head)

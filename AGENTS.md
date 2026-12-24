@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-24（`python -m pytest -q tests` → 156 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-24（`python -m pytest -q tests` → 159 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -55,6 +55,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
+| `stock_splits.py` | 個股分割／大額配股對照表（`trust_flow`／`foreign_flow`／`holder_flow` 換算用） |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `foreign_flow.py` | 個股外資賣壓與下跌歸因：β×大盤、三大法人分月、外資持股%／借券／融資、全市場名次（連網，快取 `price_cache/foreign/`） |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
@@ -64,7 +65,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（156 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（159 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -206,6 +207,8 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 9. 被動 ETF 的「換股／配息變現／實物申購」也會出現在投信買賣超，**不等於看壞**；判讀細節在 `non-active-flow` skill。一般基金沒有每日持股，「疑似停損」只能標示為推測。
 10. 前端 fetch 資料檔要帶 `cache: 'no-store'` 與 `?t=` 破快取；任一單檔 fetch 失敗不能拖垮 `Promise.all`（要有 `.catch(() => null)`）。
 11. **三大法人當天抓到的是初版**：官方盤後會更正（投信欄最常見，總額也會變）。`institutional.py` 會對最近 3 個交易日回頭核對覆蓋；更舊的用 `--since <日> --recheck`。共同基金持股另可查投信投顧公會（IN2629 月前十大／IN2630 季持股）。
+
+12. **個股分割／大額配股要登記在 `stock_splits.py`**（例：緯穎 9/2 股數×3）。沒換算時估成本高估約一倍、β 失真、分割日像是大加碼。三支分析腳本會換算並對超過漲跌停的跳價印 ⚠；**排程端（`cost_basis.json`、`history.json`、日週報）目前沒有換算**。
 
 ---
 

@@ -29,6 +29,7 @@ from datetime import date
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
+import stock_splits as ss
 import trust_flow as tf
 from institutional import _get_json, _int, _roc
 from non_active_flow import jload, say
@@ -135,7 +136,9 @@ def holding_point(mkt, code, d):
     q = (cached(f"qfii{mkt}_{d}", lambda: fetch_qfii(mkt, day)) or {}).get(code)
     s = (cached(f"sbl{mkt}_{d}", lambda: fetch_sbl(mkt, day)) or {}).get(code)
     m = (cached(f"margin{mkt}_{d}", lambda: fetch_margin(mkt, day)) or {}).get(code)
-    return (q or [None, None])[0], (q or [None, None])[1], s, m
+    k = ss.factor(code, d)                                   # 分割前的股數換算成分割後
+    h, ratio = q or (None, None)
+    return h if h is None else h * k, ratio, s if s is None else s * k, m if m is None else m * k
 
 
 # ---------------- 計算 ----------------
@@ -249,6 +252,8 @@ def report(code, rows, days, since, until):
     b, n = beta(before[-BETA_DAYS:])
 
     say(f"\n===== {code} {name}（{MKT[mkt]}）　{cur[0]['d']} ~ {cur[-1]['d']}（單位：張）=====")
+    for note in ss.notes(code, {d: rows[d] for d in hist}, hist[0], until):
+        say(note)
     miss = [x["d"] for x in cur if x["mret"] is None and x["ret"] is not None]
     if miss:
         say(f"⚠ 缺指數：{', '.join(miss)}（這些日子大盤報酬當 0）")
