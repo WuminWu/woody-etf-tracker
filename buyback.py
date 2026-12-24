@@ -257,6 +257,29 @@ def closes(codes, since):
     return out
 
 
+def etf_changes():
+    """逐份走過 snapshots/ → (ETF, 日期, 持有的代號集合, {代號: 增減股數} 或 None)。
+
+    None＝這檔 ETF 的第一份，是建倉基準、不算加碼。
+    快照只列還持有的股票，當天整檔賣光的不在裡面，要拿前一份來比才看得到：
+    2026-12-25 以前沒補這段，台塑被兩檔 ETF 賣光 1,609 張，顯示的增減卻是 0。
+    """
+    prev = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json"))):
+        d = os.path.basename(path)[:10]
+        for etf, e in (_jload(path) or {}).items():
+            now = {h["code"]: h["shares"] for h in e.get("holdings") or [] if (h.get("shares") or 0) > 0}
+            if not now:
+                continue
+            diff = None
+            if etf in prev:
+                d0, had = prev[etf]
+                diff = {h["code"]: h["diffShares"] for h in e["holdings"] if h.get("diffShares")}
+                diff.update({c: -ss.rebase(c, n, d0, d) for c, n in had.items() if c not in now})
+            prev[etf] = d, now
+            yield etf, d, set(now), diff
+
+
 def etf_view(codes, days=20):
     """{代號: [幾檔主動 ETF 持有, 近 20 個交易日合計增減股數]}。"""
     hold, net = defaultdict(set), defaultdict(int)
@@ -266,16 +289,12 @@ def etf_view(codes, days=20):
             # 權重 0.00% 的是賣剩的零頭（例：00991A 的可成 1 張），不算持有
             if h.get("code") in codes and (h.get("shares") or 0) > 0 and (h.get("todayWeight") or 0) > 0:
                 hold[h["code"]].add(os.path.basename(path)[5:-5])
-    files = sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json")))
-    first = {}                                       # 每檔 ETF 的第一天是建倉基準，不算加碼
-    for path in files:
-        d = os.path.basename(path)[:10]
-        for etf, e in (_jload(path) or {}).items():
-            if first.setdefault(etf, d) == d or path not in files[-days:]:
-                continue
-            for h in e.get("holdings") or []:
-                if h.get("code") in codes and h.get("diffShares"):
-                    net[h["code"]] += h["diffShares"]
+    recent = {os.path.basename(f)[:10] for f in sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json")))[-days:]}
+    for _, d, _, diff in etf_changes():
+        if diff and d in recent:
+            for c, n in diff.items():
+                if c in codes:
+                    net[c] += n
     return {c: [len(hold[c]), int(net[c])] for c in codes}
 
 

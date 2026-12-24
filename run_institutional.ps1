@@ -91,8 +91,10 @@ Write-Out (& python $step --timeout 660 trust_holding_rank.py --daily --budget 4
 
 # 網頁「選股」分頁：用剛更新的股價快取與投信持股重算條件（約 15 秒），所以排在投信持股之後
 Write-Out (& python $step --timeout 180 screener.py 2>&1)
+# 網頁「個股頁」：同一批資料，每檔股票一份（依代號末兩碼分成 100 包）
+Write-Out (& python $step --timeout 180 stock_pages.py 2>&1)
 
-$paths = @("trust_holding.json", "screener.json", "screener_history.json" | Where-Object { Test-Path $_ })
+$paths = @("trust_holding.json", "screener.json", "screener_history.json", "stock/" | Where-Object { Test-Path $_ })
 if ($paths.Count -gt 0) {
     git add $paths 2>&1 | Out-Null
     git diff --staged --quiet -- $paths

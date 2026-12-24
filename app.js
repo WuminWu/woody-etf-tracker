@@ -38,6 +38,14 @@ function renderFlowNote(meta, sharesDiff, sharesPrev) {
 // 插入 innerHTML 的外部字串（經理人名稱、提示文字等）一律跳脫
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+// 股票代號：台股普通股（4 碼）做成可以點的按鈕，開個股頁；ETF 與海外代號照原樣
+const stockBtn = (code, cls = 'stock-link') => /^\d{4}$/.test(code)
+    ? `<button type="button" class="${cls}" data-stock="${code}" title="看個股頁">${code}</button>` : esc(code);
+// 日報文字（已跳脫）裡的代號：「緯穎 6669（…」「• 2301 光寶科」；「3697 JP」是海外代號，不處理
+const linkStocks = html => html
+    .replace(/(?<=[\p{L}*] )(\d{4})(?=[（）　、，：]|\s*$)/gmu, m => stockBtn(m))
+    .replace(/(?<=^\s*[•・-] )(\d{4})(?= \p{L})(?! [A-Z]{2}(?:\s|$))/gmu, m => stockBtn(m));
+
 document.addEventListener('DOMContentLoaded', async () => {
 
     // ── ETF 清單（etfs.json 是唯一來源；新增 ETF 只要改那個檔）─────────
@@ -64,6 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (digestCurrentDate) q.set('ddate', digestCurrentDate);
         }
         if (activeTab === 'screen' && scSel.size) q.set('sc', [...scSel].join('.'));
+        if (stCode) q.set('stock', stCode);
         const h = q.toString();
         if (h !== location.hash.replace(/^#/, '')) {
             history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
@@ -411,7 +420,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             tr.innerHTML = `
                 <td data-label="序號"><span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#334155;color:#fff;font-weight:bold;">${holding.rank}</span></td>
-                <td data-label="股票"><div class="stock-id">${holding.code}</div><div class="stock-name">${holding.name}</div></td>
+                <td data-label="股票"><div class="stock-id">${stockBtn(holding.code)}</div><div class="stock-name">${holding.name}</div></td>
                 <td data-label="股價" class="align-right stock-price">${priceDisplay}</td>
                 <td data-label="成本價" class="align-right">${costDisplay.cost}</td>
                 <td data-label="報酬" class="align-right">${costDisplay.ret}</td>
@@ -972,7 +981,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             tr.innerHTML = `
                 <td data-label="序號"><span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#334155;color:#fff;font-weight:bold;">${index + 1}</span></td>
-                <td data-label="股票"><div class="stock-id">${row.code}</div><div class="stock-name">${row.name}</div></td>
+                <td data-label="股票"><div class="stock-id">${stockBtn(row.code)}</div><div class="stock-name">${row.name}</div></td>
                 <td data-label="持有 ETF 與比例"><div class="etf-tags">${etfTags}</div></td>
                 <td data-label="持有 ETF 數" class="align-right">${countBadge}</td>
             `;
@@ -1177,7 +1186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }).join('');
             tr.innerHTML = `
                 <td data-label="序號"><span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#334155;color:#fff;font-weight:bold;">${index + 1}</span></td>
-                <td data-label="股票"><div class="stock-id">${row.code}</div><div class="stock-name">${row.name}</div></td>
+                <td data-label="股票"><div class="stock-id">${stockBtn(row.code)}</div><div class="stock-name">${row.name}</div></td>
                 <td data-label="ETF 清單"><div class="etf-tags">${tags}</div></td>
                 <td data-label="ETF 數" class="align-right"><span class="cross-count-badge" style="background:${color};color:#fff;">${row.etfs.length}</span></td>
             `;
@@ -1217,7 +1226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             tr.innerHTML = `
                 <td data-label="序號"><span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font-weight:bold;${rankStyle}">${index + 1}</span></td>
-                <td data-label="股票"><div class="stock-id">${r.code}</div><div class="stock-name">${r.name}</div></td>
+                <td data-label="股票"><div class="stock-id">${stockBtn(r.code)}</div><div class="stock-name">${r.name}</div></td>
                 <td data-label="${isAdd ? '加碼' : '減碼'}金額" class="align-right"><span style="color:${color};font-weight:700;">${sign}$${fmt(amount)}</span></td>
                 <td data-label="${isAdd ? '加碼' : '減碼'}股數" class="align-right"><span style="color:${color};font-weight:600;">${sign}${fmt(shares)}</span></td>
                 <td data-label="ETF 數" class="align-right">
@@ -1546,7 +1555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const lots = v => instNum(v / 1000);
         const tr = (r, i) => `<tr>
             <td class="inst-rank">${i + 1}</td>
-            <td><span class="inst-code">${instEsc(r.code)}</span> ${instEsc(r.name)}${r.mkt === 1 ? ' <span class="inst-tag">櫃</span>' : ''}</td>
+            <td>${stockBtn(r.code, 'trust-code')} ${instEsc(r.name)}${r.mkt === 1 ? ' <span class="inst-tag">櫃</span>' : ''}</td>
             <td class="align-right">${r.close.toLocaleString('zh-TW')}</td>
             ${instCell(r.sh, lots(r.sh), 'inst-strong')}
             ${instCell(r.amt, instAmt(r.amt).replace(/^[+-]/, ''), 'inst-strong')}
@@ -1697,10 +1706,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         const body = document.getElementById('trust-body');
         body.innerHTML = rows.slice(0, trustLimit).map((r, i) => {
-            // 有主動 ETF 持有的代號可點：跳到「股票搜尋」看是哪幾檔
-            const code = r.active > 0
-                ? `<button type="button" class="trust-code" data-code="${r.code}" title="看哪些主動 ETF 持有">${r.code}</button>`
-                : `<span class="inst-code">${r.code}</span>`;
+            const code = stockBtn(r.code, 'trust-code');
             return `<tr>
                 <td class="inst-rank inst-hide-sm">${i + 1}</td>
                 <td>${code}${instEsc(r.name)}${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${r.warn ? '<span class="inst-tag" title="估計值低於 ETF 實際持股">⚠估值偏低</span>' : ''}</td>
@@ -1792,12 +1798,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         else { trustSort = key; trustDir = (key === 'chg20' || key === 'sincePeak') ? 1 : -1; }   // 增減／跌幅：最差的先看
         trustRenderRank();
     });
-    document.getElementById('trust-body')?.addEventListener('click', e => {
-        const b = e.target.closest('button[data-code]');
-        if (!b) return;
-        document.getElementById('stock-search-input').value = b.dataset.code;
-        selectTab(document.getElementById('tabbtn-search'));
-    });
 
     // ── 庫藏股（buyback.py 產生 buyback.json、buyback_history.json）──────────
     const BB_PURPOSE = { 1: '給員工', 2: '股權轉換', 3: '註銷' };
@@ -1827,7 +1827,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dot = r.pos == null ? '' : `<i style="left:${Math.min(Math.max(r.pos, 0), 1) * 100}%"></i>`;
         const tag = `<span class="inst-tag ${r.purpose === 3 ? 'bb-cancel' : ''}">${BB_PURPOSE[r.purpose] ?? '其他'}</span>`;
         tr.innerHTML = `
-            <td><button type="button" class="trust-code" data-hist="${r.code}" title="看歷次庫藏股">${r.code}</button><span class="bb-name">${instEsc(r.name)}</span>${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${tag}</td>
+            <td>${stockBtn(r.code, 'trust-code')}<span class="bb-name">${instEsc(r.name)}</span>${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${tag}</td>
             <td class="align-right inst-strong">${r.pctPlan == null ? '—' : r.pctPlan.toFixed(2) + '%'}<small>${bbLots(r.shares)} 張</small></td>
             <td class="align-right inst-hide-sm">${r.cost == null ? '—' : r.cost.toFixed(1)}</td>
             <td class="align-right"><span class="bb-price">${r.close ?? '—'}${posText ? `<em>${posText}</em>` : ''}</span><span class="bb-range" aria-hidden="true">${dot}</span><small>${r.lo}～${r.hi}</small></td>
@@ -1880,7 +1880,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const state = r.end >= bbData.date ? '執行中' : '未申報結果';
             return `<tr>
                 <td class="inst-date">${r.board.replaceAll('-', '/')}</td>
-                <td><span class="inst-code">${r.code}</span><span class="bb-name">${instEsc(r.name)}</span><span class="inst-tag ${r.purpose === 3 ? 'bb-cancel' : ''}">${BB_PURPOSE[r.purpose] ?? '其他'}</span></td>
+                <td>${stockBtn(r.code, 'trust-code')}<span class="bb-name">${instEsc(r.name)}</span><span class="inst-tag ${r.purpose === 3 ? 'bb-cancel' : ''}">${BB_PURPOSE[r.purpose] ?? '其他'}</span></td>
                 <td class="align-right inst-hide-sm">${bbLots(r.shares)}</td>
                 ${r.done ? `<td class="align-right inst-hide-sm">${bbLots(r.bought)}</td>
                 <td class="align-right ${rate >= 80 ? 'inst-strong' : rate < 50 ? 'inst-zero' : ''}">${rate.toFixed(0)}%</td>
@@ -1977,12 +1977,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('bb-hist-more')?.addEventListener('click', () => { bbHistLimit += 100; bbRenderHist(); });
     document.getElementById('bb-body')?.addEventListener('click', e => {
         const b = e.target.closest('button');
-        if (b?.dataset.hist) {
-            document.getElementById('bb-hist-search').value = b.dataset.hist;
-            document.getElementById('bb-hist-year').value = '';
-            bbHistReset();
-            document.getElementById('bb-history-card').scrollIntoView({ block: 'start' });
-        } else if (b?.dataset.etf) {
+        if (b?.dataset.etf) {
             document.getElementById('stock-search-input').value = b.dataset.etf;
             selectTab(document.getElementById('tabbtn-search'));
         }
@@ -2022,7 +2017,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             : `<span class="bh-label ${{ new: 'inst-pos', exit: 'inst-neg' }[r.kind] ?? 'inst-zero'}">${BH_KIND[r.kind]}</span>`;
         return `<tr>
             <td class="inst-date">${trustMd(r.date)}${r.date.startsWith(bhYear) ? '' : `<small>${r.date.slice(0, 4)}</small>`}<small><a href="${bhUrl(r.src)}" target="_blank" rel="noopener" aria-label="${r.code} ${instEsc(r.name)} ${r.date} 申報原文">原文</a></small></td>
-            <td><button type="button" class="trust-code" data-q="${r.code}" title="只看這家公司的申報">${r.code}</button><span class="bb-name">${instEsc(r.name)}</span>${
+            <td>${stockBtn(r.code, 'trust-code')}<span class="bb-name">${instEsc(r.name)}</span>${
                 BH_MKT[r.mkt] ? `<span class="inst-tag">${BH_MKT[r.mkt]}</span>` : ''}${r.fix ? '<span class="inst-tag">更正</span>' : ''}</td>
             <td class="bh-holder">${bhWho(r, q)}${how ? `<small>${instEsc(how)}</small>` : ''}${
                 r.funds >= 1e4 ? `<small class="bh-only-sm">資金 ${bhMoney(r.funds)}${r.unit ? `（≈每股 ${r.unit.toLocaleString('zh-TW')} 元）` : ''}</small>` : ''}${
@@ -2069,12 +2064,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('bh-search')?.addEventListener('input', bhReset);
     document.getElementById('bh-control')?.addEventListener('change', bhReset);
     document.getElementById('bh-more')?.addEventListener('click', () => { bhLimit += 100; bhRender(); });
-    document.getElementById('bh-body')?.addEventListener('click', e => {
-        const b = e.target.closest('button[data-q]');
-        if (!b) return;
-        document.getElementById('bh-search').value = b.dataset.q;
-        bhReset();
-    });
 
     // ── 選股（screener.py 產生 screener.json、screener_history.json）──────────
     // 條件的定義只在 screener.py；這裡只看每檔股票的 mask（第 i 個位元＝符合第 i 個條件）
@@ -2174,7 +2163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (r.el) return r.el;
         const tr = r.el = document.createElement('tr');
         const two = (v, text, sub) => v == null ? '<td class="align-right inst-zero">—' : `<td class="align-right">${text}${sub == null ? '' : `<small class="${instCls(sub[0])}">${sub[1]}</small>`}`;
-        const code = r.etfs ? `<button type="button" class="trust-code" data-etf="${r.code}" title="看哪些主動 ETF 持有">${r.code}</button>` : `<span class="inst-code">${r.code}</span>`;
+        const code = stockBtn(r.code, 'trust-code');
         tr.innerHTML = `
             <td>${code}<span class="bb-name">${instEsc(r.name)}</span>${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${r.bb ? '<span class="inst-tag bb-cancel sc-only-sm">庫藏股</span>' : ''}<small>${r.close ?? '—'}</small></td>
             ${r.ret20 == null ? '<td class="align-right inst-zero">—</td>' : instCell(r.ret20, r.ret20.toFixed(1) + '%')}
@@ -2263,6 +2252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('sc-update-time').textContent = `資料日期 ${d.date}；條件可複選，要同時符合` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
             scRender();
             scRenderRecord();
+            writeRoute();                                  // 從別處帶條件過來時，資料還沒到就先勾好了，網址這時才補得上
             if (scHist) return;
             fetch(`screener_history.json?t=${Date.now()}`, { cache: 'no-store' }).then(json)
                 .then(h => {
@@ -2304,10 +2294,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.getElementById('sc-body')?.addEventListener('click', e => {
         const b = e.target.closest('button');
-        if (b?.dataset.etf) {
-            document.getElementById('stock-search-input').value = b.dataset.etf;
-            selectTab(document.getElementById('tabbtn-search'));
-        } else if (b?.dataset.bb) {
+        if (b?.dataset.bb) {
             document.getElementById('bb-hist-search').value = b.dataset.bb;
             document.getElementById('bb-hist-year').value = '';
             selectTab(document.getElementById('tabbtn-buyback'));
@@ -2407,8 +2394,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const d = digestCurrentDate && digestData[digestCurrentDate]
             ? digestCurrentDate : digestDates[0];
         const txt = digestData[d] || '（該日無分析）';
-        if (digestType === 'tw_nonactive') pre.innerHTML = colorizeNonActive(txt);
-        else pre.textContent = txt;
+        pre.innerHTML = linkStocks(digestType === 'tw_nonactive' ? colorizeNonActive(txt) : escHtml(txt));
         updateNaLink(d);
         const unit = digestType.endsWith('weekly') ? '週' : '天';
         if (badge) badge.textContent = `共 ${digestDates.length} ${unit}`;
@@ -2761,6 +2747,267 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (b) openScaleModal(currentEtfId, b.dataset.metric);
     });
 
+    // ── 個股頁（stock_pages.py 產生 stock/<代號末兩碼>.json）──────────────────────
+    // 全站的股票代號都是 <button data-stock>，點了開這個視窗；關掉就回到原本的位置。網址帶 stock=2383，可以直接連過來。
+    const stockModal = document.getElementById('stock-modal');
+    const stockChart = document.getElementById('stock-chart');
+    const stockTop = document.getElementById('stock-top');
+    const stockSections = document.getElementById('stock-sections');
+    const stockPacks = {};                       // 末兩碼 → { at, data: Promise }
+    let stCode = null, stData = null, stDays = 60;
+    lightDismissFallback(stockModal);
+
+    const stockPack = code => {
+        const key = code.slice(-2), hit = stockPacks[key];
+        if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.data;
+        const data = fetch(`stock/${key}.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
+        data.catch(() => { delete stockPacks[key]; });
+        stockPacks[key] = { at: Date.now(), data };
+        return data;
+    };
+    const stSum = (a, n) => a.slice(-n).reduce((s, v) => s + (v || 0), 0);
+    const stMd = d => d.slice(5).replace('-', '/');
+    const stYmd = d => d.replaceAll('-', '/');
+    const stLots = v => v == null ? '—' : instNum(v);
+    const stSigned = v => v == null ? '—' : instSign(v, instNum(v));
+    const BH_WORD = { new: '初次申報', up: '增加', down: '減少', exit: '降到 5% 以下' };
+
+    const renderStockTop = () => {
+        const { s, date, conds } = stData;
+        const cap = s.sh / 1000;                                             // 股本（張）
+        const pct = v => v / cap * 100;
+        const held = (s.etf || []).filter(e => e[1] > 0 || e[2] > 0);
+        const e20 = stSum(s.e, 20), t20 = stSum(s.t, 20), f20 = stSum(s.f, 20);
+        const w = (s.w || []).filter(Boolean), big = w.at(-1), bigChg = w.length > 4 ? big[0] - w.at(-5)[0] : null;
+        const active = (s.bb || []).filter(b => !b[7] && b[3] >= date);
+        const since = new Date(dayMs(date) - 30 * 864e5).toISOString().slice(0, 10);
+        const sales = (s.ins || []).filter(r => r[5] && r[0] >= since);
+        const tile = (label, value, sub, cls = '') => `<div><dt>${label}</dt><dd>${value}</dd><small class="${cls}">${sub}</small></div>`;
+        const last = s.p.findLastIndex(v => v != null), price = s.p[last], prev = s.p.slice(0, Math.max(last, 0)).findLast(v => v != null);
+        const chg = price && prev ? (price / prev - 1) * 100 : null;
+        document.getElementById('stock-title').innerHTML = `${stCode} ${instEsc(s.n)} <span class="inst-tag">${s.m ? '上櫃' : '上市'}</span>`
+            + (price ? ` <span class="st-price">${price.toLocaleString('zh-TW')} <b class="${instCls(chg)}">${chg == null ? '' : instSign(chg, chg.toFixed(2)) + '%'}</b></span>` : '');
+        stockTop.innerHTML = `
+            <dl class="sc-stats st-tiles">
+                ${tile('主動 ETF 持有', `${held.length} 檔`, e20 ? `20 日 ${stSigned(e20)} 張` : '20 日沒有增減', instCls(e20))}
+                ${tile('投信持股', s.tp == null ? '—' : `${s.tp.toFixed(1)}%`, `20 日 ${scPct(pct(t20))}`, instCls(t20))}
+                ${tile('外資 20 日', scPct(pct(f20)), `${stSigned(f20)} 張`, instCls(f20))}
+                ${tile('千張大戶', big ? `${big[0].toFixed(1)}%` : '—', bigChg == null ? '' : `4 週 ${instSign(bigChg, bigChg.toFixed(1))} 個百分點`, bigChg == null ? '' : instCls(bigChg))}
+                ${tile('庫藏股', active.length ? '實施中' : s.bb ? `做過 ${s.bb.length} 次` : '沒做過', active.length ? `${BB_PURPOSE[active[0][1]] ?? '其他'}，到 ${stMd(active[0][3])}` : s.bb ? `最近 ${stYmd(s.bb[0][0])}` : '')}
+                ${tile('大股東申報賣出', sales.length ? `${sales.length} 筆` : '沒有', '近 30 天')}
+            </dl>
+            ${s.mask == null ? '<p class="inst-note">近 20 日平均成交值不到 1 千萬元，不在選股表裡。</p>' : `
+            <p class="st-conds"><span>符合的選股條件</span>${conds.map(([id, label], i) => s.mask >> i & 1 ? `<button type="button" class="inst-tag" data-gocond="${id}" title="看還有哪些股票符合">${instEsc(label)}</button>` : '').join('') || '沒有'}</p>`}`;
+    };
+
+    // 上下幾張小圖共用時間軸與十字線：股價是線，買賣超是長條（紅買綠賣），大戶是每週一點
+    const renderStockChart = () => {
+        const width = stockChart.clientWidth;
+        if (!stData || !width) return;
+        const { s, days: allDays, weeks } = stData;
+        const from = Math.max(0, allDays.length - stDays), days = allDays.slice(from), n = days.length;
+        const cut = a => a.slice(from);
+        const M = { left: 46, right: 10 }, step = (width - M.left - M.right) / n;
+        const X = i => M.left + (i + .5) * step;
+        const price = cut(s.p), series = { e: cut(s.e), t: cut(s.t), f: cut(s.f), d: cut(s.d) };
+        const chips = (s.w || []).map((w, i) => w && { i: days.findLastIndex(d => d <= weeks[i]), v: w[0], d: weeks[i] }).filter(w => w && w.i >= 0);
+        const short = v => Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(Math.abs(v) >= 100000 ? 0 : 1)}萬` : instNum(v);
+        const head = (name, unit, stat) => `<div class="scale-head"><strong>${name}</strong><span class="scale-unit">（${unit}）</span><span class="scale-stat">${stat}</span></div>`;
+        const svg = (h, body) => `<svg width="${width}" height="${h}" viewBox="0 0 ${width} ${h}" aria-hidden="true">${body}<line class="scale-cross" y1="0" y2="${h}" visibility="hidden"/></svg>`;
+        const grid = (y, label) => `<line class="scale-grid" x1="${M.left}" x2="${width - M.right}" y1="${y}" y2="${y}"/><text class="scale-tick" x="${M.left - 6}" y="${y + 4}" text-anchor="end">${label}</text>`;
+        const line = (pts, Y, h) => {
+            const { ticks, digits } = niceTicks(Math.min(...pts.map(p => p.v)), Math.max(...pts.map(p => p.v)), h > 100 ? 4 : 2);
+            const lo = ticks[0], hi = ticks.at(-1), y = v => 8 + (hi - v) / (hi - lo) * (h - 16);
+            return { y, grid: ticks.map(v => grid(y(v), v.toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits }))).join('') };
+        };
+        const path = (pts, y) => pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+        const parts = [];
+
+        const pp = price.map((v, i) => ({ i, v })).filter(p => p.v != null);
+        if (pp.length) {
+            const H = width < 480 ? 150 : 180, { y, grid: g } = line(pp, null, H);
+            // s.bb 新的在前。提前買滿的案件查不到哪天結束，下一案開始就當它結束了，陰影不要疊在一起
+            const spans = (s.bb || []).map((b, k, all) => [b[2], k && all[k - 1][2] <= b[3] ? days[days.findIndex(d => d >= all[k - 1][2]) - 1] || '' : b[3]])
+                .filter(([a, z]) => z >= days[0] && a <= days.at(-1)).map(([start, end]) => {
+                const a = Math.max(0, days.findIndex(d => d >= start)), z = days.findLastIndex(d => d <= end);
+                return z < a ? '' : `<rect class="st-bb" x="${X(a) - step / 2}" y="0" width="${(z - a + 1) * step}" height="${H}"/>`;
+            }).join('');
+            const chg = (pp.at(-1).v / pp[0].v - 1) * 100;
+            parts.push(head('股價', '元', `${pp[0].v.toLocaleString('zh-TW')} → <b>${pp.at(-1).v.toLocaleString('zh-TW')}</b> <b class="${instCls(chg)}">${instSign(chg, chg.toFixed(1))}%</b>${spans ? ' <span class="st-key-bb">庫藏股買回期間</span>' : ''}`)
+                + svg(H, `${spans}${g}<path class="scale-line" d="${path(pp, y)}" stroke="${SCALE_COLORS.price}"/><circle class="scale-dot" cx="${X(pp.at(-1).i)}" cy="${y(pp.at(-1).v)}" r="4" fill="${SCALE_COLORS.price}"/>`));
+        }
+        for (const [key, name] of [['e', '主動 ETF 增減'], ['t', '投信買賣超'], ['f', '外資買賣超']]) {
+            const a = series[key], up = Math.max(0, ...a), down = Math.min(0, ...a), total = stSum(a, n), H = 74;
+            if (!up && !down) { parts.push(head(name, '張', '這段期間沒有')); continue; }
+            const y = v => 6 + (up - v) / (up - down) * (H - 12), bw = Math.max(1, Math.min(step - 1, 14));
+            const bars = a.map((v, i) => v ? `<rect class="${v > 0 ? 'st-up' : 'st-down'}" x="${(X(i) - bw / 2).toFixed(1)}" width="${bw.toFixed(1)}" y="${Math.min(y(v), y(0)).toFixed(1)}" height="${Math.max(1, Math.abs(y(v) - y(0))).toFixed(1)}"/>` : '').join('');
+            // 最大買超、賣超各標一個刻度；離零線太近就不標，免得字疊在一起
+            const marks = [up, down].filter(v => v && Math.abs(y(v) - y(0)) >= 14).map(v => grid(y(v), short(v))).join('');
+            parts.push(head(name, '張', `合計 <b class="${instCls(total)}">${stSigned(total)}</b>`) + svg(H, `${marks}${grid(y(0), '0')}${bars}`));
+        }
+        if (chips.length > 1) {
+            const H = 84, { y, grid: g } = line(chips, null, H), c = chips.at(-1).v - chips[0].v;
+            parts.push(head('千張大戶持股', '%，每週', `${chips[0].v.toFixed(1)} → <b>${chips.at(-1).v.toFixed(1)}</b> <b class="${instCls(c)}">${instSign(c, c.toFixed(1))}</b>`)
+                + svg(H, `${g}<path class="scale-line" d="${path(chips, y)}" stroke="${SCALE_COLORS.size}"/>${chips.map(p => `<circle cx="${X(p.i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.5" fill="${SCALE_COLORS.size}"/>`).join('')}`));
+        }
+        // 時間軸：每月第一個交易日標月份
+        const months = days.map((d, i) => [d, i]).filter(([d, i]) => i && d.slice(5, 7) !== days[i - 1].slice(5, 7));
+        const axis = `<svg width="${width}" height="16" aria-hidden="true">${months.map(([d, i]) => `<text class="scale-tick" x="${X(i)}" y="12" text-anchor="middle">${+d.slice(5, 7) === 1 ? `${d.slice(0, 4)}/1` : `${+d.slice(5, 7)}月`}</text>`).join('')}</svg>`;
+        stockChart.innerHTML = parts.map(p => `<div class="scale-panel">${p}</div>`).join('') + axis + '<div class="scale-tip" role="status" hidden></div>';
+        stockChart.setAttribute('aria-label', `${stCode} ${s.n} 股價、主動 ETF、投信、外資與大戶走勢，按左右鍵逐日查看`);
+
+        const tip = stockChart.querySelector('.scale-tip'), crosses = [...stockChart.querySelectorAll('.scale-cross')];
+        let cur = -1;
+        const show = i => {
+            cur = Math.max(0, Math.min(n - 1, i));
+            crosses.forEach(l => { l.setAttribute('x1', X(cur)); l.setAttribute('x2', X(cur)); l.setAttribute('visibility', 'visible'); });
+            const prev = price.slice(0, cur).findLast(v => v != null), chg = price[cur] && prev ? (price[cur] / prev - 1) * 100 : null;
+            const row = (label, v, cls = instCls(v)) => `<div class="st-tip-row"><span>${label}</span><b class="${cls}">${v}</b></div>`;
+            const num = (label, v) => row(label, v == null ? '—' : `${stSigned(v)} 張`, v == null ? '' : instCls(v));
+            const w = chips.findLast(c => c.i <= cur);
+            tip.innerHTML = `<div class="scale-tip-date">${stYmd(days[cur])}（${'日一二三四五六'[new Date(dayMs(days[cur])).getUTCDay()]}）</div>`
+                + row('股價', price[cur] == null ? '沒有成交' : `${price[cur].toLocaleString('zh-TW')}${chg == null ? '' : ` ${instSign(chg, chg.toFixed(1))}%`}`, chg == null ? '' : instCls(chg))
+                + num('主動 ETF', series.e[cur]) + num('投信', series.t[cur]) + num('外資', series.f[cur]) + num('自營商', series.d[cur])
+                + (w ? row(`千張大戶 ${stMd(w.d)}`, `${w.v.toFixed(1)}%`, '') : '');
+            tip.hidden = false;
+            const tw = tip.offsetWidth, x = X(cur);
+            tip.style.left = `${x + 12 + tw > width ? Math.max(0, x - 12 - tw) : x + 12}px`;
+        };
+        const hide = () => { cur = -1; tip.hidden = true; crosses.forEach(l => l.setAttribute('visibility', 'hidden')); };
+        stockChart.onpointermove = stockChart.onpointerdown = e => show(Math.floor((e.clientX - stockChart.getBoundingClientRect().left - M.left) / step));
+        stockChart.onpointerleave = e => { if (e.pointerType === 'mouse') hide(); };      // 觸控放開後留著，讓人讀數字
+        stockChart.onblur = hide;
+        stockChart.onkeydown = e => {
+            const at = cur < 0 ? n - 1 : cur;
+            const to = { ArrowLeft: cur < 0 ? at : at - 1, ArrowRight: at + 1, Home: 0, End: n - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            show(to);
+        };
+    };
+
+    const renderStockSections = () => {
+        const { s, date, weeks } = stData;
+        const last = s.p.findLast(v => v != null);
+        const sec = (title, body, wide = '') => `<section class="st-sec ${wide}"><h2 class="inst-h3">${title}</h2>${body}</section>`;
+        const table = (heads, rows, more = 0) => `<div class="table-container"><table class="inst-table bb-table"><thead><tr>${heads.map((h, i) => `<th scope="col" ${i ? 'class="align-right"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>${more > 0 ? `<button type="button" class="inst-more" data-more>再看 ${more} 筆</button>` : ''}`;
+        const fold = (rows, n) => rows.map((r, i) => i < n ? r : r.replace('<tr', '<tr hidden'));
+        const td = (v, cls = '') => `<td class="align-right ${cls}">${v}</td>`;
+        const num = v => td(stSigned(v), instCls(v));
+        const none = t => `<p class="inst-note">${t}</p>`;
+
+        const flow = [['外資', s.f], ['投信', s.t], ['　其中主動 ETF', s.e], ['自營商', s.d]]
+            .map(([k, a]) => `<tr><td>${k}</td>${[5, 20, 60].map(n => num(stSum(a, n))).join('')}</tr>`);
+        const etf = (s.etf || []).map(([c, lots, w, chg, cost]) => {
+            const e = ETF_REGISTRY.find(x => x.code === c), gain = cost && last && lots ? (last / cost - 1) * 100 : null;
+            return `<tr><td><button type="button" class="trust-code" data-goetf="${c}" title="看這檔 ETF 的持股">${c}</button><span class="bb-name">${instEsc(e?.shortName || e?.name || '')}</span></td>
+                ${td(lots ? stLots(lots) : '<span class="inst-zero">已賣光</span>')}${td(lots ? `${w.toFixed(2)}%` : '—')}${num(chg)}
+                <td class="align-right">${cost ? `${cost.toLocaleString('zh-TW')}${gain == null ? '' : `<small class="${instCls(gain)}">${instSign(gain, gain.toFixed(1))}%</small>`}` : '—'}</td></tr>`;
+        });
+        const chips = (s.w || []).map((w, i) => w && [weeks[i], ...w]).filter(Boolean).reverse()
+            .map(([d, a, b, n]) => `<tr><td>${stYmd(d)}</td>${td(`${a.toFixed(2)}%`)}${td(`${b.toFixed(2)}%`)}${td(instNum(n))}</tr>`);
+        const done = (s.bb || []).filter(b => b[7]);
+        const bb = (s.bb || []).map(([board, why, , end, lots, lo, hi, ok, got, avg, cap]) => `<tr>
+            <td>${stYmd(board)}<small>${BB_PURPOSE[why] ?? '其他'}　${lo}～${hi} 元</small></td>${td(stLots(lots))}
+            ${ok ? td(`${(got / lots * 100).toFixed(0)}%`, got / lots >= .8 ? 'inst-strong' : '') + td(avg ? avg.toLocaleString('zh-TW') : '—') + td(cap == null ? '—' : `${cap.toFixed(2)}%`)
+                : `<td class="align-right" colspan="3">${end >= date ? `執行中，到 ${stMd(end)}${s.prog ? `<small>${stMd(s.prog[0])} 申報已買 ${stLots(s.prog[1])} 張</small>` : ''}` : '沒有申報結果'}</td>`}</tr>`);
+        const ins = (s.ins || []).map(([d, who, name, how, lots, sale]) => `<tr><td>${stYmd(d)}<small>${instEsc(who)}　${instEsc(name)}</small></td><td class="align-right ${sale ? 'inst-neg' : ''}">${instEsc(how)}</td>${td(stLots(lots))}</tr>`);
+        const bh = (s.bh || []).map(([d, kind, p, prev, lots, who]) => `<tr><td>${stYmd(d)}<small>${instEsc(who)}</small></td>${td(BH_WORD[kind] ?? '其他')}<td class="align-right">${p == null ? '—' : `${p.toFixed(2)}%`}${prev == null ? '' : `<small>前次 ${prev.toFixed(2)}%</small>`}</td>${td(stLots(lots))}</tr>`);
+
+        stockSections.innerHTML = `<div class="st-grid">
+            ${sec('主動 ETF', etf.length ? table(['ETF', '持有(張)', '權重', '近 20 日(張)', '估計成本'], fold(etf, 8), etf.length - 8) : none('沒有主動 ETF 持有。'))}
+            ${sec('法人買賣超合計（張）', table(['', '5 日', '20 日', '60 日'], flow) + none('投信買賣超包含主動 ETF、共同基金與被動 ETF。'))}
+            ${sec('大戶（集保每週）', chips.length ? table(['週', '千張以上', '400 張以上', '股東人數'], fold(chips, 5), chips.length - 5) : none('沒有集保資料。'))}
+            ${sec('庫藏股', bb.length ? (done.length ? none(`已結案 ${done.length} 次，平均執行率 ${(done.reduce((a, b) => a + Math.min(b[8] / b[4], 1), 0) / done.length * 100).toFixed(0)}%。`) : '') + table(['決議日', '預定(張)', '執行率', '均價', '佔股本'], fold(bb, 5), bb.length - 5) : none('2000 年以來沒有買過庫藏股。'))}
+            ${sec('大股東、董監申報轉讓', ins.length ? table(['申報日', '方式', '張'], fold(ins, 5), ins.length - 5) : none('近幾個月沒有申報。'))}
+            ${sec('大量持股申報（5% 以上）', bh.length ? table(['公告日', '類別', '持股', '張'], fold(bh, 5), bh.length - 5) : none('2024 年 5 月以來沒有申報。'))}
+        </div>
+        <p class="inst-note">資料日期 ${stYmd(date)}。股價是官方收盤價，換算過分割與配股，沒有還原現金股利。主動 ETF 的估計成本用平均成本法推算，開始追蹤以前就持有的算不出來，顯示 —。投信持股比例是券商估計值。申報類最多列最近 12 筆。</p>`;
+    };
+
+    const openStock = code => {
+        stCode = code;
+        stData = null;
+        document.getElementById('stock-title').textContent = code;
+        stockTop.innerHTML = '<p class="scale-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 載入中...</p>';
+        stockChart.innerHTML = stockSections.innerHTML = '';
+        document.getElementById('stock-range').hidden = true;
+        if (!stockModal.open) stockModal.showModal();
+        document.getElementById('stock-body').scrollTop = 0;
+        writeRoute();
+        stockPack(code).then(d => {
+            if (stCode !== code) return;                    // 等待期間已改開別檔
+            const s = d.stocks[code];
+            if (!s) { stockTop.innerHTML = `<p class="scale-empty">沒有 ${code} 的資料，這裡只收上市櫃普通股。</p>`; return; }
+            stData = { s, date: d.date, days: d.days, weeks: d.weeks, conds: d.conds };
+            document.getElementById('stock-range').hidden = false;
+            renderStockTop();
+            renderStockChart();
+            renderStockSections();
+        }).catch(() => { if (stCode === code) stockTop.innerHTML = '<p class="scale-empty">載入失敗，請稍後再試。</p>'; });
+    };
+    stockModal.addEventListener('close', () => {
+        if (stockModal.open) return;                        // 關閉事件晚一步才到，這時可能已經開了下一檔
+        stCode = stData = null;
+        writeRoute();
+    });
+    stockModal.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.n) {
+            stDays = Number(b.dataset.n);
+            b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+            renderStockChart();
+        } else if ('more' in b.dataset) {
+            b.parentElement.querySelectorAll('tr[hidden]').forEach(r => { r.hidden = false; });
+            b.remove();
+        } else if (b.dataset.goetf) {
+            stockModal.close();
+            etfSelector.value = b.dataset.goetf;
+            etfSelector.dispatchEvent(new Event('change'));
+            selectTab(document.getElementById('tabbtn-holdings'));
+        } else if (b.dataset.gocond) {
+            stockModal.close();
+            selectTab(document.getElementById('tabbtn-screen'));
+            scApplyRoute(b.dataset.gocond);
+        }
+    });
+    let stockWidth = 0;
+    new ResizeObserver(() => {
+        if (stockChart.clientWidth === stockWidth) return;      // 只有寬度變了才重畫（重畫本身會改高度）
+        stockWidth = stockChart.clientWidth;
+        renderStockChart();
+    }).observe(stockChart);
+    // capture：持股清單整列也能點（開加減碼紀錄），點到代號時只開個股頁
+    document.addEventListener('click', e => {
+        const b = e.target.closest?.('[data-stock]');
+        if (!b) return;
+        e.stopPropagation();
+        openStock(b.dataset.stock);
+    }, true);
+
+    // 股票搜尋：沒有主動 ETF 持有的股票也能開個股頁
+    let stockNames = null;
+    const loadStockNames = () => stockNames ??= fetch(`stock/index.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const searchStockBtn = document.getElementById('search-open-stock');
+    const syncSearchStock = () => {
+        const q = searchInput.value.trim().toLowerCase();
+        searchStockBtn.hidden = true;
+        if (!q) return;
+        loadStockNames().then(names => {
+            if (q !== searchInput.value.trim().toLowerCase()) return;
+            const code = names[q] ? q : Object.keys(names).find(c => names[c].toLowerCase() === q)
+                ?? Object.keys(names).find(c => c.startsWith(q) || names[c].toLowerCase().includes(q));
+            if (!code) return;
+            searchStockBtn.dataset.stock = code;
+            searchStockBtn.textContent = `看 ${code} ${names[code]} 個股頁`;
+            searchStockBtn.hidden = false;
+        });
+    };
+    searchInput?.addEventListener('input', syncSearchStock);
+    document.getElementById('clear-search-btn')?.addEventListener('click', () => { searchStockBtn.hidden = true; });
+
     // 經理人卡片放大圖（原生 <dialog>）：按鈕以 command="show-modal" 宣告式開啟（見 index.html）；
     // 點圖片或背景任何地方都關閉（沿用舊行為），Esc 由瀏覽器處理
     const lightbox = document.getElementById('lightbox');
@@ -2925,6 +3172,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (r.tab === 'screen') scApplyRoute(r.sc);
         const btn = tabBtns.find(b => b.dataset.tab === (r.tab || (etf ? 'holdings' : '')));
         if (btn && (btn.dataset.tab !== activeTab || btn.dataset.tab === 'digest')) selectTab(btn);
+        if (/^\d{4}$/.test(r.stock || '')) { if (r.stock !== stCode) openStock(r.stock); }
+        else if (stCode) stockModal.close();
     };
     applyRoute();
     routeReady = true;

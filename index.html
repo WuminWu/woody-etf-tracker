@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=28">
+    <link rel="stylesheet" href="style.css?v=29">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -200,6 +200,7 @@
                 <div class="search-right-panel glass-panel card">
                     <div class="card-header">
                         <h2><i class="fa-solid fa-list-check"></i> 搜尋結果 <span id="search-result-title" style="color:var(--accent-color);margin-left:0.5rem;font-size:1.1rem;"></span></h2>
+                        <button type="button" class="badge sc-clear" id="search-open-stock" hidden>看個股頁</button>
                     </div>
                     <div class="table-container" id="search-results-container">
                         <!-- Default empty state -->
@@ -287,7 +288,7 @@
                 <p class="inst-note">
                     只列近 20 日平均成交值 1 千萬元以上的上市櫃普通股。這是篩選工具，不是買賣建議。
                     主動ETF 第二行是近 20 日合計增減張數；投信持股是券商估計值，第二行是近 20 日買賣超佔股本；外資 20 日也是佔股本；千張大戶第二行是比 4 週前增減的百分點。
-                    點代號看哪些主動 ETF 持有，點庫藏股看那家公司的歷次紀錄。
+                    點代號看個股頁，點庫藏股看那家公司的歷次紀錄。
                 </p>
             </div>
 
@@ -664,7 +665,7 @@
                 <p class="inst-note">
                     投信持股＝券商估計張數 ÷ 發行股數（交易所不公布投信持股，僅供參考）。
                     非被動＝扣掉規模 500 億以上的被動 ETF（剩下主動 ETF、共同基金與小型被動 ETF）。
-                    出清天數＝投信持股 ÷ 近 20 日均量。20 日增減的單位是百分點。黃字＝非被動 8% 以上。代號有底線的可以點，看哪些主動 ETF 持有。
+                    出清天數＝投信持股 ÷ 近 20 日均量。20 日增減的單位是百分點。黃字＝非被動 8% 以上。點代號看個股頁。
                 </p>
             </div>
 
@@ -724,7 +725,7 @@
                 </div>
                 <button class="inst-more" id="bb-more" hidden>顯示更多</button>
                 <p class="inst-note">
-                    點代號看這家公司歷次庫藏股，點「主動ETF」的檔數看是哪幾檔持有。
+                    點代號看個股頁（ETF、法人、大戶、歷次庫藏股），點「主動ETF」的檔數看是哪幾檔持有。
                     區間條：左端是買回價下限、右端是上限，圓點是現價；超出上限時公司不能買，低於下限多半會公告仍可繼續買。
                     已買進度：公司買滿股本 2% 或 3 億元才需要申報，「未申報」不代表沒買。
                     過去執行率＝歷次實際買回 ÷ 預定，括號是次數。主動ETF 欄第二行是近 20 個交易日合計增減。決議後漲跌未還原現金股利。
@@ -869,6 +870,27 @@
     </dialog>
 
     <!-- 近一年股價＋基金規模走勢（點標題列的「基金規模」「市值」開啟；app.js openScaleModal） -->
+    <!-- 個股頁：全站的股票代號都開這個（stock_pages.py 產生 stock/<末兩碼>.json）-->
+    <dialog id="stock-modal" class="modal-box stock-modal" aria-labelledby="stock-title" closedby="any">
+        <div class="modal-header">
+            <h1 id="stock-title">個股</h1>
+            <form method="dialog">
+                <button class="modal-close" aria-label="關閉"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        <div class="modal-body" id="stock-body">
+            <div id="stock-top"></div>
+            <div class="scale-controls">
+                <div class="inst-seg" id="stock-range" aria-label="走勢期間">
+                    <button type="button" data-n="60" class="active">3 個月</button>
+                    <button type="button" data-n="120">6 個月</button>
+                </div>
+            </div>
+            <div id="stock-chart" class="scale-chart" tabindex="0" role="group"></div>
+            <div id="stock-sections"></div>
+        </div>
+    </dialog>
+
     <dialog id="scale-modal" class="modal-box scale-modal" aria-labelledby="scale-modal-title" closedby="any">
         <div class="modal-header">
             <h1 id="scale-modal-title">股價與基金規模</h1>
@@ -908,6 +930,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=82"></script>
+    <script src="app.js?v=83"></script>
 </body>
 </html>

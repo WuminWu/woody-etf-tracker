@@ -100,12 +100,12 @@ def remote(url, name):
 
 
 def load_inst():
-    """→ [(日期, {代號: (收盤, 外資股數, 投信股數)})]，只留上市櫃都到齊的日子。"""
+    """→ [(日期, {代號: (收盤, 外資, 投信, 自營商買賣超股數)})]，只留上市櫃都到齊的日子。"""
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "institutional", "20*.json"))):
         rows = ((bb._jload(path) or {}).get("stocks") or {}).get("rows") or []
         if {r[2] for r in rows if r[5]} >= {0, 1}:
-            out.append((os.path.basename(path)[:10], {r[0]: (r[3], r[4] or 0, r[5] or 0) for r in rows}))
+            out.append((os.path.basename(path)[:10], {r[0]: (r[3], r[4] or 0, r[5] or 0, r[6] or 0) for r in rows}))
     return out
 
 
@@ -222,7 +222,8 @@ class Data:
         # 法人（佔股本 %）
         idx = [d for d, _ in inst]
         flow = lambda k: self.rebase(pd.DataFrame({d: {s: m[s][k] for s in m} for d, m in inst}).T.reindex(columns=codes).fillna(0))   # noqa: E731
-        self.foreign, self.trust = (f / shares * 100 for f in (flow(1), flow(2)))
+        self.flows = {k: flow(i) for i, k in enumerate(("f", "t", "d"), 1)}            # 每日買賣超股數（個股頁也用）
+        self.foreign, self.trust = (self.flows[k] / shares * 100 for k in "ft")
         assert list(self.foreign.index) == idx
         lots = pd.DataFrame({k: {r[0]: r[2] for r in rows} for k, rows in held.items() if k in shares.index})
         self.trust_pct = (self.rebase(lots.sort_index().reindex(columns=codes)) * 1000 / shares * 100).reindex(self.days).ffill(limit=5)
@@ -242,18 +243,17 @@ class Data:
     def load_etf(self):
         t1 = {e["code"] for e in etf_registry.load() if e.get("t1")}
         hold, net, first = {}, {}, {}
-        for path in sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json"))):
-            d = os.path.basename(path)[:10]
-            for etf, e in (bb._jload(path) or {}).items():
-                i = bisect.bisect_right(self.days, d) if etf in t1 else bisect.bisect_left(self.days, d)
-                if i >= len(self.days):
-                    continue
-                day = self.days[i]                                   # 這份持股公布後才算數的日子
-                hold[etf, day] = {h["code"] for h in e.get("holdings") or [] if (h.get("shares") or 0) > 0}
-                if first.setdefault(etf, day) != day:                # 第一天是建倉基準，不算加碼
-                    for h in e.get("holdings") or []:
-                        if h.get("diffShares"):
-                            net[day, h["code"]] = net.get((day, h["code"]), 0) + h["diffShares"]
+        self.etf_moves = []                                          # (ETF, 算數的日子, 代號, 增減股數)
+        for etf, d, now, diff in bb.etf_changes():
+            i = bisect.bisect_right(self.days, d) if etf in t1 else bisect.bisect_left(self.days, d)
+            if i >= len(self.days):
+                continue
+            day = self.days[i]                                       # 這份持股公布後才算數的日子
+            hold[etf, day] = now
+            first.setdefault(etf, day)
+            for c, n in (diff or {}).items():
+                net[day, c] = net.get((day, c), 0) + n
+                self.etf_moves.append((etf, day, c, n))
         start = min(first.values())
         days = [d for d in self.days if d >= start]
         cnt = {}
@@ -265,7 +265,8 @@ class Data:
         prev = sum(m.shift(20).fillna(0) for m in cnt.values())
         self.etf_more = (old > prev).where(pd.Series(range(len(days)), index=days) >= 20)
         n = pd.Series(net).unstack().reindex(index=days, columns=self.codes).fillna(0)
-        self.etf_net = self.rebase(n).rolling(20, min_periods=20).sum()               # 股
+        self.etf_daily = self.rebase(n)                                               # 每日增減股數
+        self.etf_net = self.etf_daily.rolling(20, min_periods=20).sum()
 
     def load_buyback(self):
         rows = [p for p in bb.load_history() if p["code"] in self.shares.index and p["end"] >= self.days[0]]
@@ -287,7 +288,7 @@ class Data:
                     self.bb_now[p["code"]] = [p["purpose"], p["end"], round(plan, 2)]
 
     def load_chips(self):
-        d = remote(CHIPS, "chips.json")
+        d = self.chips_raw = remote(CHIPS, "chips.json")
         self.chips = self.chips_chg = None
         if not d:
             return
@@ -301,7 +302,7 @@ class Data:
         self.chips, self.chips_chg = take(w), take(w - w.shift(4))
 
     def load_insider(self):
-        d = remote(INSIDER, "insider.json")
+        d = self.insider_raw = remote(INSIDER, "insider.json")
         self.insider = None
         if not d:
             return
