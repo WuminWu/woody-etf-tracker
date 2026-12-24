@@ -113,7 +113,7 @@ def test_missing_or_broken_source_keeps_the_file(tmp_path, monkeypatch):
     src.write_text('{"filings": {}}', encoding="utf-8")
     assert bx.main([]) == 0
     monkeypatch.setattr(bx, "market_info", lambda codes: ({}, {}))
-    monkeypatch.setattr(bx.buyback, "_jload", lambda p, default=None: {"rows": [0] * 100})
+    monkeypatch.setattr(bx.buyback, "_jload", lambda p, default=None: {"rows": [["x"] * len(bx.COLS)] * 100})
     src.write_text(json.dumps({"filings": {"a": filing([holder("甲", 1, 5.0)])}}), encoding="utf-8")
     assert bx.main([]) == 1                                                                # 筆數突然大減
     assert out.read_text(encoding="utf-8") == "原本的內容"
@@ -124,7 +124,9 @@ def test_published_file_has_no_private_data():
     d = json.load(open(os.path.join(ROOT, "bigholder.json"), encoding="utf-8"))
     assert d["cols"] == bx.COLS and len(d["rows"]) > 6000
     who = [w[0] for r in d["rows"] for w in r[bx.COLS.index("who")]]
-    assert not [w for w in who if re.search(r"[A-Z][12]\d{8}|地址|身分證", w)]
+    assert not [w for w in who if re.search(r"[A-Z][12]\d{8}|地址|身[分份]證|護照", w)]
+    kinds = [r[bx.COLS.index("kind")] for r in d["rows"]]
+    assert kinds.count("raw") < len(kinds) * 0.02
 
 
 def test_both_schedules_commit_the_output():
@@ -133,3 +135,127 @@ def test_both_schedules_commit_the_output():
     late = open(os.path.join(ROOT, "run_institutional.ps1"), encoding="utf-8-sig").read()
     assert day.index('"institutional.py"') < day.index('"bigholder_export.py"') and "git add bigholder.json" in day
     assert late.index("bigholder_export.py 2>&1") < late.index("$paths = ") and re.search(r'\$paths = .*"bigholder\.json"', late)
+
+
+# ── 第二套解析與合計 ────────────────────────────────────────
+class FakeSecond:
+    """頂替「大股東申報交易」的 acquire.py（CI 上沒有那個專案），回傳指定的解析結果。"""
+
+    def __init__(self, before, after, first=False, acquirer=""):
+        self.result = dict(pct_before=before, pct_after=after, first_time=first, acquirer=acquirer)
+
+    class Announcement:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    def reparse(self, a):
+        a.__dict__.update(self.result)
+
+
+def rescue(text, second, issued=100_000_000, texts=None, **kw):
+    f = filing([], who_text=text, issued=issued, **kw)
+    found, omitted = bx.rescue(f, second, texts or {})
+    return (found[0] if found else None), omitted
+
+
+def test_rescue_takes_numbers_that_add_up():
+    text = "1.前一次公告持股總額:6,957,501股,占公司已發行股份總額百分\n比:6.18%。\n2.本次公告時持股總額:5,656,501股,占公司已發行股份總額百分\n比:5.02%。"
+    h, omitted = rescue(text, FakeSecond(6.18, 5.02, acquirer="東安投資股份有限公司"), 112536565)      # 5438 東友
+    assert h == {"name": "東安投資股份有限公司", "shares": 5656501, "pct": 5.02, "prev_shares": 6957501, "prev_pct": 6.18}
+    assert not omitted
+
+
+def test_rescue_rejects_numbers_that_do_not():
+    """3551 世禾：把「本次新增」「截至…累計」也加進去會變成 20.16%，正確是 12.17%。"""
+    text = ("益發股份有限公司\n2.本次公告時持股總額:500,000股,占百分比:0.88%。\n本次新增取得1,129,000股,占百分比:1.99%。\n"
+            "截至114/04/17累計取得股數6,911,000股,占公司已發行股份總額百分比:12.17%。")
+    h, _ = rescue(text, FakeSecond(None, 20.16), 56774890)
+    assert h["name"].startswith("益發") and h["shares"] is None and h["pct"] is None                    # 只留名字
+
+
+def test_letter_o_typed_as_zero():
+    """2385 群光：「38,545,ooo股…5.o7%」。"""
+    seen = {}
+
+    class Spy(FakeSecond):
+        def reparse(self, a):
+            seen["text"] = a.holder_text
+            super().reparse(a)
+    h, _ = rescue("SILCHESTER\n2.本次公告時持股總額:38,545,ooo股,占百分\n比:5.o7%。", Spy(None, 5.07, True), 760053172)
+    assert "38,545,000股" in seen["text"] and "5.07%" in seen["text"]
+    assert (h["shares"], h["pct"]) == (38545000, 5.07)
+
+
+def test_declared_percentage_without_issued_shares():
+    """8039 台虹：沒寫股本，但全文只有一個本次比例。"""
+    text = "元太科技工業股份有限公司、元瀚材料股份有限公司\n2.本次公告時持股總額:9,000,000股、6,359,000股,占公司已發行股份總額百分比:6.474%。"
+    h, _ = rescue(text, FakeSecond(None, 6.474), None)
+    assert (h["name"], h["shares"], h["pct"]) == ("元太科技工業股份有限公司、元瀚材料股份有限公司", None, 6.474)
+
+
+def test_holder_names_never_carry_id_numbers():
+    name = lambda text, **kw: rescue(text, FakeSecond(None, None, acquirer=kw.pop("acquirer", "")), **kw)[0]
+    assert name("沈瑋 身份證字號:A123456789\n1.前一次公告持股總額")["name"] == "沈瑋"
+    assert name("取得人:JP摩根證券有限公司 FINI編號:F51900084 統一編號:12345678\n1.前一次")["name"] == "JP摩根證券有限公司"
+    assert name("1.取得人資料:祚榮投資(股)公司\n(1)前一次公告時持股總額")["name"] == "祚榮投資(股)公司"
+    assert name("不適用。", acquirer="楊竣翔")["name"] == "楊竣翔"                                       # 名字只寫在主旨
+    assert name("不適用。", target="2515", filer="1314", filer_name="中石化", subject="依證交法公告")["name"] == "中石化"
+    assert name("不適用。") is None
+
+
+def test_text_missing_at_the_source_comes_from_the_other_project():
+    t = {("6870", "2026-12-18"): "可耀股份有限公司\n2.本次公告時持股總額:7,853,000股,占百分比:8.14%。"}
+    assert rescue("", FakeSecond(None, 8.14), 96437650, t)[0]["shares"] == 7853000
+    assert rescue("", FakeSecond(None, None), 96437650)[0] is None
+
+
+def test_total_row_is_not_another_holder():
+    """3008 大立光：來源把「合計」也當成取得人，5.02＋4.90＋9.92 變成 19.84%。"""
+    text = ("(1)陳世卿及配偶蔣翠英\n(2)前一次公告持股總額:不適用\n(3)本次公告時持股總額、占百分比:\n陳世卿:6,696,831股;5.02%\n"
+            "蔣翠英:6,533,569股; 4.90%\n合   計:13,230,400股;9.92%")
+    r, = build(filing([holder("陳世卿", 6696831, 5.02), holder("蔣翠英", 6533569, 4.9), holder("合   計", 13230400, 9.92)],
+                      issued=133468000, who_text=text))
+    assert (r["kind"], r["shares"], r["pct"]) == ("new", 13230400, 9.92)
+    assert [w[0] for w in r["who"]] == ["陳世卿", "蔣翠英"]
+
+
+def test_total_listed_before_the_details():
+    """5432 新門：沒寫「合計」，但第一個股數剛好等於後面三家相加；來源把合計掛在三門名下。"""
+    text = ("本次公告時持股總額:12,086,533股,占公司已發行股份總額百分比:58.423%。1.摩迪:3,075,740股,佔14.867%。"
+            "2.所羅門:5,462,676股,佔26.405%。3.三門:3,548,117股,佔17.151%。")
+    r, = build(filing([holder("三門", 12086533, 58.423), holder("摩迪", 3075740, 14.867), holder("所羅門", 5462676, 26.405)],
+                      issued=20688000, who_text=text))
+    assert (r["shares"], r["pct"]) == (12086533, 58.423)
+    assert r["who"][0] == ["三門", None, None, None]
+
+
+def test_change_amount_is_not_a_total():
+    """2371 大同：「合計減少19,271,300股(0.83%」是增減，不是持股。"""
+    text = "本次申報持股總額:139,177,850股,占6.26%合計減少19,271,300股(0.83%)"
+    assert bx.stated_total(text, bx.NOW, 2321839753) is None
+
+
+def test_below_threshold_total_means_missing_holders():
+    f = filing([holder("甲", 440000, 0.44)], issued=100_000_000, who_text="甲…")
+    db = {"listed_until": "20261224", "filings": {"a": f}}
+    fix = lambda f: ([holder("甲 等", 5290000, 5.29)], False)
+    assert bx.build(db, {}, {}, fix)["rows"][0][bx.COLS.index("pct")] == 5.29
+    sold = {**f, "holders": [holder("甲", 440000, 0.44, 6000000, 6.0)]}                                  # 賣到門檻以下：合理
+    low = lambda f: ([holder("甲", 440000, 0.44)], False)
+    assert bx.build({**db, "filings": {"a": sold}}, {}, {}, low)["rows"][0][bx.COLS.index("pct")] == 0.44
+
+
+def test_second_parser_failure_keeps_what_was_filled(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(bx, "SECOND", str(tmp_path))                                                     # 沒有 acquire.py
+    assert bx.load_second() is None
+    src, out = tmp_path / "src.json", tmp_path / "bigholder.json"
+    f = filing([], who_text="看不懂")
+    src.write_text(json.dumps({"listed_until": "20261224", "filings": {"a": f}}), encoding="utf-8")
+    filled = ["2026-12-18", "6870", "騰雲", 1, "new", 1, None, 5.5, None, None, None, None, None, None, [["甲", 1, 5.5, None]],
+              None, 0, "6870|20261218|1"]
+    monkeypatch.setattr(bx, "SOURCE", str(src))
+    monkeypatch.setattr(bx, "OUT", str(out))
+    monkeypatch.setattr(bx, "market_info", lambda codes: ({}, {}))
+    monkeypatch.setattr(bx.buyback, "_jload", lambda p, default=None: {"rows": [filled]})
+    assert bx.main([]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["rows"] == [filled]

@@ -8,15 +8,21 @@ bigholder_export.py — 大量持股申報（證交法 43-1，持股超過 5%）
 資料不是這裡抓的。來源是本機另一個專案 top10_shareholders（前十大股東蒐尋器）的 data/bigholder.json：
 它平日 9:00～18:00 每小時、每晚 22:00 向公開資訊觀測站查一次，並發「📈 大量持股申報」的 Telegram。
 這支只做挑欄位、合計共同取得人、換算每股，不連網。路徑可用環境變數 BIGHOLDER_DB 指定。
+那邊解析不出數字的（約 4%），再用第三個專案「大股東申報交易」的解析器試一次，驗算得過才補，見 rescue()。
 
 - 找不到來源檔（例如雲端備援的機器）就保留現有的 bigholder.json，不當成錯誤。
 - repo 與網站都是公開的：只輸出申報本身的公開內容。那個專案的追蹤名單（watchlist.json）是私人的，不讀也不輸出。
 - 來源檔由對方用 os.replace 換檔，Windows 上有人開著就換不掉，所以一次讀完立刻關檔再解析。
 """
+import csv
+import glob
+import html
+import importlib.util
 import json
 import os
 import re
 import sys
+import unicodedata
 from datetime import date, timedelta
 
 import buyback
@@ -25,6 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "bigholder.json")
 SOURCE = os.environ.get("BIGHOLDER_DB") or os.path.join(
     os.path.dirname(ROOT), "top10_shareholders", "data", "bigholder.json")
+SECOND = os.environ.get("INSIDER_DIR") or os.path.join(os.path.dirname(ROOT), "大股東申報交易")
 
 COLS = ["date", "code", "name", "mkt", "kind", "shares", "diff", "pct", "prevPct", "funds", "unit",
         "from", "to", "method", "who", "control", "fix", "src"]
@@ -69,10 +76,181 @@ def classify(f, holders, seen):
     return ("na" if known and not _FIRST.search(f.get("who_text") or "") else "new"), None, None
 
 
+# ── 第二套解析 ──────────────────────────────────────────────
+def load_second():
+    """「大股東申報交易」的 acquire.py（只用它的 Announcement 與 reparse）。載不到回 None。"""
+    try:
+        spec = importlib.util.spec_from_file_location("insider_acquire", os.path.join(SECOND, "acquire.py"))
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod                 # dataclass 要從 sys.modules 找得到自己
+        spec.loader.exec_module(mod)
+        mod.Announcement, mod.reparse
+        return mod
+    except Exception as e:                           # 別的專案改壞了，不能拖累這裡
+        print(f"  大量持股申報：第二套解析器載入失敗（{type(e).__name__}），這輪沿用上次補好的內容")
+        return None
+
+
+def second_texts():
+    """{(公告公司, 公告日): 取得人原文}。來源沒存到原文時用；同一天有兩則以上的分不出是哪則，不用。"""
+    out = {}
+    for path in glob.glob(os.path.join(SECOND, "data", "acquire", "*.csv")):
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                out.setdefault((r["公司代號"], r["公告日期"]), []).append(r["取得人資料"])
+    return {k: v[0] for k, v in out.items() if len(v) == 1}
+
+
+_NUM = r"\d{1,3}(?:,\d{3})+|\d{4,}"
+_NAME_END = re.compile(rf"[(（]?\s*[\d一二三四五]?\s*[)）]?\s*[.、]?\s*(?:原持有|前一次|前次|本次)|(?:{_NUM})\s*股")
+_NAME_HEAD = re.compile(r"^(?:[(（]?[\d一二三四五]{1,2}[)）.、]+\s*|(?:共同)?取得人(?:資料)?|為(?:以下\d家公司)?|公司名稱|名稱|姓名|資料|[\s:：/])+")
+# 名稱後面夾帶的證號一律從標籤處切掉：網站是公開的，個人的身分證字號不能帶出去
+_NAME_ID = re.compile(r"[\s(（,，]*(?:身[分份]證|統一?編|FINI|基金編號|Business Reg|護照|ID\s*[:：]|\(?[A-Z]?\d{6,}).*$", re.I)
+_NOT_NAME = re.compile(r"^(?:及|申報|不適用|未變動|份有限|股[)）])|oo|名義持有$|已發行|股份總額|持股總|\d{3}|%")
+_CJK_GAP = re.compile(r"(?<=[^\x00-\x7f])\s+(?=[^\x00-\x7f])")
+
+
+def _ints(text, pattern=_NUM):
+    return [int(x.replace(",", "")) for x in re.findall(pattern, text)]
+
+
+def _segments(text, words):
+    """「前一次…／本次…」切段後，屬於 words 的那幾段。"""
+    parts = re.split(r"(前一次|前次|本次)", text)
+    return [seg for word, seg in zip(parts[1::2], parts[2::2]) if word in words]
+
+
+def _shares(text, words, fits):
+    """原文裡符合 fits(股數) 的那個數字；沒有的話，把 words 各段的股數加總再試（共同取得人分開列）。"""
+    single = next((n for n in _ints(text) if fits(n)), None)
+    if single is not None or re.search(r"累計|合\s*計|共計|總計|總取得|新增取得|(?:減少|增加)\s*[\d,]+股", text):
+        return single                                # 夾著合計或增減股數時，加總會重複算
+    nums = [n for seg in _segments(text, words) for n in _ints(seg, rf"({_NUM})股") if n]
+    return sum(nums) if len(set(nums)) == len(nums) and nums and fits(sum(nums)) else None   # 同一份名單列兩次也不行
+
+
+_TOTAL = re.compile(r"合\s*計|共計|總計|總持股|以上共同取得人")
+NOW, PREV = ("本次",), ("前一次", "前次")
+
+
+def stated_total(text, words, issued):
+    """共同取得人的合計：(股數, 比例)，原文沒寫清楚就回 None。只認兩種寫法：
+
+    1. 某個股數剛好等於其餘（兩個以上）股數相加；
+    2. 「合計」後面的股數，而且除以股本等於後面寫的比例（前次因股本可能變動，容許差 10%）。
+    """
+    if not issued:
+        return None
+    ok = lambda n, pct: abs(n / issued * 100 - pct) <= (0.06 if words is NOW else pct * 0.1)
+    segs = _segments(text, words)
+    nums = [n for seg in segs for n in _ints(seg, rf"({_NUM})\s*股") if n]
+    if len(nums) >= 3 and max(nums) * 2 == sum(nums):
+        n = max(nums)
+        near = [float(x) for seg in segs for x in re.findall(r"(\d{1,3}\.\d+)\s*%", seg)]
+        pct = min(near, key=lambda x: abs(n / issued * 100 - x), default=None)
+        if pct and ok(n, pct):
+            return n, pct
+    for m in reversed(list(_TOTAL.finditer(text))):
+        tail = text[m.end():]
+        k = re.search("|".join(words), tail)
+        inside = re.findall(r"前一次|前次|本次", text[:m.start()])[-1:]
+        if k:
+            tail = tail[k.end():]
+        elif not inside or inside[0] not in words:
+            continue
+        x = re.match(rf"(?!\D{{0,8}}(?:減少|增加|取得比))\D{{0,40}}?({_NUM})\s*股\D{{0,40}}?(\d{{1,3}}(?:\.\d+)?)\s*%", tail)
+        if x and ok(int(x[1].replace(",", "")), float(x[2])):
+            return int(x[1].replace(",", "")), float(x[2])
+    return None
+
+
+def recount(f, holders):
+    """來源把「合計」當成一位取得人、或漏掉幾位時，改用原文寫的合計。
+
+    回傳 (給畫面列的取得人, 給加總用的 holders)；沒有問題就原樣回傳。
+    """
+    text = (f.get("who_text") or "").replace("\n", "")
+    now = stated_total(text, NOW, f.get("issued"))
+    pct = _sum(h["pct"] for h in holders)
+    if not now or pct is None or abs(now[1] - pct) <= 0.03:
+        return holders, holders
+    prev = stated_total(text, PREV, f["issued"]) or (None, None)
+    listed = [h if h["shares"] != now[0] else {**h, "shares": None, "pct": None, "prev_shares": None, "prev_pct": None}
+              for h in holders if not _TOTAL.match(h["name"])]                 # 合計被掛在某人名下：只留名字
+    return listed, [{"name": holders[0]["name"], "shares": now[0], "pct": now[1],
+                     "prev_shares": prev[0], "prev_pct": prev[1]}]
+
+
+def _verified(text, pct, issued, words=NOW):
+    """比例要能用原文裡的股數 ÷ 股本驗算出來，回傳那個股數；驗不出來回 None。"""
+    return _shares(text, words, lambda n: abs(n / issued * 100 - pct) <= 0.06) if pct and issued else None
+
+
+def _declared(text, pct):
+    """股本沒寫、或股數打錯而無法驗算時：全文只有一個「本次」、後面只有一個比例，就照申報書寫的。"""
+    parts = re.split(r"本次", text)
+    return bool(pct) and len(parts) == 2 and "總額" in parts[1] and len(re.findall(r"\d\s*%", parts[1])) == 1
+
+
+def _before(text, pct, issued):
+    """前次比例可不可信。增資減資後股本變了，前次股數 ÷ 現在股本會差一些，所以放寬到 10%；
+    差更多的是取得人與合計重複加總（1731 美吾華解成 81.53%）。"""
+    if not pct or not issued:
+        return pct if _declared(text.replace("本次", "").replace("前一次", "本次").replace("前次", "本次"), pct) else None
+    return pct if _shares(text, PREV, lambda n: abs(n / issued * 100 / pct - 1) <= 0.1) else None
+
+
+def _holder_name(f, text, acquirer):
+    """取得人名稱：「前一次／本次」之前那段 → 主旨裡的「代取得人○○」 → 公告公司自己（取得別家公司的股份）。"""
+    def clean(s):
+        s = _NAME_ID.sub("", _NAME_HEAD.sub("", _CJK_GAP.sub("", s.strip())))
+        s = re.sub(r"前述.*$|申報$", "", s).strip(" 　。.,，、:：;/")
+        return s if 2 <= len(s) <= 120 and not _NOT_NAME.search(s) else ""
+    m = _NAME_END.search(text)
+    name = clean(text[:m.start()] if m else text)
+    several = len(re.findall(r"本次[^前]*?持股", text)) > 2 or len(re.findall(rf"(?:{_NUM})股\s*\d", text)) > 2
+    if name and several and not re.search(r"等|、|及", name):
+        name += " 等"
+    name = name or clean(acquirer)
+    if not name and f["filer"] != f["target"] and "代" not in f["subject"]:
+        name = f["filer_name"]
+    return name
+
+
+def rescue(f, second, texts):
+    """來源解析不出數字的申報：換一套解析器，回傳 (一位合併的取得人, 是不是漏寫前次)。
+
+    只收驗算得過的比例（股數 ÷ 股本對得上），或 _declared() 那種沒有歧義的寫法。實測 5,900 多則兩邊都解得出的申報：驗算得過的 99% 一致，
+    驗不過的只有 86%，裡面有把累計數重複加總、把 5.o7% 讀成 7% 的，所以寧可留「無法解析」。
+    名稱解得出、數字驗不過時，只回名稱。
+    """
+    raw = html.unescape((f.get("who_text") or texts.get((f["filer"], posted(f))) or "").replace("&#\n", "&#"))
+    raw = unicodedata.normalize("NFKC", raw)
+    raw = re.sub(r"\d[\d,.oO]*(?=\s*(?:股|%))", lambda m: re.sub("[oO]", "0", m.group(0)), raw)   # 把 0 打成英文 o
+    a = second.Announcement(market="", announce_date=date.today(), company_id=f["filer"], company_name="",
+                            subject=f["subject"], url="")
+    a.holder_text = raw
+    second.reparse(a)
+    text = raw.replace("\n", "")
+    name, issued = _holder_name(f, text, a.acquirer), f.get("issued")
+    shares = _verified(text, a.pct_after, issued)
+    if shares is None and not _declared(text, a.pct_after):
+        return ([{"name": name, "shares": None, "pct": None, "prev_shares": None, "prev_pct": None}] if name else []), False
+    before = _before(text, a.pct_before, issued)
+    omitted = before is None and not a.first_time and re.search(r"前一次|前次", text) is not None
+    return [{"name": name or "（請看原文）", "shares": shares, "pct": a.pct_after,
+             "prev_shares": _verified(text, before, issued, PREV) if shares else None,
+             "prev_pct": before}], omitted
+
+
 def posted(f):
     """公告日（民國 115/12/18）→ 2026-12-18。date1 是申報書上的事實發生日，常比公告早一天，不能拿來當公告日。"""
     y, m, d = f["posted"].split("/")
     return f"{int(y) + 1911}-{m}-{d}"
+
+
+def pct_of(holders):
+    return _sum(h["pct"] for h in holders) or 100      # 沒有比例的不處理
 
 
 def unit_price(funds, shares, close):
@@ -91,8 +269,9 @@ def control_text(f):
     return (plan if _CONTROL.search(plan) else f"目的：{purpose}")[:80]
 
 
-def build(db, names, closes):
-    """來源資料庫 → bigholder.json 的內容。names {代號: (簡稱, 市場)}；closes {日期: {代號: 收盤}}。"""
+def build(db, names, closes, fix=None):
+    """來源資料庫 → bigholder.json 的內容。names {代號: (簡稱, 市場)}；closes {日期: {代號: 收盤}}；
+    fix(申報) 給解析不出數字的申報第二次機會，見 rescue()。"""
     days, seen, rows = sorted(closes), set(), {}
 
     def close_on(code, day):
@@ -105,11 +284,26 @@ def build(db, names, closes):
         if not code:
             continue
         holders = f.get("holders") or []
-        kind, diff, before = classify(f, holders, seen)
+        holders, total = recount(f, holders)
+        kind, diff, before = classify(f, total, seen)
+        if kind == "raw" and fix:
+            found, omitted = fix(f)
+            holders = total = found or holders
+            kind, diff, before = classify(f, total, seen)
+            kind = "na" if omitted and kind == "new" else kind
+        elif fix and pct_of(total) < 5 and kind != "exit":
+            # 申報門檻是 5%：加起來不到，要嘛是賣到門檻以下，要嘛是漏了共同取得人。第二套驗算得出 5% 以上就是後者
+            found, omitted = fix(f)
+            if found and (found[0]["pct"] or 0) >= 5:
+                total = found
+                kind, diff, before = classify(f, total, seen)
+        if kind == "new" and total is not holders and any(
+                _ints(seg, rf"({_NUM})\s*股") for seg in _segments((f.get("who_text") or "").replace("\n", ""), PREV)):
+            kind = "na"                              # 有寫前次股數，只是合計對不起來，不能當成初次
         seen.update((code, h["name"]) for h in holders)
         ok = kind != "raw"
-        shares = _sum(h["shares"] for h in holders) if ok else None
-        pct = _sum(h["pct"] for h in holders) if ok else None
+        shares = _sum(h["shares"] for h in total) if ok else None
+        pct = _sum(h["pct"] for h in total) if ok else None
         day = posted(f)
         start, end = f.get("date_from"), f.get("date")
         # 原文裡抓到的日期有時是公司設立日之類的，離公告超過一年就不當交易日
@@ -127,7 +321,7 @@ def build(db, names, closes):
                start, end, f.get("method"), who, control_text(f), int("更正" in f["subject"]),
                f"{f['filer']}|{f['date1']}|{f['skey']}"]
         # 同一天重複上傳、內容一字不差的只留最後一則
-        rows[(day, code, json.dumps(who), start, end) if who else row[-1]] = row
+        rows[(day, code, json.dumps(who), start, end) if ok else row[-1]] = row
     listed = db.get("listed_until") or max(posted(f) for f in db["filings"].values()).replace("-", "")
     return {"date": f"{listed[:4]}-{listed[4:6]}-{listed[6:]}", "cols": COLS,
             "rows": list(rows.values())[::-1]}              # 新的在前；同一天內，後發生的在前
@@ -163,18 +357,26 @@ def main(argv=None):
     if not db.get("filings"):
         print("大量持股申報：來源是空的，保留現有 bigholder.json")
         return 0
-    data = build(db, *market_info({f.get("target") for f in db["filings"].values()}))
+    old = (buyback._jload("bigholder.json") or {}).get("rows") or []
+    second = load_second()
+    texts = second_texts() if second else {}
+    data = build(db, *market_info({f.get("target") for f in db["filings"].values()}),
+                 fix=(lambda f: rescue(f, second, texts)) if second else None)
+    if not second:                                   # 第二套解析器暫時不能用：已經補過的不要退回「無法解析」
+        kind, src = COLS.index("kind"), COLS.index("src")
+        filled = {r[src]: r for r in old if r[kind] != "raw"}
+        data["rows"] = [filled.get(r[src], r) if r[kind] == "raw" else r for r in data["rows"]]
     if argv:
         for r in data["rows"]:
             if r[1] == argv[0]:
                 print(json.dumps(dict(zip(COLS, r)), ensure_ascii=False))
         return 0
-    old = (buyback._jload("bigholder.json") or {}).get("rows") or []
     if len(data["rows"]) < len(old) * 0.9:
         print(f"⚠️ 大量持股申報：來源只剩 {len(data['rows'])} 筆（現有 {len(old)} 筆），疑似來源檔損壞，不更新")
         return 1
     changed = buyback._write(OUT, dump(data))
-    print(f"大量持股申報：{len(data['rows'])} 筆，來源查到 {data['date']}" + ("" if changed else "，沒有變動"))
+    print(f"大量持股申報：{len(data['rows'])} 筆，來源查到 {data['date']}，"
+          f"無法解析 {sum(r[COLS.index('kind')] == 'raw' for r in data['rows'])} 筆" + ("" if changed else "，沒有變動"))
     return 0
 
 

@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-24（`python -m pytest -q tests` → 212 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-24（`python -m pytest -q tests` → 223 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -59,7 +59,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `buyback.py` | 庫藏股：網頁「庫藏股」分頁與歷史資料庫（只增不刪）。`active_on(日期)` 回傳當天已公告、還在買回期間的案件，回測／選股用 |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
-| `bigholder_export.py` | 網頁「大量持股申報」分頁。不自己抓：讀隔壁專案 `D:\Self_Tools\top10_shareholders\data\bigholder.json`（它每小時查公開資訊觀測站並發 Telegram）轉成 `bigholder.json`。那個專案的追蹤名單是私人的，**不可輸出**（本 repo 與網站都公開） |
+| `bigholder_export.py` | 網頁「大量持股申報」分頁。不自己抓：讀隔壁專案 `D:\Self_Tools\top10_shareholders\data\bigholder.json`（它每小時查公開資訊觀測站並發 Telegram）轉成 `bigholder.json`；它解析不出來的再用 `D:\Self_Tools\大股東申報交易\acquire.py` 補。`top10_shareholders` 的追蹤名單是私人的，**不可輸出**（本 repo 與網站都公開） |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
 | `sync_corp_actions.py` → `stock_splits.json` / `stock_splits.py` | 官方配股／分割／面額變更／減資倍數（排程在爬蟲前同步）；凡是跨日比股數的地方都要經 `stock_splits.rebase()` |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
@@ -72,7 +72,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（212 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（223 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
