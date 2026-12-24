@@ -1,0 +1,200 @@
+[
+  {
+    "code": "ANT US",
+    "name": "ANTHROPIC PBC-CL A",
+    "shares": 387800,
+    "weight": 7.32
+  },
+  {
+    "code": "META US",
+    "name": "META PLATFORMS INC-CLASS A",
+    "shares": 75040,
+    "weight": 6.76
+  },
+  {
+    "code": "PLTR US",
+    "name": "PALANTIR TECHNOLOGIES INC-A",
+    "shares": 230642,
+    "weight": 5.92
+  },
+  {
+    "code": "NET US",
+    "name": "CLOUDFLARE INC - CLASS A",
+    "shares": 119820,
+    "weight": 5.85
+  },
+  {
+    "code": "PANW US",
+    "name": "PALO ALTO NETWORKS INC",
+    "shares": 94440,
+    "weight": 5.79
+  },
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A",
+    "shares": 159480,
+    "weight": 5.7
+  },
+  {
+    "code": "APP US",
+    "name": "APPLOVIN CORP-CLASS A",
+    "shares": 81120,
+    "weight": 4.97
+  },
+  {
+    "code": "BE US",
+    "name": "BLOOM ENERGY CORP- A",
+    "shares": 177407,
+    "weight": 4.76
+  },
+  {
+    "code": "CRWD US",
+    "name": "CROWDSTRIKE HOLDINGS INC - A",
+    "shares": 147063,
+    "weight": 4.67
+  },
+  {
+    "code": "ANET US",
+    "name": "ARISTA NETWORKS INC",
+    "shares": 154100,
+    "weight": 4.41
+  },
+  {
+    "code": "AVGO US",
+    "name": "BROADCOM INC",
+    "shares": 84680,
+    "weight": 4.18
+  },
+  {
+    "code": "AMZN US",
+    "name": "AMAZON.COM INC",
+    "shares": 118980,
+    "weight": 4.01
+  },
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 451000,
+    "weight": 3.47
+  },
+  {
+    "code": "SHOP US",
+    "name": "SHOPIFY INC - CLASS A",
+    "shares": 123600,
+    "weight": 2.72
+  },
+  {
+    "code": "RBLX US",
+    "name": "ROBLOX CORP -CLASS A",
+    "shares": 268600,
+    "weight": 2.55
+  },
+  {
+    "code": "OKTA US",
+    "name": "OKTA INC",
+    "shares": 88844,
+    "weight": 2.53
+  },
+  {
+    "code": "NTSK US",
+    "name": "NETSKOPE INC-CL A",
+    "shares": 521700,
+    "weight": 2.51
+  },
+  {
+    "code": "FROG US",
+    "name": "JFROG LTD",
+    "shares": 170308,
+    "weight": 2.47
+  },
+  {
+    "code": "MSFT US",
+    "name": "MICROSOFT CORP",
+    "shares": 36160,
+    "weight": 2.05
+  },
+  {
+    "code": "CSCO US",
+    "name": "CISCO SYSTEMS INC",
+    "shares": 117996,
+    "weight": 1.91
+  },
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES",
+    "shares": 29979,
+    "weight": 1.8
+  },
+  {
+    "code": "FFIV US",
+    "name": "F5 INC",
+    "shares": 31640,
+    "weight": 1.75
+  },
+  {
+    "code": "SNOW US",
+    "name": "SNOWFLAKE INC",
+    "shares": 42600,
+    "weight": 1.54
+  },
+  {
+    "code": "8996",
+    "name": "高力",
+    "shares": 306000,
+    "weight": 1.29
+  },
+  {
+    "code": "2454",
+    "name": "聯發科",
+    "shares": 81000,
+    "weight": 1.06
+  },
+  {
+    "code": "3443",
+    "name": "創意",
+    "shares": 45000,
+    "weight": 1.01
+  },
+  {
+    "code": "ZS US",
+    "name": "ZSCALER INC",
+    "shares": 28400,
+    "weight": 1.01
+  },
+  {
+    "code": "U US",
+    "name": "UNITY SOFTWARE INC",
+    "shares": 151100,
+    "weight": 0.96
+  },
+  {
+    "code": "SMTC US",
+    "name": "SEMTECH CORP",
+    "shares": 65800,
+    "weight": 0.95
+  },
+  {
+    "code": "6324 JP",
+    "name": "HARMONIC DRIVE SYSTEMS INC",
+    "shares": 163600,
+    "weight": 0.79
+  },
+  {
+    "code": "6787 JP",
+    "name": "MEIKO ELECTRONICS CO LTD",
+    "shares": 69400,
+    "weight": 0.55
+  },
+  {
+    "code": "MU US",
+    "name": "MICRON TECHNOLOGY INC",
+    "shares": 5295,
+    "weight": 0.5
+  },
+  {
+    "code": "LITE US",
+    "name": "LUMENTUM HOLDINGS INC",
+    "shares": 1444,
+    "weight": 0.11
+  }
+]

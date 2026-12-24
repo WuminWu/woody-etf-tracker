@@ -1,0 +1,218 @@
+[
+    {
+        "code": "SPCX US",
+        "name": "太空探索科技公司",
+        "shares": 13788,
+        "weight": 8.96
+    },
+    {
+        "code": "TSLA US",
+        "name": "特斯拉公司",
+        "shares": 5342,
+        "weight": 8.83
+    },
+    {
+        "code": "SHOP US",
+        "name": "Shopify公司",
+        "shares": 7686,
+        "weight": 5.75
+    },
+    {
+        "code": "AMZN US",
+        "name": "亞馬遜公司",
+        "shares": 4823,
+        "weight": 5.53
+    },
+    {
+        "code": "META US",
+        "name": "Meta平台公司",
+        "shares": 1716,
+        "weight": 5.26
+    },
+    {
+        "code": "AMD US",
+        "name": "超微半導體公司",
+        "shares": 2523,
+        "weight": 5.16
+    },
+    {
+        "code": "PLTR US",
+        "name": "帕蘭提爾科技公司",
+        "shares": 5649,
+        "weight": 4.92
+    },
+    {
+        "code": "TEM US",
+        "name": "Tempus AI Inc",
+        "shares": 16411,
+        "weight": 4.62
+    },
+    {
+        "code": "TSM US",
+        "name": "台積電",
+        "shares": 2974,
+        "weight": 4.36
+    },
+    {
+        "code": "MSFT US",
+        "name": "微軟",
+        "shares": 2153,
+        "weight": 4.16
+    },
+    {
+        "code": "GOOG US",
+        "name": "Alphabet公司 Class C",
+        "shares": 3073,
+        "weight": 3.68
+    },
+    {
+        "code": "TWST US",
+        "name": "TWIST BIOSCIENCE CORP",
+        "shares": 6671,
+        "weight": 3.49
+    },
+    {
+        "code": "NET US",
+        "name": "Cloudflare公司",
+        "shares": 1771,
+        "weight": 2.94
+    },
+    {
+        "code": "TXG US",
+        "name": "10X Genomics Inc",
+        "shares": 9347,
+        "weight": 2.76
+    },
+    {
+        "code": "ANT US",
+        "name": "ANTHROPIC PBC-CL A",
+        "shares": 3835,
+        "weight": 2.46
+    },
+    {
+        "code": "HOOD US",
+        "name": "羅賓漢市場公司",
+        "shares": 7037,
+        "weight": 2.24
+    },
+    {
+        "code": "AVGO US",
+        "name": "博通公司",
+        "shares": 1216,
+        "weight": 2.04
+    },
+    {
+        "code": "ESLT US",
+        "name": "埃爾比系統公司",
+        "shares": 535,
+        "weight": 1.89
+    },
+    {
+        "code": "XYZ US",
+        "name": "布洛克公司",
+        "shares": 5849,
+        "weight": 1.81
+    },
+    {
+        "code": "RKLB US",
+        "name": "火箭實驗室美國公司",
+        "shares": 6879,
+        "weight": 1.66
+    },
+    {
+        "code": "BEAM US",
+        "name": "光束治療公司",
+        "shares": 10908,
+        "weight": 1.2
+    },
+    {
+        "code": "CRWD US",
+        "name": "Crowdstrike控股公司",
+        "shares": 1014,
+        "weight": 1.09
+    },
+    {
+        "code": "CRSP US",
+        "name": "CRISPR治療公司",
+        "shares": 6386,
+        "weight": 1.07
+    },
+    {
+        "code": "NTRA US",
+        "name": "那提拉公司",
+        "shares": 806,
+        "weight": 1.06
+    },
+    {
+        "code": "LLY US",
+        "name": "禮來公司",
+        "shares": 177,
+        "weight": 0.99
+    },
+    {
+        "code": "HEI US",
+        "name": "HEICO公司",
+        "shares": 644,
+        "weight": 0.94
+    },
+    {
+        "code": "RXRX US",
+        "name": "利可迅生技公司",
+        "shares": 72553,
+        "weight": 0.88
+    },
+    {
+        "code": "BWXT US",
+        "name": "BWX科技股份有限公司",
+        "shares": 1437,
+        "weight": 0.85
+    },
+    {
+        "code": "NTLA US",
+        "name": "英特利亞治療公司",
+        "shares": 18701,
+        "weight": 0.75
+    },
+    {
+        "code": "GOOGL US",
+        "name": "Alphabet公司 Class A",
+        "shares": 509,
+        "weight": 0.62
+    },
+    {
+        "code": "BLSH US",
+        "name": "Bullish",
+        "shares": 5634,
+        "weight": 0.61
+    },
+    {
+        "code": "SNOW US",
+        "name": "Snowflake公司",
+        "shares": 476,
+        "weight": 0.58
+    },
+    {
+        "code": "TDY US",
+        "name": "得立達科技公司",
+        "shares": 181,
+        "weight": 0.51
+    },
+    {
+        "code": "DE US",
+        "name": "迪爾",
+        "shares": 181,
+        "weight": 0.48
+    },
+    {
+        "code": "WGS US",
+        "name": "GeneDx控股公司",
+        "shares": 2064,
+        "weight": 0.46
+    },
+    {
+        "code": "ABSI US",
+        "name": "Absci公司",
+        "shares": 8233,
+        "weight": 0.29
+    }
+]

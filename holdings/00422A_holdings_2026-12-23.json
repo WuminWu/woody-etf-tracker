@@ -1,0 +1,1262 @@
+[
+    {
+        "code": "ASML NA",
+        "name": "艾司摩爾控股公司",
+        "shares": 210,
+        "weight": 2.75
+    },
+    {
+        "code": "ROP SW",
+        "name": "ROCHE HOLDING AG",
+        "shares": 498,
+        "weight": 2.29
+    },
+    {
+        "code": "NOVN SW",
+        "name": "NOVARTIS AG-REG",
+        "shares": 1548,
+        "weight": 2.27
+    },
+    {
+        "code": "NESN SW",
+        "name": "NESTLE SA-REG",
+        "shares": 2229,
+        "weight": 2.17
+    },
+    {
+        "code": "SHEL LN",
+        "name": "SHELL PLC",
+        "shares": 4395,
+        "weight": 2.08
+    },
+    {
+        "code": "HSBA LN",
+        "name": "HSBC HOLDINGS PLC",
+        "shares": 12600,
+        "weight": 1.9
+    },
+    {
+        "code": "ALV GY",
+        "name": "ALLIANZ SE-REG",
+        "shares": 303,
+        "weight": 1.52
+    },
+    {
+        "code": "IBE SM",
+        "name": "IBERDROLA SA",
+        "shares": 5953,
+        "weight": 1.47
+    },
+    {
+        "code": "DTE GY",
+        "name": "DEUTSCHE TELEKOM AG-REG",
+        "shares": 4202,
+        "weight": 1.27
+    },
+    {
+        "code": "ULVR LN",
+        "name": "UNILEVER PLC",
+        "shares": 1991,
+        "weight": 1.26
+    },
+    {
+        "code": "SAN SM",
+        "name": "BANCO SANTANDER SA",
+        "shares": 11137,
+        "weight": 1.23
+    },
+    {
+        "code": "TTE FP",
+        "name": "TotalEnergies SE",
+        "shares": 1438,
+        "weight": 1.18
+    },
+    {
+        "code": "SAN FP",
+        "name": "SANOFI",
+        "shares": 1091,
+        "weight": 1.14
+    },
+    {
+        "code": "NOVOB DC",
+        "name": "NOVO NORDISK A/S-B",
+        "shares": 2955,
+        "weight": 1.12
+    },
+    {
+        "code": "UCG IM",
+        "name": "UNICREDIT SPA",
+        "shares": 1219,
+        "weight": 1.03
+    },
+    {
+        "code": "UBSG SW",
+        "name": "UBS GROUP AG-REG",
+        "shares": 2386,
+        "weight": 1.01
+    },
+    {
+        "code": "BBVA SM",
+        "name": "BANCO BILBAO VIZCAYA ARGENTA",
+        "shares": 4273,
+        "weight": 0.96
+    },
+    {
+        "code": "GSK LN",
+        "name": "GSK PLC",
+        "shares": 4000,
+        "weight": 0.95
+    },
+    {
+        "code": "ZURN SW",
+        "name": "ZURICH INSURANCE GROUP AG",
+        "shares": 120,
+        "weight": 0.93
+    },
+    {
+        "code": "ENEL IM",
+        "name": "ENEL SPA",
+        "shares": 8764,
+        "weight": 0.92
+    },
+    {
+        "code": "VOLVB SS",
+        "name": "VOLVO AB-B SHS",
+        "shares": 2769,
+        "weight": 0.9
+    },
+    {
+        "code": "CS FP",
+        "name": "AXA SA",
+        "shares": 1711,
+        "weight": 0.86
+    },
+    {
+        "code": "BP LN",
+        "name": "BP PLC",
+        "shares": 12249,
+        "weight": 0.85
+    },
+    {
+        "code": "ORA FP",
+        "name": "ORANGE",
+        "shares": 4487,
+        "weight": 0.8
+    },
+    {
+        "code": "MUV2 GY",
+        "name": "MUENCHENER RUECKVER AG-REG",
+        "shares": 126,
+        "weight": 0.78
+    },
+    {
+        "code": "REL LN",
+        "name": "RELX PLC",
+        "shares": 1849,
+        "weight": 0.76
+    },
+    {
+        "code": "RR LN",
+        "name": "ROLLS-ROYCE HOLDINGS PLC",
+        "shares": 3946,
+        "weight": 0.73
+    },
+    {
+        "code": "ENGI FP",
+        "name": "ENGIE",
+        "shares": 2577,
+        "weight": 0.71
+    },
+    {
+        "code": "LSEG LN",
+        "name": "LONDON STOCK EXCHANGE GROUP",
+        "shares": 522,
+        "weight": 0.71
+    },
+    {
+        "code": "MT NA",
+        "name": "ARCELORMITTAL",
+        "shares": 1197,
+        "weight": 0.71
+    },
+    {
+        "code": "BARC LN",
+        "name": "BARCLAYS PLC",
+        "shares": 13911,
+        "weight": 0.7
+    },
+    {
+        "code": "ABBN SW",
+        "name": "ABB LTD-REG",
+        "shares": 882,
+        "weight": 0.69
+    },
+    {
+        "code": "RIO LN",
+        "name": "RIO TINTO PLC",
+        "shares": 920,
+        "weight": 0.69
+    },
+    {
+        "code": "ISP IM",
+        "name": "INTESA SANPAOLO",
+        "shares": 10966,
+        "weight": 0.66
+    },
+    {
+        "code": "DG FP",
+        "name": "VINCI SA",
+        "shares": 543,
+        "weight": 0.65
+    },
+    {
+        "code": "DTG GY",
+        "name": "DAIMLER TRUCK HOLDING AG",
+        "shares": 1251,
+        "weight": 0.62
+    },
+    {
+        "code": "TSCO LN",
+        "name": "TESCO PLC",
+        "shares": 9057,
+        "weight": 0.6
+    },
+    {
+        "code": "INGA NA",
+        "name": "ING GROEP NV",
+        "shares": 2075,
+        "weight": 0.59
+    },
+    {
+        "code": "LI FP",
+        "name": "KLEPIERRE",
+        "shares": 1404,
+        "weight": 0.58
+    },
+    {
+        "code": "RWE GY",
+        "name": "RWE AG",
+        "shares": 899,
+        "weight": 0.56
+    },
+    {
+        "code": "NDA FH",
+        "name": "NORDEA BANK ABP",
+        "shares": 3371,
+        "weight": 0.56
+    },
+    {
+        "code": "GLEN LN",
+        "name": "GLENCORE PLC",
+        "shares": 9015,
+        "weight": 0.54
+    },
+    {
+        "code": "DHL GY",
+        "name": "DEUTSCHE POST AG-REG",
+        "shares": 886,
+        "weight": 0.54
+    },
+    {
+        "code": "G IM",
+        "name": "ASSICURAZIONI GENERALI",
+        "shares": 1130,
+        "weight": 0.54
+    },
+    {
+        "code": "SIE GY",
+        "name": "SIEMENS AG-REG",
+        "shares": 191,
+        "weight": 0.52
+    },
+    {
+        "code": "RKT LN",
+        "name": "RECKITT BENCKISER GROUP PLC",
+        "shares": 822,
+        "weight": 0.52
+    },
+    {
+        "code": "ENI IM",
+        "name": "ENI SPA",
+        "shares": 2031,
+        "weight": 0.52
+    },
+    {
+        "code": "SU FP",
+        "name": "SCHNEIDER ELECTRIC SE",
+        "shares": 210,
+        "weight": 0.51
+    },
+    {
+        "code": "HEIJM NA",
+        "name": "HEIJMANS N.V.-CVA",
+        "shares": 552,
+        "weight": 0.5
+    },
+    {
+        "code": "BBY LN",
+        "name": "BALFOUR BEATTY PLC",
+        "shares": 4105,
+        "weight": 0.49
+    },
+    {
+        "code": "RUI FP",
+        "name": "RUBIS",
+        "shares": 1275,
+        "weight": 0.49
+    },
+    {
+        "code": "BNP FP",
+        "name": "BNP PARIBAS",
+        "shares": 472,
+        "weight": 0.47
+    },
+    {
+        "code": "MONY LN",
+        "name": "MONY GROUP PLC",
+        "shares": 15672,
+        "weight": 0.47
+    },
+    {
+        "code": "PUB FP",
+        "name": "PUBLICIS GROUPE",
+        "shares": 426,
+        "weight": 0.46
+    },
+    {
+        "code": "DANSKE DC",
+        "name": "DANSKE BANK A/S",
+        "shares": 905,
+        "weight": 0.46
+    },
+    {
+        "code": "MGAM LN",
+        "name": "MORGAN ADVANCED MATERIALS PL",
+        "shares": 13071,
+        "weight": 0.46
+    },
+    {
+        "code": "NWG LN",
+        "name": "Natwest Group PLC",
+        "shares": 6086,
+        "weight": 0.45
+    },
+    {
+        "code": "DNB NO",
+        "name": "DNB BANK ASA",
+        "shares": 1442,
+        "weight": 0.45
+    },
+    {
+        "code": "ERICB SS",
+        "name": "ERICSSON LM-B SHS",
+        "shares": 4303,
+        "weight": 0.45
+    },
+    {
+        "code": "JMAT LN",
+        "name": "JOHNSON MATTHEY PLC",
+        "shares": 1337,
+        "weight": 0.43
+    },
+    {
+        "code": "IAG SM",
+        "name": "INTL CONSOLIDATED AIRLINE-DI",
+        "shares": 7562,
+        "weight": 0.43
+    },
+    {
+        "code": "NTGY SM",
+        "name": "NATURGY ENERGY GROUP SA",
+        "shares": 1311,
+        "weight": 0.43
+    },
+    {
+        "code": "AIBG ID",
+        "name": "AIB GROUP PLC",
+        "shares": 3847,
+        "weight": 0.42
+    },
+    {
+        "code": "SAP GY",
+        "name": "SAP SE",
+        "shares": 213,
+        "weight": 0.42
+    },
+    {
+        "code": "REP SM",
+        "name": "REPSOL SA",
+        "shares": 1430,
+        "weight": 0.42
+    },
+    {
+        "code": "VEI NO",
+        "name": "VEIDEKKE ASA",
+        "shares": 1730,
+        "weight": 0.42
+    },
+    {
+        "code": "SLHN SW",
+        "name": "SWISS LIFE HOLDING AG-REG",
+        "shares": 37,
+        "weight": 0.41
+    },
+    {
+        "code": "ML FP",
+        "name": "MICHELIN (CGDE)",
+        "shares": 1185,
+        "weight": 0.4
+    },
+    {
+        "code": "KPN NA",
+        "name": "KONINKLIJKE KPN NV",
+        "shares": 8094,
+        "weight": 0.4
+    },
+    {
+        "code": "EDEN FP",
+        "name": "EDENRED",
+        "shares": 1522,
+        "weight": 0.4
+    },
+    {
+        "code": "COST LN",
+        "name": "COSTAIN GROUP PLC",
+        "shares": 12090,
+        "weight": 0.4
+    },
+    {
+        "code": "EDP PL",
+        "name": "EDP-ENERGIAS DE PORTUGAL SA",
+        "shares": 7635,
+        "weight": 0.4
+    },
+    {
+        "code": "SKAB SS",
+        "name": "SKANSKA AB-B SHS",
+        "shares": 1293,
+        "weight": 0.39
+    },
+    {
+        "code": "KGF LN",
+        "name": "KINGFISHER PLC",
+        "shares": 8921,
+        "weight": 0.39
+    },
+    {
+        "code": "ADM LN",
+        "name": "ADMIRAL GROUP PLC",
+        "shares": 734,
+        "weight": 0.38
+    },
+    {
+        "code": "SHBA SS",
+        "name": "SVENSKA HANDELSBANKEN-A SHS",
+        "shares": 2598,
+        "weight": 0.38
+    },
+    {
+        "code": "CNA LN",
+        "name": "CENTRICA PLC",
+        "shares": 18833,
+        "weight": 0.38
+    },
+    {
+        "code": "NXT LN",
+        "name": "NEXT PLC",
+        "shares": 203,
+        "weight": 0.38
+    },
+    {
+        "code": "STAN LN",
+        "name": "STANDARD CHARTERED PLC",
+        "shares": 1577,
+        "weight": 0.37
+    },
+    {
+        "code": "TELIA SS",
+        "name": "TELIA CO AB",
+        "shares": 7550,
+        "weight": 0.37
+    },
+    {
+        "code": "SWEDA SS",
+        "name": "SWEDBANK AB - A SHARES",
+        "shares": 1015,
+        "weight": 0.37
+    },
+    {
+        "code": "AI FP",
+        "name": "AIR LIQUIDE SA",
+        "shares": 194,
+        "weight": 0.37
+    },
+    {
+        "code": "LAND LN",
+        "name": "LAND SECURITIES GROUP PLC",
+        "shares": 4109,
+        "weight": 0.37
+    },
+    {
+        "code": "SNTIA NO",
+        "name": "SENTIA AS",
+        "shares": 3578,
+        "weight": 0.37
+    },
+    {
+        "code": "GET FP",
+        "name": "GETLINK SE",
+        "shares": 1672,
+        "weight": 0.36
+    },
+    {
+        "code": "MNG LN",
+        "name": "M&G PLC",
+        "shares": 9016,
+        "weight": 0.36
+    },
+    {
+        "code": "RAND NA",
+        "name": "RANDSTAD NV",
+        "shares": 808,
+        "weight": 0.36
+    },
+    {
+        "code": "ANDR AV",
+        "name": "ANDRITZ AG",
+        "shares": 399,
+        "weight": 0.36
+    },
+    {
+        "code": "POLR LN",
+        "name": "POLAR CAPITAL HOLDINGS PLC",
+        "shares": 4044,
+        "weight": 0.35
+    },
+    {
+        "code": "CABK SM",
+        "name": "CAIXABANK SA",
+        "shares": 3056,
+        "weight": 0.34
+    },
+    {
+        "code": "EBS AV",
+        "name": "ERSTE GROUP BANK AG",
+        "shares": 312,
+        "weight": 0.34
+    },
+    {
+        "code": "SRP LN",
+        "name": "SERCO GROUP PLC",
+        "shares": 9222,
+        "weight": 0.34
+    },
+    {
+        "code": "EDV LN",
+        "name": "ENDEAVOUR MINING PLC",
+        "shares": 763,
+        "weight": 0.34
+    },
+    {
+        "code": "MAIRE IM",
+        "name": "MAIRE TECNIMONT SPA",
+        "shares": 2136,
+        "weight": 0.34
+    },
+    {
+        "code": "AMUN FP",
+        "name": "AMUNDI SA",
+        "shares": 327,
+        "weight": 0.34
+    },
+    {
+        "code": "NOS PL",
+        "name": "NOS SGPS",
+        "shares": 4910,
+        "weight": 0.33
+    },
+    {
+        "code": "B2I NO",
+        "name": "B2 HOLDING ASA",
+        "shares": 14192,
+        "weight": 0.33
+    },
+    {
+        "code": "VIE FP",
+        "name": "VEOLIA ENVIRONNEMENT",
+        "shares": 876,
+        "weight": 0.33
+    },
+    {
+        "code": "SECUB SS",
+        "name": "SECURITAS AB-B SHS",
+        "shares": 2100,
+        "weight": 0.32
+    },
+    {
+        "code": "AKSO NO",
+        "name": "AKER SOLUTIONS ASA",
+        "shares": 8831,
+        "weight": 0.32
+    },
+    {
+        "code": "ELE SM",
+        "name": "ENDESA SA",
+        "shares": 695,
+        "weight": 0.32
+    },
+    {
+        "code": "UNI IM",
+        "name": "UNIPOL ASSICURAZIONI SPA",
+        "shares": 1058,
+        "weight": 0.32
+    },
+    {
+        "code": "INCH LN",
+        "name": "INCHCAPE PLC",
+        "shares": 3638,
+        "weight": 0.32
+    },
+    {
+        "code": "TRYG DC",
+        "name": "TRYG A/S",
+        "shares": 1314,
+        "weight": 0.32
+    },
+    {
+        "code": "SOP FP",
+        "name": "SOPRA STERIA GROUP",
+        "shares": 151,
+        "weight": 0.32
+    },
+    {
+        "code": "PSON LN",
+        "name": "PEARSON PLC",
+        "shares": 1912,
+        "weight": 0.31
+    },
+    {
+        "code": "ASRNL NA",
+        "name": "ASR NEDERLAND NV",
+        "shares": 369,
+        "weight": 0.31
+    },
+    {
+        "code": "TEN NA",
+        "name": "TENARIS SA",
+        "shares": 1032,
+        "weight": 0.31
+    },
+    {
+        "code": "HNR1 GY",
+        "name": "HANNOVER RUECK SE",
+        "shares": 100,
+        "weight": 0.31
+    },
+    {
+        "code": "LTMC IM",
+        "name": "LOTTOMATICA GROUP SPA",
+        "shares": 986,
+        "weight": 0.3
+    },
+    {
+        "code": "SCR FP",
+        "name": "SCOR SE",
+        "shares": 735,
+        "weight": 0.3
+    },
+    {
+        "code": "BMED IM",
+        "name": "BANCA MEDIOLANUM SPA",
+        "shares": 1342,
+        "weight": 0.3
+    },
+    {
+        "code": "EVO SS",
+        "name": "EVOLUTION AB",
+        "shares": 352,
+        "weight": 0.3
+    },
+    {
+        "code": "LOOMIS SS",
+        "name": "LOOMIS AB",
+        "shares": 534,
+        "weight": 0.29
+    },
+    {
+        "code": "LOG SM",
+        "name": "CIA DE DISTRIBUCION INTEGRAL",
+        "shares": 749,
+        "weight": 0.29
+    },
+    {
+        "code": "RI FP",
+        "name": "PERNOD RICARD SA",
+        "shares": 412,
+        "weight": 0.29
+    },
+    {
+        "code": "SBRY LN",
+        "name": "SAINSBURY (J) PLC",
+        "shares": 7679,
+        "weight": 0.29
+    },
+    {
+        "code": "TIGO US",
+        "name": "MILLICOM INTL CELLULAR S.A.",
+        "shares": 336,
+        "weight": 0.29
+    },
+    {
+        "code": "SFQ GY",
+        "name": "SAF-HOLLAND SE",
+        "shares": 1060,
+        "weight": 0.29
+    },
+    {
+        "code": "SGE LN",
+        "name": "SAGE GROUP PLC/THE",
+        "shares": 1997,
+        "weight": 0.29
+    },
+    {
+        "code": "ENG SM",
+        "name": "ENAGAS SA",
+        "shares": 1545,
+        "weight": 0.29
+    },
+    {
+        "code": "BPE IM",
+        "name": "BPER BANCA SPA",
+        "shares": 2169,
+        "weight": 0.29
+    },
+    {
+        "code": "MOZN SW",
+        "name": "MOBILEZONE HOLDING AG-REG",
+        "shares": 2052,
+        "weight": 0.29
+    },
+    {
+        "code": "NN NA",
+        "name": "NN GROUP NV",
+        "shares": 325,
+        "weight": 0.28
+    },
+    {
+        "code": "CON GY",
+        "name": "CONTINENTAL AG",
+        "shares": 345,
+        "weight": 0.28
+    },
+    {
+        "code": "BAMNB NA",
+        "name": "KONINKLIJKE BAM GROEP NV",
+        "shares": 1879,
+        "weight": 0.28
+    },
+    {
+        "code": "WAWI NO",
+        "name": "WALLENIUS WILHELMSEN ASA",
+        "shares": 1664,
+        "weight": 0.28
+    },
+    {
+        "code": "CBK GY",
+        "name": "COMMERZBANK AG",
+        "shares": 795,
+        "weight": 0.28
+    },
+    {
+        "code": "BAMI IM",
+        "name": "BANCO BPM SPA",
+        "shares": 1843,
+        "weight": 0.28
+    },
+    {
+        "code": "SAB SM",
+        "name": "BANCO DE SABADELL SA",
+        "shares": 7723,
+        "weight": 0.27
+    },
+    {
+        "code": "ABN NA",
+        "name": "ABN AMRO BANK NV-CVA",
+        "shares": 694,
+        "weight": 0.27
+    },
+    {
+        "code": "AGN NA",
+        "name": "AEGON NV",
+        "shares": 3243,
+        "weight": 0.27
+    },
+    {
+        "code": "TEL2B SS",
+        "name": "TELE2 AB-B SHS",
+        "shares": 1712,
+        "weight": 0.27
+    },
+    {
+        "code": "BIRG ID",
+        "name": "BANK OF IRELAND GROUP PLC",
+        "shares": 1438,
+        "weight": 0.27
+    },
+    {
+        "code": "PLUS LN",
+        "name": "PLUS500 LTD",
+        "shares": 608,
+        "weight": 0.27
+    },
+    {
+        "code": "BEKB BB",
+        "name": "BEKAERT NV",
+        "shares": 543,
+        "weight": 0.27
+    },
+    {
+        "code": "DWS GY",
+        "name": "DWS GROUP GMBH & CO KGAA",
+        "shares": 377,
+        "weight": 0.27
+    },
+    {
+        "code": "NEXI IM",
+        "name": "NEXI SPA",
+        "shares": 5754,
+        "weight": 0.27
+    },
+    {
+        "code": "FGR FP",
+        "name": "EIFFAGE",
+        "shares": 227,
+        "weight": 0.27
+    },
+    {
+        "code": "KIE LN",
+        "name": "KIER GROUP PLC",
+        "shares": 6443,
+        "weight": 0.27
+    },
+    {
+        "code": "C5H ID",
+        "name": "CAIRN HOMES PLC",
+        "shares": 9435,
+        "weight": 0.26
+    },
+    {
+        "code": "URW FP",
+        "name": "Unibail-Rodamco-Westfield",
+        "shares": 264,
+        "weight": 0.26
+    },
+    {
+        "code": "EN FP",
+        "name": "BOUYGUES SA",
+        "shares": 523,
+        "weight": 0.26
+    },
+    {
+        "code": "FBK IM",
+        "name": "FINECOBANK SPA",
+        "shares": 1159,
+        "weight": 0.26
+    },
+    {
+        "code": "SEBA SS",
+        "name": "SKANDINAVISKA ENSKILDA BAN-A",
+        "shares": 1358,
+        "weight": 0.26
+    },
+    {
+        "code": "OMV AV",
+        "name": "OMV AG",
+        "shares": 359,
+        "weight": 0.26
+    },
+    {
+        "code": "CFR SW",
+        "name": "CIE FINANCIERE RICHEMO-A REG",
+        "shares": 137,
+        "weight": 0.26
+    },
+    {
+        "code": "WPP LN",
+        "name": "WPP PLC",
+        "shares": 4857,
+        "weight": 0.25
+    },
+    {
+        "code": "DRX LN",
+        "name": "DRAX GROUP PLC",
+        "shares": 2332,
+        "weight": 0.24
+    },
+    {
+        "code": "KBC BB",
+        "name": "KBC GROUP NV",
+        "shares": 214,
+        "weight": 0.24
+    },
+    {
+        "code": "GJF NO",
+        "name": "GJENSIDIGE FORSIKRING ASA",
+        "shares": 812,
+        "weight": 0.23
+    },
+    {
+        "code": "TEP FP",
+        "name": "TELEPERFORMANCE",
+        "shares": 355,
+        "weight": 0.23
+    },
+    {
+        "code": "PST IM",
+        "name": "POSTE ITALIANE SPA",
+        "shares": 891,
+        "weight": 0.23
+    },
+    {
+        "code": "BGEO LN",
+        "name": "BANK OF GEORGIA GROUP PLC",
+        "shares": 136,
+        "weight": 0.23
+    },
+    {
+        "code": "EMG LN",
+        "name": "MAN GROUP PLC/JERSEY",
+        "shares": 6323,
+        "weight": 0.23
+    },
+    {
+        "code": "HOME SM",
+        "name": "NEINOR HOMES SA",
+        "shares": 1093,
+        "weight": 0.23
+    },
+    {
+        "code": "SSABB SS",
+        "name": "SSAB AB - B SHARES",
+        "shares": 2516,
+        "weight": 0.23
+    },
+    {
+        "code": "TIETO FH",
+        "name": "TIETOEVRY OYJ",
+        "shares": 1167,
+        "weight": 0.23
+    },
+    {
+        "code": "CA FP",
+        "name": "CARREFOUR SA",
+        "shares": 1650,
+        "weight": 0.23
+    },
+    {
+        "code": "ODL NO",
+        "name": "ODFJELL DRILLING LTD",
+        "shares": 2107,
+        "weight": 0.22
+    },
+    {
+        "code": "OERL SW",
+        "name": "OC OERLIKON CORP AG-REG",
+        "shares": 4264,
+        "weight": 0.22
+    },
+    {
+        "code": "SPG GY",
+        "name": "SPRINGER NATURE AG & CO KGAA",
+        "shares": 856,
+        "weight": 0.22
+    },
+    {
+        "code": "STR AV",
+        "name": "STRABAG SE-BR",
+        "shares": 184,
+        "weight": 0.22
+    },
+    {
+        "code": "AZM IM",
+        "name": "AZIMUT HOLDING SPA",
+        "shares": 565,
+        "weight": 0.22
+    },
+    {
+        "code": "AGS BB",
+        "name": "AGEAS",
+        "shares": 269,
+        "weight": 0.21
+    },
+    {
+        "code": "RBI AV",
+        "name": "RAIFFEISEN BANK INTERNATIONA",
+        "shares": 331,
+        "weight": 0.21
+    },
+    {
+        "code": "TEL NO",
+        "name": "TELENOR ASA",
+        "shares": 1561,
+        "weight": 0.21
+    },
+    {
+        "code": "UMI BB",
+        "name": "UMICORE",
+        "shares": 1128,
+        "weight": 0.21
+    },
+    {
+        "code": "FRO NO",
+        "name": "FRONTLINE LTD",
+        "shares": 429,
+        "weight": 0.21
+    },
+    {
+        "code": "BME LN",
+        "name": "B&M EUROPEAN VALUE RETAIL SA",
+        "shares": 4819,
+        "weight": 0.2
+    },
+    {
+        "code": "SBMO NA",
+        "name": "SBM OFFSHORE NV",
+        "shares": 501,
+        "weight": 0.2
+    },
+    {
+        "code": "ATEA NO",
+        "name": "ATEA ASA",
+        "shares": 1084,
+        "weight": 0.2
+    },
+    {
+        "code": "CLAB SS",
+        "name": "CLOETTA AB-B SHS",
+        "shares": 3415,
+        "weight": 0.19
+    },
+    {
+        "code": "CMCX LN",
+        "name": "CMC MARKETS PLC",
+        "shares": 2388,
+        "weight": 0.19
+    },
+    {
+        "code": "AFRY SS",
+        "name": "AFRY AB",
+        "shares": 1491,
+        "weight": 0.19
+    },
+    {
+        "code": "MPE LN",
+        "name": "M P EVANS GROUP PLC",
+        "shares": 785,
+        "weight": 0.19
+    },
+    {
+        "code": "FRES LN",
+        "name": "FRESNILLO PLC",
+        "shares": 653,
+        "weight": 0.19
+    },
+    {
+        "code": "CARM FP",
+        "name": "CARMILA",
+        "shares": 1036,
+        "weight": 0.18
+    },
+    {
+        "code": "ENQ LN",
+        "name": "ENQUEST PLC",
+        "shares": 56196,
+        "weight": 0.18
+    },
+    {
+        "code": "HUH1V FH",
+        "name": "HUHTAMAKI OYJ",
+        "shares": 655,
+        "weight": 0.18
+    },
+    {
+        "code": "SATS NO",
+        "name": "SATS ASA",
+        "shares": 3846,
+        "weight": 0.18
+    },
+    {
+        "code": "PEABB SS",
+        "name": "PEAB AB-CLASS B",
+        "shares": 1790,
+        "weight": 0.18
+    },
+    {
+        "code": "COV FP",
+        "name": "Covivio",
+        "shares": 362,
+        "weight": 0.17
+    },
+    {
+        "code": "AKRBP NO",
+        "name": "AKER BP ASA",
+        "shares": 562,
+        "weight": 0.17
+    },
+    {
+        "code": "PUUILO FH",
+        "name": "PUUILO OYJ",
+        "shares": 960,
+        "weight": 0.17
+    },
+    {
+        "code": "TCAP LN",
+        "name": "TP ICAP GROUP PLC",
+        "shares": 4064,
+        "weight": 0.17
+    },
+    {
+        "code": "FGP LN",
+        "name": "FIRSTGROUP PLC",
+        "shares": 5829,
+        "weight": 0.17
+    },
+    {
+        "code": "RWS LN",
+        "name": "RWS HOLDINGS PLC",
+        "shares": 10417,
+        "weight": 0.17
+    },
+    {
+        "code": "BCP PL",
+        "name": "BANCO COMERCIAL PORTUGUES-R",
+        "shares": 14938,
+        "weight": 0.17
+    },
+    {
+        "code": "MGNS LN",
+        "name": "MORGAN SINDALL GROUP PLC",
+        "shares": 305,
+        "weight": 0.17
+    },
+    {
+        "code": "HBR LN",
+        "name": "HARBOUR ENERGY PLC",
+        "shares": 5132,
+        "weight": 0.17
+    },
+    {
+        "code": "BG AV",
+        "name": "BAWAG GROUP AG",
+        "shares": 106,
+        "weight": 0.17
+    },
+    {
+        "code": "CLN SW",
+        "name": "CLARIANT AG-REG",
+        "shares": 1455,
+        "weight": 0.16
+    },
+    {
+        "code": "FOUR LN",
+        "name": "4IMPRINT GROUP PLC",
+        "shares": 331,
+        "weight": 0.16
+    },
+    {
+        "code": "DOFG NO",
+        "name": "DOF GROUP ASA",
+        "shares": 1089,
+        "weight": 0.16
+    },
+    {
+        "code": "WHA NA",
+        "name": "WERELDHAVE NV",
+        "shares": 864,
+        "weight": 0.16
+    },
+    {
+        "code": "AYV FP",
+        "name": "ALD SA",
+        "shares": 1434,
+        "weight": 0.16
+    },
+    {
+        "code": "MAP SM",
+        "name": "MAPFRE SA",
+        "shares": 3576,
+        "weight": 0.15
+    },
+    {
+        "code": "VLK NA",
+        "name": "VAN LANSCHOT KEMPEN NV",
+        "shares": 236,
+        "weight": 0.15
+    },
+    {
+        "code": "FEVR LN",
+        "name": "FEVERTREE DRINKS PLC",
+        "shares": 1389,
+        "weight": 0.15
+    },
+    {
+        "code": "AKE FP",
+        "name": "ARKEMA",
+        "shares": 262,
+        "weight": 0.15
+    },
+    {
+        "code": "BGN IM",
+        "name": "BANCA GENERALI SPA",
+        "shares": 252,
+        "weight": 0.15
+    },
+    {
+        "code": "PAY LN",
+        "name": "PAYPOINT PLC",
+        "shares": 2093,
+        "weight": 0.15
+    },
+    {
+        "code": "AFG NO",
+        "name": "AF GRUPPEN ASA",
+        "shares": 638,
+        "weight": 0.14
+    },
+    {
+        "code": "UNI SM",
+        "name": "UNICAJA BANCO SA",
+        "shares": 3914,
+        "weight": 0.13
+    },
+    {
+        "code": "KLR LN",
+        "name": "KELLER GROUP PLC",
+        "shares": 298,
+        "weight": 0.11
+    },
+    {
+        "code": "WIX LN",
+        "name": "WICKES GROUP PLC",
+        "shares": 3918,
+        "weight": 0.1
+    },
+    {
+        "code": "GTT FP",
+        "name": "GAZTRANSPORT ET TECHNIGA SA",
+        "shares": 43,
+        "weight": 0.09
+    },
+    {
+        "code": "HAVAS NA",
+        "name": "HAVAS BV",
+        "shares": 387,
+        "weight": 0.07
+    },
+    {
+        "code": "LRE LN",
+        "name": "LANCASHIRE HOLDINGS LTD",
+        "shares": 848,
+        "weight": 0.07
+    }
+]

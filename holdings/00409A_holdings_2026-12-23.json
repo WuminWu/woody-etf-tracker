@@ -1,0 +1,302 @@
+[
+  {
+    "code": "SPCX US",
+    "name": "太空探索科技公司",
+    "shares": 191000,
+    "weight": 9.344
+  },
+  {
+    "code": "PLTR US",
+    "name": "帕蘭提爾科技公司",
+    "shares": 131500,
+    "weight": 8.631
+  },
+  {
+    "code": "ANT US",
+    "name": "Anthropic公司",
+    "shares": 139000,
+    "weight": 6.712
+  },
+  {
+    "code": "NET US",
+    "name": "Cloudflare公司",
+    "shares": 44592,
+    "weight": 5.568
+  },
+  {
+    "code": "PANW US",
+    "name": "Palo Alto Networks Inc",
+    "shares": 33600,
+    "weight": 5.27
+  },
+  {
+    "code": "CRWD US",
+    "name": "Crowdstrike控股公司",
+    "shares": 55000,
+    "weight": 4.465
+  },
+  {
+    "code": "NTSK US",
+    "name": "Netskope Inc",
+    "shares": 307283,
+    "weight": 3.787
+  },
+  {
+    "code": "META US",
+    "name": "Meta平台公司",
+    "shares": 15300,
+    "weight": 3.528
+  },
+  {
+    "code": "ANET US",
+    "name": "Arista網路公司",
+    "shares": 48000,
+    "weight": 3.514
+  },
+  {
+    "code": "AMZN US",
+    "name": "亞馬遜公司",
+    "shares": 30500,
+    "weight": 2.632
+  },
+  {
+    "code": "BE US",
+    "name": "布魯姆能源公司",
+    "shares": 38000,
+    "weight": 2.61
+  },
+  {
+    "code": "FROG US",
+    "name": "JFrog有限公司",
+    "shares": 68500,
+    "weight": 2.541
+  },
+  {
+    "code": "LSCC US",
+    "name": "萊迪斯半導體公司",
+    "shares": 42000,
+    "weight": 2.439
+  },
+  {
+    "code": "SHOP US",
+    "name": "Shopify公司",
+    "shares": 42000,
+    "weight": 2.367
+  },
+  {
+    "code": "CSCO US",
+    "name": "思科",
+    "shares": 56000,
+    "weight": 2.318
+  },
+  {
+    "code": "MRNA US",
+    "name": "莫德納公司",
+    "shares": 27000,
+    "weight": 2.15
+  },
+  {
+    "code": "RBRK US",
+    "name": "Rubrik公司",
+    "shares": 46000,
+    "weight": 2.052
+  },
+  {
+    "code": "REGN US",
+    "name": "Regeneron Pharmaceuticals In",
+    "shares": 6200,
+    "weight": 2.043
+  },
+  {
+    "code": "AVGO US",
+    "name": "博通公司",
+    "shares": 16000,
+    "weight": 2.019
+  },
+  {
+    "code": "GOOGL US",
+    "name": "Alphabet公司",
+    "shares": 20000,
+    "weight": 1.828
+  },
+  {
+    "code": "LYC AU",
+    "name": "萊納斯稀土有限公司",
+    "shares": 530000,
+    "weight": 1.773
+  },
+  {
+    "code": "FTNT US",
+    "name": "防特網公司",
+    "shares": 28000,
+    "weight": 1.763
+  },
+  {
+    "code": "AMD US",
+    "name": "超微半導體公司",
+    "shares": 9500,
+    "weight": 1.463
+  },
+  {
+    "code": "COHR US",
+    "name": "高意公司",
+    "shares": 17200,
+    "weight": 1.422
+  },
+  {
+    "code": "ZS US",
+    "name": "Zscaler公司",
+    "shares": 15000,
+    "weight": 1.361
+  },
+  {
+    "code": "OKTA US",
+    "name": "Okta公司",
+    "shares": 18000,
+    "weight": 1.314
+  },
+  {
+    "code": "2383",
+    "name": "台光電子",
+    "shares": 40000,
+    "weight": 1.179
+  },
+  {
+    "code": "3017",
+    "name": "奇鋐科技",
+    "shares": 54000,
+    "weight": 1.089
+  },
+  {
+    "code": "CBRS US",
+    "name": "Cerebras系統公司",
+    "shares": 26000,
+    "weight": 1.07
+  },
+  {
+    "code": "SEI US",
+    "name": "索拉羅斯能源基礎設施公司",
+    "shares": 47000,
+    "weight": 1.054
+  },
+  {
+    "code": "APP US",
+    "name": "AppLovin公司",
+    "shares": 6000,
+    "weight": 0.941
+  },
+  {
+    "code": "3653",
+    "name": "健策精密",
+    "shares": 20000,
+    "weight": 0.855
+  },
+  {
+    "code": "ESLT US",
+    "name": "埃爾比系統公司",
+    "shares": 3000,
+    "weight": 0.8
+  },
+  {
+    "code": "NTRA US",
+    "name": "那提拉公司",
+    "shares": 8000,
+    "weight": 0.792
+  },
+  {
+    "code": "6324 JP",
+    "name": "諧波驅動系統公司",
+    "shares": 63000,
+    "weight": 0.783
+  },
+  {
+    "code": "3661",
+    "name": "世芯-KY",
+    "shares": 19000,
+    "weight": 0.761
+  },
+  {
+    "code": "U US",
+    "name": "Unity軟體公司",
+    "shares": 30006,
+    "weight": 0.487
+  },
+  {
+    "code": "SNOW US",
+    "name": "Snowflake公司",
+    "shares": 5000,
+    "weight": 0.463
+  },
+  {
+    "code": "IBM US",
+    "name": "國際商業機器公司",
+    "shares": 5000,
+    "weight": 0.442
+  },
+  {
+    "code": "SPOT US",
+    "name": "聲破天科技有限責任公司",
+    "shares": 1500,
+    "weight": 0.29
+  },
+  {
+    "code": "RBLX US",
+    "name": "Roblox公司",
+    "shares": 11000,
+    "weight": 0.267
+  },
+  {
+    "code": "NEE US",
+    "name": "新紀元能源公司",
+    "shares": 10000,
+    "weight": 0.264
+  },
+  {
+    "code": "MANE US",
+    "name": "VeraDermics公司",
+    "shares": 5000,
+    "weight": 0.242
+  },
+  {
+    "code": "TWST US",
+    "name": "Twist Bioscience Corp",
+    "shares": 6000,
+    "weight": 0.237
+  },
+  {
+    "code": "TXN US",
+    "name": "德州儀器公司",
+    "shares": 2000,
+    "weight": 0.186
+  },
+  {
+    "code": "MSFT US",
+    "name": "微軟公司",
+    "shares": 1000,
+    "weight": 0.145
+  },
+  {
+    "code": "LLY US",
+    "name": "禮來公司",
+    "shares": 300,
+    "weight": 0.126
+  },
+  {
+    "code": "SN US",
+    "name": "SharkNinja公司",
+    "shares": 1000,
+    "weight": 0.077
+  },
+  {
+    "code": "AVAV US",
+    "name": "宇航環境公司",
+    "shares": 1000,
+    "weight": 0.043
+  },
+  {
+    "code": "LITE US",
+    "name": "魯門特姆控股公司",
+    "shares": 100,
+    "weight": 0.02
+  }
+]
