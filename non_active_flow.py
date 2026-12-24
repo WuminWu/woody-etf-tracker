@@ -98,7 +98,7 @@ def missing_active(d, covered):
 # passive_snapshots/ 每天存的 15 檔（規模 >= 500 億，見 passive_holdings.PASSIVE）＋ 兩檔額外即時抓的小檔
 EXTRA = {"00701": ("cathay", {"fund": "AD"}), "00923": ("capital", {"fund": "365"})}
 # 這幾檔若整份清單等比例放大／縮小，按比例變動的個股視為實物申購／買回（股票沒經過市場、不進投信買賣超），不計入扣除。
-# 推測：0050、006208 是自營商以股票籃實物申購；12/17 的 0050（台積電 +2,498 張＝單位 +0.363%）符合，尚未用更多天驗證
+# 推測：0050、006208 是自營商以股票籃實物申購；2026-10-13～12/17 共 28 天驗證：0050 的申贖籃子不進投信買賣超（斜率 -0.01±0.15）
 INKIND_DEFAULT = "0050,006208"
 EXTRA_NAMES = {"00701": "國泰股利精選30", "00923": "群益台ESG低碳50"}
 
@@ -107,14 +107,14 @@ def _holdings(etf, d):
     """(持股 {代號: 股數}, 單位數) 或 None。先讀 passive_snapshots；沒有再向來源補（只有支援日期參數的來源）。"""
     e = ((ph.load_day(d) or {}).get("etfs") or {}).get(etf)
     if e:
-        return {h["code"]: h["shares"] for h in e["holdings"]}, e.get("units")
+        return {h["code"]: h["shares"] for h in e["holdings"]}, ph.basket_units(e)
     issuer, params = ph.PASSIVE[etf][1:3] if etf in ph.PASSIVE else EXTRA[etf]
     if issuer == "fubon":
         return None                       # 來源只有最新一天，補不了過去
     res = ph.FETCHERS[issuer](etf, params, date.fromisoformat(d))
     if not res:
         return None
-    return {h["code"]: h["shares"] for h in res["holdings"]}, res["units"]
+    return {h["code"]: h["shares"] for h in res["holdings"]}, ph.basket_units(res)
 
 
 def passive_deltas(d, notes, inkind=()):
@@ -164,7 +164,7 @@ def saved_passive(d, prev, inkind=()):
     for etf in set(cur) & set(old):
         now = {h["code"]: h["shares"] for h in cur[etf]["holdings"]}
         was = {h["code"]: h["shares"] for h in old[etf]["holdings"]}
-        skip = ph.inkind_codes(now, was, cur[etf].get("units"), old[etf].get("units")) if etf in inkind else set()
+        skip = ph.inkind_codes(now, was, ph.basket_units(cur[etf]), ph.basket_units(old[etf])) if etf in inkind else set()
         for c in (set(now) | set(was)) - skip:
             out[c] = out.get(c, 0) + now.get(c, 0) - was.get(c, 0)
     return out

@@ -311,7 +311,11 @@ def fetch_yuanta(code, p, target):
     sw = (d.get("FundWeights") or {}).get("StockWeights") or []
     hs = [_holding(x["code"], x["name"], x["qty"], x.get("weights"))
           for x in sw if _is_stock(x.get("code") or "") and x.get("qty")]
-    return _result(target.isoformat(), hs, _int(pcf.get("osunit")), _int(pcf.get("totalav")), _float(pcf.get("nav")))
+    res = _result(target.isoformat(), hs, _int(pcf.get("osunit")), _int(pcf.get("totalav")), _float(pcf.get("nav")))
+    # 元大的持股清單比單位數晚一天：當天申贖的股票籃下一個交易日才進清單，所以清單對應的是「前一日」單位數
+    if res["units"] and pcf.get("issuesdiff") is not None:
+        res["basketUnits"] = res["units"] - _int(pcf["issuesdiff"])
+    return res
 
 
 FETCHERS = {"cathay": fetch_cathay, "fhtrust": fetch_fhtrust, "capital": fetch_capital, "kgi": fetch_kgi,
@@ -400,6 +404,8 @@ def collect(target, only=None):
             continue
         doc["etfs"][c] = {"name": name, "issuer": issuer, "units": res["units"], "aum": res["aum"],
                           "nav": res["nav"], "fetchedAt": now, "holdings": res["holdings"]}
+        if res.get("basketUnits"):
+            doc["etfs"][c]["basketUnits"] = res["basketUnits"]
         added.append(c)
     if added:
         save_day(target.isoformat(), doc)
@@ -439,6 +445,11 @@ def run(args):
 # --------------------------------------------------------------------------
 # 比對：--diff
 # --------------------------------------------------------------------------
+def basket_units(rec):
+    """判斷「清單等比例縮放」要用的單位數：和持股清單同一個基準（元大晚一天，見 fetch_yuanta），其他就是 units。"""
+    return rec.get("basketUnits") or rec.get("units")
+
+
 def looks_proportional(now, was, units_now, units_was):
     """持股變動是否「整份清單等比例放大／縮小」（比例與基金單位數變動一致）。
     這是申購／買回造成的清單縮放：實物申購時股票沒有經過市場，不會出現在投信買賣超；
@@ -475,7 +486,7 @@ def diff_report(code, d=None):
     a, b = load_day(d0)["etfs"][code], load_day(d1)["etfs"][code]
     pa = {h["code"]: h for h in a["holdings"]}
     pb = {h["code"]: h for h in b["holdings"]}
-    u0, u1 = a.get("units"), b.get("units")
+    u0, u1 = basket_units(a), basket_units(b)
     uchg = (u1 / u0 - 1) if u0 and u1 else None
     print(f"# {code} {b['name']}  {d0} → {d1}")
     if uchg is not None:

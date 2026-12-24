@@ -326,7 +326,7 @@ def detect_pair(etf, prev, cur):
     added = [pb[c] for c in pb if c not in pa]
     removed = [pa[c] for c in pa if c not in pb]
     changed = {c: pb[c]["shares"] - pa[c]["shares"] for c in pb if c in pa and pb[c]["shares"] != pa[c]["shares"]}
-    u0, u1 = prev.get("units"), cur.get("units")
+    u0, u1 = ph.basket_units(prev), ph.basket_units(cur)
     uchg = (u1 / u0 - 1) if u0 and u1 else 0.0
     # 扣掉申購買回造成的等比例縮放後，還有多少檔「真的」被調整
     real = [c for c in changed if abs(pb[c]["shares"] / pa[c]["shares"] - 1 - uchg) > 0.01]

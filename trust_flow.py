@@ -159,7 +159,7 @@ def passive_history(code, files, prev, inkind):
             delta = now.get(code, 0) - was.get(code, 0)
             if not delta:
                 continue
-            u, u0 = v.get("units"), old_etfs[etf].get("units")
+            u, u0 = ph.basket_units(v), ph.basket_units(old_etfs[etf])
             if etf in inkind and code in ph.inkind_codes(now, was, u, u0):
                 skipped.append((d, etf, delta))
                 continue

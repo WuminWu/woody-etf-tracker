@@ -50,13 +50,13 @@
      "removed": []
     },
     {
-     "date": "2026-12-14",
+     "date": "2026-12-15",
      "etf": "00927",
      "added": [],
      "removed": []
     },
     {
-     "date": "2026-12-15",
+     "date": "2026-12-14",
      "etf": "00927",
      "added": [],
      "removed": []
@@ -236,6 +236,12 @@
      "removed": []
     },
     {
+     "date": "2026-12-17",
+     "etf": "00713",
+     "added": [],
+     "removed": []
+    },
+    {
      "date": "2026-12-16",
      "etf": "00713",
      "added": [
@@ -255,12 +261,6 @@
       "3231",
       "6669"
      ],
-     "removed": []
-    },
-    {
-     "date": "2026-12-17",
-     "etf": "00713",
-     "added": [],
      "removed": []
     }
    ]
@@ -403,13 +403,13 @@
      "removed": []
     },
     {
-     "date": "2026-12-14",
+     "date": "2026-12-15",
      "etf": "00919",
      "added": [],
      "removed": []
     },
     {
-     "date": "2026-12-15",
+     "date": "2026-12-14",
      "etf": "00919",
      "added": [],
      "removed": []
@@ -740,45 +740,18 @@
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1351/tw",
    "seen": [
     {
-     "date": "2026-11-17",
-     "etf": "00940",
-     "added": [
-      "1476",
-      "2027",
-      "2451",
-      "3030",
-      "4904",
-      "5289",
-      "5536",
-      "5876",
-      "6505",
-      "6691"
-     ],
-     "removed": []
-    },
-    {
-     "date": "2026-11-18",
+     "date": "2026-11-27",
      "etf": "00940",
      "added": [],
      "removed": []
     },
     {
-     "date": "2026-11-19",
+     "date": "2026-11-25",
      "etf": "00940",
      "added": [],
-     "removed": []
-    },
-    {
-     "date": "2026-11-20",
-     "etf": "00940",
-     "added": [],
-     "removed": []
-    },
-    {
-     "date": "2026-11-23",
-     "etf": "00940",
-     "added": [],
-     "removed": []
+     "removed": [
+      "3706"
+     ]
     },
     {
      "date": "2026-11-24",
@@ -797,17 +770,44 @@
      ]
     },
     {
-     "date": "2026-11-25",
+     "date": "2026-11-23",
      "etf": "00940",
      "added": [],
-     "removed": [
-      "3706"
-     ]
+     "removed": []
     },
     {
-     "date": "2026-11-27",
+     "date": "2026-11-20",
      "etf": "00940",
      "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-19",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-18",
+     "etf": "00940",
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-17",
+     "etf": "00940",
+     "added": [
+      "1476",
+      "2027",
+      "2451",
+      "3030",
+      "4904",
+      "5289",
+      "5536",
+      "5876",
+      "6505",
+      "6691"
+     ],
      "removed": []
     }
    ]
@@ -856,13 +856,15 @@
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1345/tw",
    "seen": [
     {
-     "date": "2026-11-16",
+     "date": "2026-11-19",
      "etf": "009816",
-     "added": [
-      "1301",
-      "1326",
-      "3189"
-     ],
+     "added": [],
+     "removed": []
+    },
+    {
+     "date": "2026-11-18",
+     "etf": "009816",
+     "added": [],
      "removed": []
     },
     {
@@ -876,15 +878,13 @@
      ]
     },
     {
-     "date": "2026-11-18",
+     "date": "2026-11-16",
      "etf": "009816",
-     "added": [],
-     "removed": []
-    },
-    {
-     "date": "2026-11-19",
-     "etf": "009816",
-     "added": [],
+     "added": [
+      "1301",
+      "1326",
+      "3189"
+     ],
      "removed": []
     }
    ]
@@ -941,18 +941,13 @@
    "url": "https://backend.taiwanindex.com.tw/api/downloadFile/TechnicalNotices/1335/tw",
    "seen": [
     {
-     "date": "2026-10-19",
+     "date": "2026-10-27",
      "etf": "00881",
-     "added": [
-      "3081",
-      "3189",
-      "6770",
-      "8046"
-     ],
+     "added": [],
      "removed": []
     },
     {
-     "date": "2026-10-20",
+     "date": "2026-10-22",
      "etf": "00881",
      "added": [],
      "removed": []
@@ -969,15 +964,20 @@
      ]
     },
     {
-     "date": "2026-10-22",
+     "date": "2026-10-20",
      "etf": "00881",
      "added": [],
      "removed": []
     },
     {
-     "date": "2026-10-27",
+     "date": "2026-10-19",
      "etf": "00881",
-     "added": [],
+     "added": [
+      "3081",
+      "3189",
+      "6770",
+      "8046"
+     ],
      "removed": []
     }
    ]
@@ -2595,7 +2595,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00059,
+   "unitsChg": 0.00029,
    "holdings": 65,
    "changed": 55,
    "added": [],
@@ -2640,7 +2640,7 @@
   {
    "etf": "0056",
    "kind": "調倉",
-   "unitsChg": 0.00194,
+   "unitsChg": 0.00053,
    "holdings": 55,
    "changed": 55,
    "added": [],
@@ -2681,51 +2681,6 @@
    "date": "2026-12-23",
    "prevDate": "2026-12-22",
    "official": "ftse-469-0056"
-  },
-  {
-   "etf": "00940",
-   "kind": "調倉",
-   "unitsChg": 0.0,
-   "holdings": 50,
-   "changed": 17,
-   "added": [],
-   "removed": [],
-   "top": [
-    {
-     "code": "5876",
-     "name": "上海商銀",
-     "delta": 404000
-    },
-    {
-     "code": "2615",
-     "name": "萬海",
-     "delta": -114000
-    },
-    {
-     "code": "3023",
-     "name": "信邦",
-     "delta": 82000
-    },
-    {
-     "code": "1476",
-     "name": "儒鴻",
-     "delta": 51000
-    },
-    {
-     "code": "6139",
-     "name": "亞翔",
-     "delta": 41000
-    },
-    {
-     "code": "6691",
-     "name": "洋基工程",
-     "delta": 36000
-    }
-   ],
-   "seen": [],
-   "date": "2026-12-22",
-   "prevDate": "2026-12-21",
-   "official": null
   },
   {
    "etf": "00919",
@@ -2775,7 +2730,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00029,
+   "unitsChg": 0.00117,
    "holdings": 65,
    "changed": 55,
    "added": [],
@@ -2820,7 +2775,7 @@
   {
    "etf": "0056",
    "kind": "調倉",
-   "unitsChg": 0.00053,
+   "unitsChg": 0.001,
    "holdings": 55,
    "changed": 55,
    "added": [],
@@ -2955,7 +2910,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00117,
+   "unitsChg": 0.00088,
    "holdings": 65,
    "changed": 55,
    "added": [],
@@ -3000,7 +2955,7 @@
   {
    "etf": "0056",
    "kind": "調倉",
-   "unitsChg": 0.001,
+   "unitsChg": 0.00038,
    "holdings": 55,
    "changed": 55,
    "added": [],
@@ -3045,7 +3000,7 @@
   {
    "etf": "0050",
    "kind": "換股",
-   "unitsChg": 0.00072,
+   "unitsChg": 6e-05,
    "holdings": 50,
    "changed": 50,
    "added": [],
@@ -3206,7 +3161,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00088,
+   "unitsChg": 0.00236,
    "holdings": 65,
    "changed": 56,
    "added": [],
@@ -3308,7 +3263,7 @@
   {
    "etf": "0056",
    "kind": "換股",
-   "unitsChg": 0.00038,
+   "unitsChg": 0.00116,
    "holdings": 55,
    "changed": 50,
    "added": [
@@ -3441,7 +3396,7 @@
   {
    "etf": "0050",
    "kind": "換股",
-   "unitsChg": 6e-05,
+   "unitsChg": 0.0,
    "holdings": 51,
    "changed": 48,
    "added": [
@@ -3639,7 +3594,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00236,
+   "unitsChg": 0.00147,
    "holdings": 65,
    "changed": 58,
    "added": [],
@@ -3860,7 +3815,7 @@
   {
    "etf": "00713",
    "kind": "換股",
-   "unitsChg": 0.00147,
+   "unitsChg": 0.0003,
    "holdings": 65,
    "changed": 45,
    "added": [
@@ -4466,7 +4421,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.00059,
+   "unitsChg": 0.0,
    "holdings": 50,
    "changed": 25,
    "added": [],
@@ -4511,7 +4466,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.0001,
+   "unitsChg": 0.0,
    "holdings": 50,
    "changed": 15,
    "added": [],
@@ -4601,7 +4556,7 @@
   {
    "etf": "00713",
    "kind": "調倉",
-   "unitsChg": 0.0,
+   "unitsChg": 0.00178,
    "holdings": 50,
    "changed": 28,
    "added": [],
@@ -4618,6 +4573,11 @@
      "delta": -975000
     },
     {
+     "code": "2880",
+     "name": "華南金",
+     "delta": -863000
+    },
+    {
      "code": "2504",
      "name": "國產",
      "delta": 855000
@@ -4626,11 +4586,6 @@
      "code": "2006",
      "name": "東和鋼鐵",
      "delta": 745000
-    },
-    {
-     "code": "2610",
-     "name": "華航",
-     "delta": 626000
     },
     {
      "code": "2385",
@@ -4646,7 +4601,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.00091,
+   "unitsChg": 0.0,
    "holdings": 50,
    "changed": 14,
    "added": [],
@@ -4689,9 +4644,54 @@
    "official": null
   },
   {
+   "etf": "00713",
+   "kind": "調倉",
+   "unitsChg": 0.00089,
+   "holdings": 50,
+   "changed": 15,
+   "added": [],
+   "removed": [],
+   "top": [
+    {
+     "code": "2903",
+     "name": "遠百",
+     "delta": -873000
+    },
+    {
+     "code": "2890",
+     "name": "永豐金",
+     "delta": -455000
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "delta": -249000
+    },
+    {
+     "code": "2458",
+     "name": "義隆",
+     "delta": -209000
+    },
+    {
+     "code": "1477",
+     "name": "聚陽",
+     "delta": 167000
+    },
+    {
+     "code": "2376",
+     "name": "技嘉",
+     "delta": -109000
+    }
+   ],
+   "seen": [],
+   "date": "2026-12-04",
+   "prevDate": "2026-12-03",
+   "official": null
+  },
+  {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": 0.0,
+   "unitsChg": -0.0001,
    "holdings": 50,
    "changed": 12,
    "added": [],
@@ -4826,7 +4826,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.0001,
+   "unitsChg": -0.00101,
    "holdings": 50,
    "changed": 19,
    "added": [],
@@ -5193,7 +5193,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.0002,
+   "unitsChg": 0.0,
    "holdings": 50,
    "changed": 17,
    "added": [],
@@ -5215,11 +5215,6 @@
      "delta": 325000
     },
     {
-     "code": "2027",
-     "name": "大成鋼",
-     "delta": 307000
-    },
-    {
      "code": "3406",
      "name": "玉晶光",
      "delta": -180000
@@ -5228,6 +5223,11 @@
      "code": "2615",
      "name": "萬海",
      "delta": -142000
+    },
+    {
+     "code": "2474",
+     "name": "可成",
+     "delta": 114000
     }
    ],
    "seen": [],
@@ -5494,7 +5494,7 @@
   {
    "etf": "00940",
    "kind": "換股",
-   "unitsChg": -0.00101,
+   "unitsChg": 0.0,
    "holdings": 50,
    "changed": 16,
    "added": [],
@@ -5680,7 +5680,7 @@
   {
    "etf": "00940",
    "kind": "換股",
-   "unitsChg": 0.0,
+   "unitsChg": -0.00151,
    "holdings": 51,
    "changed": 30,
    "added": [],
@@ -5906,7 +5906,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.00151,
+   "unitsChg": -0.00071,
    "holdings": 60,
    "changed": 47,
    "added": [],
@@ -6012,7 +6012,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.00071,
+   "unitsChg": -0.0002,
    "holdings": 60,
    "changed": 54,
    "added": [],
@@ -6147,7 +6147,7 @@
   {
    "etf": "00940",
    "kind": "調倉",
-   "unitsChg": -0.0002,
+   "unitsChg": 0.0,
    "holdings": 60,
    "changed": 57,
    "added": [],
@@ -6383,7 +6383,7 @@
   {
    "etf": "00940",
    "kind": "換股",
-   "unitsChg": 0.0,
+   "unitsChg": -0.0004,
    "holdings": 60,
    "changed": 48,
    "added": [
@@ -6943,51 +6943,6 @@
    "official": null
   },
   {
-   "etf": "0050",
-   "kind": "調倉",
-   "unitsChg": 0.00601,
-   "holdings": 50,
-   "changed": 50,
-   "added": [],
-   "removed": [],
-   "top": [
-    {
-     "code": "2330",
-     "name": "台積電",
-     "delta": 13318887
-    },
-    {
-     "code": "2887",
-     "name": "台新新光金",
-     "delta": 12812139
-    },
-    {
-     "code": "2891",
-     "name": "中信金",
-     "delta": 9598854
-    },
-    {
-     "code": "2884",
-     "name": "玉山金",
-     "delta": 8737215
-    },
-    {
-     "code": "2883",
-     "name": "凱基金",
-     "delta": 8066763
-    },
-    {
-     "code": "2317",
-     "name": "鴻海",
-     "delta": 6675672
-    }
-   ],
-   "seen": [],
-   "date": "2026-11-09",
-   "prevDate": "2026-11-06",
-   "official": null
-  },
-  {
    "etf": "00929",
    "kind": "調倉",
    "unitsChg": 0.00789,
@@ -7445,51 +7400,6 @@
    "official": "tip-1335"
   },
   {
-   "etf": "0056",
-   "kind": "調倉",
-   "unitsChg": 0.00598,
-   "holdings": 50,
-   "changed": 50,
-   "added": [],
-   "removed": [],
-   "top": [
-    {
-     "code": "2303",
-     "name": "聯電",
-     "delta": -1380386
-    },
-    {
-     "code": "9904",
-     "name": "寶成",
-     "delta": -1299206
-    },
-    {
-     "code": "1216",
-     "name": "統一",
-     "delta": -1219778
-    },
-    {
-     "code": "5876",
-     "name": "上海商銀",
-     "delta": -1104670
-    },
-    {
-     "code": "2618",
-     "name": "長榮航",
-     "delta": -1066558
-    },
-    {
-     "code": "1102",
-     "name": "亞泥",
-     "delta": -943578
-    }
-   ],
-   "seen": [],
-   "date": "2026-10-22",
-   "prevDate": "2026-10-21",
-   "official": null
-  },
-  {
    "etf": "00929",
    "kind": "調倉",
    "unitsChg": 0.00412,
@@ -7937,51 +7847,6 @@
    "official": null
   },
   {
-   "etf": "0050",
-   "kind": "調倉",
-   "unitsChg": 0.00373,
-   "holdings": 50,
-   "changed": 50,
-   "added": [],
-   "removed": [],
-   "top": [
-    {
-     "code": "2330",
-     "name": "台積電",
-     "delta": 9153816
-    },
-    {
-     "code": "2887",
-     "name": "台新新光金",
-     "delta": 8516952
-    },
-    {
-     "code": "2891",
-     "name": "中信金",
-     "delta": 6355792
-    },
-    {
-     "code": "2884",
-     "name": "玉山金",
-     "delta": 5808120
-    },
-    {
-     "code": "2883",
-     "name": "凱基金",
-     "delta": 5476288
-    },
-    {
-     "code": "2890",
-     "name": "永豐金",
-     "delta": 5207896
-    }
-   ],
-   "seen": [],
-   "date": "2026-10-16",
-   "prevDate": "2026-10-15",
-   "official": null
-  },
-  {
    "etf": "009816",
    "kind": "調倉",
    "unitsChg": 0.01434,
@@ -8154,51 +8019,6 @@
      "code": "6515",
      "name": "穎崴",
      "delta": -17000
-    }
-   ],
-   "seen": [],
-   "date": "2026-10-15",
-   "prevDate": "2026-10-14",
-   "official": null
-  },
-  {
-   "etf": "0050",
-   "kind": "調倉",
-   "unitsChg": 0.0155,
-   "holdings": 50,
-   "changed": 50,
-   "added": [],
-   "removed": [],
-   "top": [
-    {
-     "code": "2330",
-     "name": "台積電",
-     "delta": 992238
-    },
-    {
-     "code": "2883",
-     "name": "凱基金",
-     "delta": 970394
-    },
-    {
-     "code": "2887",
-     "name": "台新新光金",
-     "delta": 954486
-    },
-    {
-     "code": "2891",
-     "name": "中信金",
-     "delta": 757660
-    },
-    {
-     "code": "2884",
-     "name": "玉山金",
-     "delta": 650910
-    },
-    {
-     "code": "2890",
-     "name": "永豐金",
-     "delta": 551928
     }
    ],
    "seen": [],
@@ -8521,7 +8341,7 @@
   "2026-12-22",
   "2026-12-23"
  ],
- "updated": "2026-12-24T10:06:14+08:00",
+ "updated": "2026-12-24T10:16:28+08:00",
  "schedule": [
   {
    "index": "臺灣指數公司特選臺灣TOP50報酬指數",
