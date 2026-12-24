@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=26">
+    <link rel="stylesheet" href="style.css?v=27">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -81,6 +81,9 @@
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-insider" data-tab="insider" aria-selected="false">
                 <i class="fa-solid fa-user-tie" aria-hidden="true"></i> 大股東申報
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-bigholder" data-tab="bigholder" aria-selected="false">
+                <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> 大量持股申報
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-chips" data-tab="chips" aria-selected="false">
                 <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 大戶籌碼
@@ -687,6 +690,51 @@
             </div>
         </section>
 
+        <!-- Tab: 大量持股申報（證交法 43-1；bigholder_export.py 從 top10_shareholders 專案的資料庫產生 bigholder.json）-->
+        <section class="dashboard-content fade-in-up delay-1" id="tab-bigholder" role="tabpanel" aria-labelledby="tabbtn-bigholder" hidden>
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-arrow-up-right-dots"></i> 大量持股申報（持股超過 5%）</h2>
+                    <span class="badge" id="bh-badge">載入中...</span>
+                </div>
+                <div class="last-update-bar">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="bh-update-time">資料載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <div class="inst-seg" id="bh-seg" aria-label="申報類型">
+                        <button data-v="all" class="active">全部</button>
+                        <button data-v="new" title="第一次申報持股超過 5%">初次</button>
+                        <button data-v="up">增加</button>
+                        <button data-v="down">減少</button>
+                    </div>
+                    <input type="search" id="bh-search" class="inst-search" placeholder="搜尋代號、公司或取得人…" aria-label="搜尋代號、公司或取得人">
+                    <label class="inst-check" title="申報目的或計畫提到參與經營、競選董事"><input type="checkbox" id="bh-control"> 只看經營權訊號</label>
+                </div>
+                <div class="table-container" role="region" aria-label="大量持股申報清單" tabindex="0">
+                    <table class="inst-table bb-table" id="bh-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">公告日</th>
+                                <th scope="col">股票</th>
+                                <th scope="col">取得人</th>
+                                <th scope="col" class="align-right">增減(張)</th>
+                                <th scope="col" class="align-right">持股比例</th>
+                                <th scope="col" class="align-right inst-hide-sm">申報資金</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bh-body"></tbody>
+                    </table>
+                </div>
+                <button class="inst-more" id="bh-more" hidden>顯示更多</button>
+                <p class="inst-note">
+                    持股第一次超過 5% 要在 10 日內申報，之後每增減 1% 在 2 日內申報，所以交易日會比公告日早。
+                    資金是取得人自己填的；換算出來的每股落在當時收盤價 0.5～2 倍才顯示（2026 年起才有收盤價可比），其餘多半只填了這一次的金額。
+                    申報書沒有固定格式，解析不出來的請點「原文」。門檻在 2024/5/10 由 10% 降為 5%，那個月的「初次」多半是補申報，不是新買進。
+                </p>
+            </div>
+        </section>
+
         <!-- Tab: Insider Transfer（大股東申報交易，另一個專案：tw-insider-transfer，以 iframe 嵌入） -->
         <section class="dashboard-content fade-in-up delay-1" id="tab-insider" role="tabpanel" aria-labelledby="tabbtn-insider" hidden>
             <div class="card glass-panel insider-panel">
@@ -780,6 +828,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=80"></script>
+    <script src="app.js?v=81"></script>
 </body>
 </html>

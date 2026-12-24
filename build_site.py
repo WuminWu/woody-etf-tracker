@@ -36,6 +36,7 @@ OPTIONAL = [
     "digests_nonactive.json",
     "trust_holding.json",   # 投信持股比例排行（trust_holding_rank.py）
     "buyback.json", "buyback_history.json",   # 庫藏股（buyback.py）
+    "bigholder.json",       # 大量持股申報（bigholder_export.py）
 ]
 GLOBS = [
     "data_00*A.json",
