@@ -138,6 +138,15 @@ def test_two_sets_and_long_list(env):
     assert [w["conds"] for w in sa.load_watch()] == [["etf:1"]]
 
 
+def test_long_term_sets_show_their_own_record():
+    """處置股要附「抱到最後一天」的成績，不是抱 20 日的；門檻不同就不是驗證過的那組。"""
+    text = sa.longtest(["disp:4"])
+    assert "抱到處置最後一天" in text and "每次平均比全部股票 +3.4／+3.3／+2.6%" in text and "2011–19／2020–22／2023–26" in text
+    assert "20 日" not in text and "還不算驗證過" in text and text.count("\n") == 1
+    assert "每年平均" in sa.longtest(sa.parse_conds("revCalm:20,rev6:10,revAcc:5"))       # 順序不影響
+    assert sa.longtest(["disp:5"]) == sa.longtest(["bb", "disp:4"]) == ""
+
+
 def test_broken_file_is_never_overwritten(env):
     with open(sa.WATCH, "w", encoding="utf-8") as f:
         f.write("{oops")

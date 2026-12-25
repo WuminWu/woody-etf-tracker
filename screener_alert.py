@@ -136,8 +136,26 @@ def title(watch):
     return watch.get("name") or "＋".join(label(t) for t in watch["conds"])
 
 
+def longtest(conds):
+    """和網頁「長期驗證過的組合」完全相同的條件 → 用那邊的成績；不是就回傳 ""。
+
+    週樣本一律算抱 20 日，和處置股「抱到最後一天」的用法不同，拿來附在通知裡會誤導。
+    """
+    d = bb._jload("screener_longtest.json") or {"sets": []}
+    s = next((s for s in d["sets"] if parse_conds(s["sc"]) == conds), None)
+    if not s:
+        return ""
+    unit = "每次" if s["per"] == "trade" else "每年"
+    gain = "／".join(f"{p['ex']:+.1f}" for p in s["periods"])
+    span = "／".join(x.split()[0] for x in d["labels"])
+    return f"長期驗證：{s['how']}，{unit}平均比全部股票 {gain}%（{span}，已扣成本）\n⚠️ {s['brief']}"
+
+
 def record(today, conds):
-    """這組條件過去的成績，一行。"""
+    """這組條件過去的成績。"""
+    conds = parse_conds(",".join(conds))
+    if known := longtest(conds):
+        return known
     h = bb._jload("screener_history.json")
     if not h or h["ver"] != screener.VER:
         return ""
