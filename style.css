@@ -1219,6 +1219,26 @@ th:has(> .th-sort-btn) { padding: 0; }
 /* 選股分頁（表格沿用庫藏股的 .bb-table） */
 .sc-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 0.8rem; }
 .sc-actions { display: flex; gap: 0.4rem; }
+/* 選股：長期驗證過的組合 */
+.sc-long { margin-bottom: 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--glass-border); }
+.sc-long .inst-h3 { margin: 0.4rem 0 0.6rem; }
+.sc-long .inst-h3 small { margin-left: 0.4rem; color: var(--text-secondary); font-weight: 400; }
+.sc-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.6rem; }
+.sc-set-box { display: flex; flex-direction: column; }
+.sc-set-box .inst-note { margin: 0.4rem 0.2rem 0; }
+.sc-set { flex: 1; display: grid; width: 100%; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; align-items: center; padding: 0.7rem 0.9rem; border: 1px solid var(--glass-border); border-radius: 0.8rem; background: rgba(15, 23, 42, 0.35); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.sc-set:hover { border-color: #60a5fa; }
+.sc-set:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.sc-set[aria-pressed="true"] { border-color: #60a5fa; box-shadow: inset 0 0 0 2px #60a5fa; background: rgba(59, 130, 246, 0.16); }
+.sc-set > small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.5; }
+.sc-set-nums { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; }
+.sc-set-nums small { color: var(--text-secondary); font-size: 0.72rem; }
+.sc-set-nums small:first-child { display: block; }
+.sc-set-nums i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-long details { margin-top: 0.7rem; }
+.sc-long .sc-warn { font-weight: 400; }
+.sc-disp { color: #fbbf24; }
+.sc-long summary { cursor: pointer; font-size: 0.88rem; line-height: 1.8; }
 .sc-clear { cursor: pointer; font-family: inherit; }
 .sc-record { margin-top: 0.9rem; padding: 0.2rem 0.9rem 0.6rem; border: 1px solid var(--glass-border); border-radius: 0.8rem; background: rgba(15, 23, 42, 0.35); }
 .sc-record-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }

@@ -159,6 +159,8 @@ def stock_line(r):
         s.append(f"投信 {r['trustPct']:.1f}%")
     if r["bb"]:
         s.append(f"庫藏股到 {r['bb'][1][5:].replace('-', '/')}")
+    if r.get("disp"):
+        s.append(f"處置到 {r['disp'][5:].replace('-', '/')}")
     return "｜".join(s)
 
 

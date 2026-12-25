@@ -2074,6 +2074,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let scRoute = null;                    // 網址帶來、資料還沒載入所以還沒套用的條件
     let scSweepId = null;                  // 「換個門檻會怎樣」看哪個條件
     const scTried = new Set();             // 這次開頁試過哪些組合
+    let scLong = null;                     // 長期驗證過的組合（screener_longtest.json）
 
     // sel＝[[第幾個條件, 第幾級門檻, 是不是「大於等於」], …] 的歷史成績，和 screener.py 的 score() 同一套算法（tests/test_screener.py 會核對兩邊）。
     // rows：每週一列 [日期, 大盤報酬, 各條件的級數字串, 各股報酬]，報酬單位 0.1%；days＝抱幾天，相鄰幾週的持有期間重疊，所以 t 用 Newey-West。
@@ -2184,15 +2185,50 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const count = j => scData.list.filter(r => scHit(r.q, [...others, [c, j]].map(([x, k]) => scPick(x, k)))).length;
         return `<details class="sc-sweep" ${scSweepOpen ? 'open' : ''}><summary><b>換個門檻會怎樣</b><span>${note}</span></summary>
-            ${nums.length > 1 ? `<div class="inst-seg sc-sweep-seg" aria-label="看哪個條件">${nums.map(x => `<button type="button" data-sweep="${x.id}" class="${x === c ? 'active' : ''}">${instEsc(x.pre.replace(/[ ≥]+$/, ''))}</button>`).join('')}</div>` : ''}
+            ${nums.length > 1 ? `<div class="inst-seg sc-sweep-seg" aria-label="看哪個條件">${nums.map(x => `<button type="button" data-sweep="${x.id}" class="${x === c ? 'active' : ''}">${instEsc(x.pre.replace(/[ ≥≤]+$/, ''))}</button>`).join('')}</div>` : ''}
             <div class="table-container"><table class="inst-table bb-table">
-                <thead><tr><th scope="col">${instEsc(c.pre.replace(/[ ≥]+$/, ''))}</th><th scope="col" class="align-right">今天</th><th scope="col" class="align-right inst-hide-sm">平均每週</th><th scope="col" class="align-right">比全部股票</th><th scope="col" class="align-right">前半 / 後半</th><th scope="col" class="align-right">判讀</th></tr></thead>
+                <thead><tr><th scope="col">${instEsc(c.pre.replace(/[ ≥≤]+$/, ''))}</th><th scope="col" class="align-right">今天</th><th scope="col" class="align-right inst-hide-sm">平均每週</th><th scope="col" class="align-right">比全部股票</th><th scope="col" class="align-right">前半 / 後半</th><th scope="col" class="align-right">判讀</th></tr></thead>
                 <tbody>${rows.map(({ j, s, kind, ok }) => `<tr class="${j === now ? 'sc-now' : ''}">
                     <td><button type="button" class="stock-link" data-step="${j}" data-for="${c.id}" ${j === now ? 'aria-current="true"' : ''}>${scStep(c, j)}</button>${j === now ? ' <small>目前</small>' : ''}</td>
                     <td class="align-right">${count(j)} 檔</td><td class="align-right inst-hide-sm">${s.k ? `${s.n.toFixed(0)} 檔` : '—'}</td>
                     <td class="align-right ${ok ? instCls(s.ex) : 'inst-zero'}">${scPct(s.ex)}</td><td class="align-right inst-zero">${s.k ? `${scPct(s.a)} / ${scPct(s.b)}` : '—'}</td>
                     <td class="align-right sc-${kind}">${scKindText(kind, s)}</td></tr>`).join('')}</tbody></table></div>
             <p class="inst-note">其他勾選的條件不變，只換這一個。點門檻可以直接套用。</p></details>`;
+    };
+
+    // 長期驗證過的組合：用 2011 年以來的官方資料在本機跑出來的研究結果，不在每日排程裡，所以是固定數字；「今天幾檔」才是即時的
+    const scLongSel = set => set.sc.split(',').map(p => { const [id, v] = p.split(':'), c = scCond(id); return [c, c?.steps.indexOf(Number(v)) ?? -1]; });
+    const scLongUsable = set => scLongSel(set).every(([c, j]) => c?.from && j >= 0);
+    const scLongNow = () => scLong?.sets.find(set => { const sel = scLongSel(set); return sel.length === scSel.size && sel.every(([c, j]) => scSel.has(c?.id) && scThr[c.id] === j); });
+    const scRenderLong = () => {
+        const box = document.getElementById('sc-long');
+        const sets = (scLong?.sets || []).filter(scLongUsable);
+        box.hidden = !sets.length;
+        if (!sets.length) return;
+        const open = box.querySelector('details')?.open, now = scLongNow();
+        const num = (p, set) => `<i class="${instCls(p.ex)}">${scPct(p.ex)}</i> <small>${set.per === 'year' ? '每年' : '每次'}</small>`;
+        box.innerHTML = `
+            <h3 class="inst-h3">長期驗證過的組合 <small>${instEsc(scLong.span)}</small></h3>
+            <p class="inst-note">點一下就套用。數字是比「同一天全部股票」多賺多少，已扣買賣成本。最右邊那期是條件全部定案後才打開來看的，最接近真實情況。</p>
+            <div class="sc-sets">${sets.map(set => {
+                const n = scData.list.filter(r => scHit(r.q, scLongSel(set).map(([c, j]) => scPick(c, j)))).length;
+                return `<div class="sc-set-box"><button type="button" class="sc-set" data-long="${set.id}" aria-pressed="${set === now}">
+                    <b>${instEsc(set.name)}</b><span class="badge">今天 ${n} 檔</span>
+                    <small>${scLongSel(set).map(([c, j]) => instEsc(scText(c, j))).join('、')}</small>
+                    <span class="sc-set-nums">${set.periods.map((p, i) => `<span><small>${instEsc(scLong.labels[i])}</small>${num(p, set)}</span>`).join('')}</span>
+                </button><p class="inst-note">${instEsc(set.how)}。<span class="sc-warn">${instEsc(set.warn)}</span></p></div>`;
+            }).join('')}</div>
+            <details ${open ? 'open' : ''}><summary><b>逐年成績與作法</b></summary>
+                <div class="table-container" role="region" aria-label="長期驗證逐年成績" tabindex="0"><table class="inst-table bb-table">
+                    <thead><tr><th scope="col">年</th>${sets.map(set => `<th scope="col" class="align-right">${instEsc(set.name)}${set.per === 'year' ? '' : '<small>每次比全部股票多</small>'}</th>`).join('')}<th scope="col" class="align-right">全部股票</th><th scope="col" class="align-right">大盤含息</th></tr></thead>
+                    <tbody>${scLong.years.map((y, i) => `<tr><td>${y.y}${y.note ? `<small>${instEsc(y.note)}</small>` : ''}</td>${sets.map(set => {
+                        const v = set.years[i], won = v > (set.per === 'year' ? y.all : 0);
+                        return `<td class="align-right ${won ? 'inst-strong' : 'inst-zero'}">${scPct(v)}</td>`;
+                    }).join('')}<td class="align-right inst-zero">${scPct(y.all)}</td><td class="align-right inst-zero">${scPct(y.mk)}</td></tr>`).join('')}</tbody>
+                </table></div>
+                <p class="inst-note">粗體＝那年贏過全部股票。</p>
+                ${scLong.notes.map(t => `<p class="inst-note">${instEsc(t)}</p>`).join('')}
+            </details>`;
     };
 
     const scRenderRecord = () => {
@@ -2231,7 +2267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const two = (v, text, sub) => v == null ? '<td class="align-right inst-zero">—' : `<td class="align-right">${text}${sub == null ? '' : `<small class="${instCls(sub[0])}">${sub[1]}</small>`}`;
         const code = stockBtn(r.code, 'trust-code');
         tr.innerHTML = `
-            <td>${code}<span class="bb-name">${instEsc(r.name)}</span>${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${r.bb ? '<span class="inst-tag bb-cancel sc-only-sm">庫藏股</span>' : ''}<small>${r.close ?? '—'}</small></td>
+            <td>${code}<span class="bb-name">${instEsc(r.name)}</span>${r.mkt ? '<span class="inst-tag">櫃</span>' : ''}${r.bb ? '<span class="inst-tag bb-cancel sc-only-sm">庫藏股</span>' : ''}${r.disp ? `<span class="inst-tag sc-disp">處置到 ${trustMd(r.disp)}</span>` : ''}<small>${r.close ?? '—'}</small></td>
             ${r.ret20 == null ? '<td class="align-right inst-zero">—</td>' : instCell(r.ret20, r.ret20.toFixed(1) + '%')}
             <td class="align-right inst-hide-sm">${r.high60 == null ? '—' : r.high60.toFixed(1) + '%'}</td>
             <td class="align-right inst-hide-sm">${r.value.toLocaleString('zh-TW', { maximumFractionDigits: 1 })}</td>
@@ -2291,10 +2327,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="table-container" role="region" aria-label="每個條件單獨的成績" tabindex="0"><table class="inst-table bb-table">
                 <thead><tr><th scope="col">條件</th><th scope="col" class="align-right">比全部股票</th><th scope="col" class="align-right">前半段</th><th scope="col" class="align-right">後半段</th><th scope="col" class="align-right inst-hide-sm">t 值</th><th scope="col" class="align-right inst-hide-sm">週數</th><th scope="col" class="align-right">判讀</th></tr></thead>
                 <tbody>${body}</tbody></table></div>
-            <p class="inst-note">各條件的資料起點不同（主動 ETF 從 2026/4、千張大戶從 2026/7、大股東申報從 2026/9），不能直接互比。庫藏股另有 2015 年以來的檢驗，樣本多得多，請以「庫藏股」分頁的結論為準。</p>`;
+            <p class="inst-note">各條件的資料起點不同（主動 ETF 從 2026/4、千張大戶從 2026/7、大股東申報從 2026/9），不能直接互比。庫藏股另有 2015 年以來的檢驗，樣本多得多，請以「庫藏股」分頁的結論為準；營收與處置股有 2011 年以來的檢驗，看最上面「長期驗證過的組合」。</p>`;
     };
 
-    const scUpdate = () => { scLimit = 30; scRender(); scRenderRecord(); writeRoute(); };
+    const scUpdate = () => { scLimit = 30; scRender(); scRenderRecord(); scRenderLong(); writeRoute(); };
     const scSyncBoxes = () => {
         document.querySelectorAll('#sc-groups input').forEach(b => { b.checked = scSel.has(b.value); });
         document.querySelectorAll('#sc-groups select').forEach(b => { b.value = scThr[b.dataset.thr]; });
@@ -2342,6 +2378,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('sc-update-time').textContent = `資料日期 ${d.date}；條件可複選，要同時符合；數字可以改` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
             scRender();
             scRenderRecord();
+            if (scLong) scRenderLong();
+            else fetch(`screener_longtest.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(l => { scLong = l; scRenderLong(); }).catch(() => {});
             writeRoute();                                  // 從別處帶條件過來時，資料還沒到就先勾好了，網址這時才補得上
             if (scHist) return;
             fetch(`screener_history.json?t=${Date.now()}`, { cache: 'no-store' }).then(json)
@@ -2379,6 +2417,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (e.target.checked) scSweepId = e.target.value;
         }
         scUpdate();
+    });
+    document.getElementById('sc-long')?.addEventListener('click', e => {
+        const set = scLong?.sets.find(x => x.id === e.target.closest('[data-long]')?.dataset.long);
+        if (!set) return;
+        if (set === scLongNow()) scSel.clear();                   // 再按一次＝取消
+        else { scSel = new Set(); for (const [c, j] of scLongSel(set)) { scSel.add(c.id); scThr[c.id] = j; } }
+        scSyncBoxes();
+        scUpdate();
+        scRenderEach();
+        document.querySelector(`#sc-long [data-long="${set.id}"]`)?.focus();
     });
     document.getElementById('sc-stats')?.addEventListener('click', e => {
         const b = e.target.closest('button');

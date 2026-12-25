@@ -13,14 +13,15 @@ screener.py — 網頁「選股」分頁：全市場每檔股票符合哪些條�
 
 不偷看未來
   條件只用當天晚上已經公布的資料，報酬從「隔一個交易日收盤」買進算起。
-  海外型主動 ETF 的持股晚一天公布 → 往後挪一天；集保大戶資料週五結算、週六公布 → 下週才算數。
+  海外型主動 ETF 的持股晚一天公布 → 往後挪一天；集保大戶資料週五結算、週六公布 → 下週才算數；
+  月營收固定等次月 10 日公布期限過後的下一個交易日才換月（revenue.py）。
 
 範圍與限制
   只列近 20 日平均成交值 1 千萬元以上的上市櫃普通股；今天已下市的公司不在名單裡，歷史成績會略偏樂觀。
   報酬是還原股價，未扣交易成本（來回約 0.585%）。
 
 資料：price_cache/trust_hold/（還原股價、投信估計持股，trust_holding_rank.py 產生）、institutional/、snapshots/、
-      buyback_history.json，以及另外兩個專案的網站資料（大戶籌碼、大股東申報；抓不到就用上一份）。
+      buyback_history.json、公開資訊觀測站月營收、交易所處置股，以及另外兩個專案的網站資料（大戶籌碼、大股東申報；抓不到就用上一份）。
 """
 import argparse
 import bisect
@@ -38,7 +39,9 @@ import pandas as pd
 import requests
 
 import buyback as bb
+import disposal
 import etf_registry
+import revenue
 import stock_splits as ss
 import trust_holding_rank as th
 import tw_prices
@@ -72,6 +75,12 @@ CONDS = [Cond(*c) for c in (
     ("tr3", "法人", "投信連買 ≥ ", " 天", "", "", "ge", (2, 3, 4, 5, 6, 7, 8, 10, 15, 20), 3),
     ("frUp", "法人", "外資近 20 日買超 ≥ 股本 ", PCT, "", "", "ge", (*FLOW, 7, 10), .5),
     ("fr3", "法人", "外資連買 ≥ ", " 天", "", "", "ge", (2, 3, 4, 5, 6, 7, 8, 10, 15, 20), 3),
+    ("rev3", "營收", "近 3 月營收年增 ≥ ", PCT, "", "近 3 個月合計和去年同期比；每月 10 日公布期限後換成新的月份", "ge", (0, 5, 10, 15, 20, 30, 50, 100), 10),
+    ("revAcc", "營收", "營收加速 ≥ ", " 個百分點", "", "近 3 月年增率比近 12 月年增率高多少，越高代表成長越來越快", "ge", (0, 3, 5, 8, 10, 15, 20), 5),
+    ("rev6", "營收", "近 6 月營收年增 ≥ ", PCT, "", "", "ge", (0, 5, 10, 15, 20, 30, 50), 10),
+    ("rev1", "營收", "單月營收年增 ≥ ", PCT, "", "最新一個月和去年同月比", "ge", (0, 10, 20, 30, 50, 100), 20),
+    ("revCalm", "營收", "營收年增起伏 ≤ ", " 個百分點", "", "前 12 個月單月年增率的標準差；越小代表成長越穩定，不是單月衝高", "le", (10, 15, 20, 25, 30, 50), 20),
+    ("disp", "處置股", "處置中，離出關還有 ≥ ", " 個交易日", "", "交易所公布的處置有價證券；當天晚上公布、隔天才開始的也算", "ge", tuple(range(1, 11)), 4),
     ("big", "大戶", "千張大戶增加 ≥ ", " 個百分點", "", "持股比例和 4 週前比", "ge", (.25, .5, 1, 1.5, 2, 3, 5, 10), 1),
     ("ma60", "股價", "高於季線 ≥ ", PCT, "", "收盤價和 60 日均線比；0% 就是站上季線", "ge", (0, 2, 5, 10, 15, 20, 30, 50), 0),
     ("strong", "股價", "近 60 日漲幅排前 ", PCT, "", "", "le", (5, 10, 15, 20, 25, 30, 40, 50), 30),
@@ -270,6 +279,10 @@ class Data:
         self.load_buyback()
         self.load_chips()
         self.load_insider()
+        self.revenue = revenue.tables(self.days, codes)              # 月營收（revenue.py）；沒有快取時是空的，對應條件就不列出
+        rows = disposal.load()["rows"]
+        self.disposal = disposal.left(self.days, codes, rows) if rows else None
+        self.disposal_now = disposal.ending(self.last, rows)         # {代號: 處置最後一天}
 
     def rebase(self, df):
         """各日股數換成最新基準（配股、分割前的股數乘倍數）。"""
@@ -383,6 +396,9 @@ def features(x):
     out["notCrowded"] = etfs.where(out["calm"].reindex(etfs.index) > 70, 0)          # 波動不高的當成 0 檔，一定不擁擠
     if x.insider is not None:
         out["noInsider"] = x.insider
+    if x.disposal is not None:
+        out["disp"] = x.disposal
+    out.update(x.revenue)
     return {k: f.round(9) for k, f in out.items()}                   # 去掉浮點誤差，剛好等於門檻的才不會忽上忽下
 
 
@@ -403,8 +419,8 @@ def default_mask(q):
 
 # ── 輸出 ────────────────────────────────────────────────────
 ROW_COLS = ["code", "name", "mkt", "q", "close", "ret20", "high60", "value", "cap", "etfs", "etfNet",
-            "trustPct", "trust20", "foreign20", "big", "bigChg", "bb"]
-#  q 各條件的級數（一個條件一個字元）；ret20/high60 %；value 日均成交（億）；cap 億；etfNet 近 20 日張；trust20/foreign20 佔股本 %；bb [目的, 期滿日, 預定佔股本%]
+            "trustPct", "trust20", "foreign20", "big", "bigChg", "bb", "disp"]
+#  q 各條件的級數（一個條件一個字元）；ret20/high60 %；value 日均成交（億）；cap 億；etfNet 近 20 日張；trust20/foreign20 佔股本 %；bb [目的, 期滿日, 預定佔股本%]；disp 處置最後一天
 
 
 def today_rows(x, feats):
@@ -418,7 +434,7 @@ def today_rows(x, feats):
     return [[c, x.uni[c]["name"], int(x.uni[c]["market"] != "上市"), k, close.get(c) or num(x.close.loc[d, c], 2),
              num(at(x.ret20, c) * 100, 1), num(at(x.high60, c) * 100, 1), num(at(x.value, c) / 1e8, 2), num(at(x.cap, c), 0),
              int(at(x.etfs, c) or 0), num((at(x.etf_net, c) or 0) / 1000, 0), num(at(x.trust_pct, c), 1), num(t20[c], 2), num(f20[c], 2),
-             num(at(x.chips, c), 1), num(at(x.chips_chg, c), 1), x.bb_now.get(c)] for c, k in zip(codes, q)]
+             num(at(x.chips, c), 1), num(at(x.chips_chg, c), 1), x.bb_now.get(c), x.disposal_now.get(c)] for c, k in zip(codes, q)]
 
 
 def sample_days(days):
@@ -501,6 +517,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     warnings.filterwarnings("ignore", category=RuntimeWarning)       # 全空的列取平均
     try:
+        revenue.refresh()
+        disposal.refresh()
         x = Data()
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"選股資料更新失敗，保留上一份：{type(e).__name__} {e}")

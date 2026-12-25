@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-25（`python -m pytest -q tests` → 258 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-25（`python -m pytest -q tests` → 272 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -32,6 +32,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 公開資訊觀測站 ─buyback.py───────▶ buyback.json（正在實施的庫藏股）＋buyback_history.json（2000 年起全部案件）
 本機 top10_shareholders 專案 ─bigholder_export.py▶ bigholder.json（大量持股申報，持股 >5%）
+公開資訊觀測站月營收 ─revenue.py──▶ price_cache/revenue/；交易所處置公告 ─disposal.py─▶ price_cache/disposal.json（都只給選股用，不進 git）
 以上全部 ─screener.py────────────▶ screener.json（每檔股票符合哪些選股條件）＋screener_history.json（每週樣本，網頁算歷史成績）
             ─stock_pages.py─────────▶ stock/<代號末兩碼>.json（個股頁：一檔股票的 ETF、法人、大戶、庫藏股、申報）
 被動 ETF 官網 ─passive_holdings.py▶ passive_snapshots/<日>.json（規模>=500 億的 15 檔）
@@ -61,6 +62,9 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
 | `buyback.py` | 庫藏股：網頁「庫藏股」分頁與歷史資料庫（只增不刪）。`active_on(日期)` 回傳當天已公告、還在買回期間的案件，回測／選股用 |
 | `screener.py` | 網頁「選股」分頁。條件定義只有一份（`CONDS` 的門檻清單＋`features()` 的數值），今天的清單和歷史成績共用；`--report` 印每個條件的成績。改 `CONDS` 會自動重算歷史樣本；只改 `features()` 的算法要自己跑 `--history` |
+| `revenue.py` | 每月營收（公開資訊觀測站）→ 選股的營收條件。固定從次月 10 日期限後的下一個交易日才換月；快取 `price_cache/revenue/`。`python revenue.py 2383` 印某檔 |
+| `disposal.py` | 處置股：誰在處置、還有幾個交易日出關 → 選股的處置條件；快取 `price_cache/disposal.json` |
+| `screener_longtest.json` | 網頁「長期驗證過的組合」的固定數字，由本機研究程式（`price_cache/longtest/`）產生，不在排程裡。作法、結果與淘汰清單見 `選股回測紀錄.md`；**再找新條件前先看它，別重測已淘汰的** |
 | `stock_pages.py` | 網頁「個股頁」的資料（`stock/`，100 包＋`index.json`）；`python stock_pages.py 2383` 印某檔。特徵和 `screener.Data` 共用 |
 | `screener_alert.py` | 使用者存的選股條件有新股票符合就發 Telegram（晚間那輪呼叫）。條件在本機的 `screener_watch.json`，**私人設定，不可提交，也不要寫進文件或 commit** |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
@@ -77,7 +81,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（258 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（272 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -245,5 +249,6 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 | **本檔 `AGENTS.md`** | 快速上手、SOP、地雷 |
 | `交接文件.md` | 完整規格：各 ETF 資料來源細節、Sheets 欄位、`data_*.json` 格式、Telegram 格式、重構與 golden master 說明、FAQ 大表（用 Grep 找關鍵字，別整份讀） |
 | `更新紀錄.md` | 每次改動的來龍去脈（為什麼這樣設計、驗證結果）；由新到舊 |
+| `選股回測紀錄.md` | 2011–2026 選股條件與台股事件的長期回測：方法、過關與淘汰的條件 |
 | `.claude/skills/*/SKILL.md` | 兩個分析 skill 的操作手冊 |
 | 各 `.py` 檔頭 docstring | 該模組的設計理由與用法（這個專案的 docstring 寫得很完整，改之前先讀） |

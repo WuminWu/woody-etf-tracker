@@ -216,3 +216,16 @@ def test_holiday_quotes_are_dropped(monkeypatch, tmp_path):
     monkeypatch.setattr(sc, "listed_since", dict)
     c, amount, twii = sc.load_prices([])
     assert list(c.index) == list(amount.index) == list(twii.index) == ["2026-10-21", "2026-10-22", "2026-10-27"]
+
+
+def test_long_term_sets_use_real_thresholds():
+    """網頁「長期驗證過的組合」：條件與門檻都要是選單裡有的，逐年數字要對得上年份。"""
+    d = json.loads(read("screener_longtest.json"))
+    assert len({s["id"] for s in d["sets"]}) == len(d["sets"])
+    for s in d["sets"]:
+        for part in s["sc"].split(","):
+            cid, value = part.split(":")
+            assert float(value) in cond(cid)[1].steps, part
+        assert len(s["years"]) == len(d["years"]) and len(s["periods"]) == len(d["labels"]) and s["per"] in ("year", "trade")
+        assert s["how"] and s["warn"]                                   # 每一組都要寫怎麼用、有什麼但書
+    assert "screener_longtest.json" in read("build_site.py")
