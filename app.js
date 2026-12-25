@@ -527,6 +527,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         return null;
     };
 
+    // 配息卡：下次除息日有官方公告就用公告的，沒有才用設定的月份推估；下面一行是近一年實際配了多少
+    const showDist = async (etfId, distCfg) => {
+        const el = document.getElementById('stat-dist-next');
+        const perf = await perfReady;
+        if (etfId !== currentEtfId || currentDate !== 'latest') return;      // 等資料的時候已經切走
+        const lines = [];
+        const next = perf?.next?.[etfId];
+        const guess = distCfg && getNextDivDate(distCfg.distMonths, distCfg.distDay);
+        if (next) lines.push(`下次除息 ${next[0].replaceAll('-', '/')}（${next[1] ? `${next[1]} 元` : '金額待公告'}）`);
+        else if (guess) lines.push(`下次除息約 ${guess.getFullYear()}/${guess.getMonth() + 1}/${guess.getDate()}（推估）`);
+        const from = perf && `${perf.asof.slice(0, 4) - 1}${perf.asof.slice(4)}`;
+        const paid = (perf?.div?.[etfId] || []).filter(d => d[0] > from);
+        if (paid.length) lines.push(`近一年配 ${paid.length} 次，共 ${+paid.reduce((t, d) => t + d[1], 0).toFixed(3)} 元`);
+        el.innerHTML = lines.join('<br>');
+    };
+
     const etfSelector = document.getElementById('etf-selector');
     etfSelector.innerHTML = ETF_REGISTRY.map(e => `<option value="${e.code}">${e.code} ${e.fullName}</option>`).join('');
     const initialEtf = (parseRoute().etf || '').toUpperCase();
@@ -686,7 +702,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         navStr = ` &nbsp;|&nbsp; <span title="${esc(tip)}">淨值 ${Number(meta.nav).toFixed(2)}（${p >= 0 ? '溢價' : '折價'} `
                             + `<span style="color:${big ? '#f59e0b' : 'inherit'};font-weight:${big ? 700 : 600};">${Math.abs(p).toFixed(2)}%</span>）</span>`;
                     }
-                    elSubtitle.innerHTML = `<i class="fa-solid fa-user-tie"></i> 經理人：${esc(meta.manager)}${priceStr}${navStr} &nbsp;|&nbsp; <i class="fa-solid fa-chart-line"></i> 今年以來(YTD)績效：<span style="color:${meta.ytd >= 0 ? '#ff4d4d' : '#4ade80'};font-weight:bold;">${meta.ytd > 0 ? '+' : ''}${esc(meta.ytd)}%</span>`;
+                    elSubtitle.innerHTML = `<i class="fa-solid fa-user-tie"></i> 經理人：${esc(meta.manager)}${priceStr}${navStr} &nbsp;|&nbsp; <i class="fa-solid fa-chart-line"></i> ${meta.priceDate && meta.priceDate.slice(0, 4) !== String(new Date().getFullYear()) ? `${meta.priceDate.slice(0, 4)} 全年` : '今年以來(YTD)'}含息績效：<span style="color:${meta.ytd >= 0 ? '#ff4d4d' : '#4ade80'};font-weight:bold;">${meta.ytd > 0 ? '+' : ''}${esc(meta.ytd)}%</span>`;
                 }
                 // badge removed
                 const elLastUpdate = document.getElementById('last-update-time');
@@ -797,27 +813,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 // 配息資訊
                 showRisk(etfId);
-                const elDistFreq = document.getElementById('stat-dist-freq');
-                const elDistNext = document.getElementById('stat-dist-next');
                 const distCfg = ETF_DIST[etfId];
-                if (elDistFreq && distCfg) {
-                    elDistFreq.textContent = distCfg.distFreq;
-                    if (elDistNext) {
-                        const nextDate = getNextDivDate(distCfg.distMonths, distCfg.distDay);
-                        if (nextDate) {
-                            const y = nextDate.getFullYear();
-                            const m = nextDate.getMonth() + 1;
-                            const d = nextDate.getDate();
-                            elDistNext.textContent = `下次配息日 ${y}/${m}/${d}`;
-                        } else {
-                            elDistNext.textContent = '';
-                        }
-                    }
-                } else {
-                    // 無配息設定：重設卡片，避免沿用前一檔 ETF 的值
-                    if (elDistFreq) elDistFreq.textContent = '待確認';
-                    if (elDistNext) elDistNext.textContent = '';
-                }
+                document.getElementById('stat-dist-freq').textContent = distCfg ? distCfg.distFreq : '待確認';
+                showDist(etfId, distCfg);
 
                 applySortAndRender();
             })
@@ -852,92 +850,121 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadData(etfSelector.value);
     refreshDatePicker(etfSelector.value);
 
-    // ── YTD Ranking ────────────────────────────────────────────
+    // ── 績效排名（performance.json：官方收盤價＋配息再投入）──────────
     const ALL_ETFS = ETF_REGISTRY.map(e => ({ id: e.code, name: e.name }));
+    const perfReady = fetch('performance.json', { cache: 'no-cache' })
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+    const signPct = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+    const upDown = v => v >= 0 ? '#ff4d4d' : '#4ade80';
 
-    // ── TWII Amplitude Panel ───────────────────────────────────
-    const loadYtdRanking = () => {
-        fetch('data_index.json', { cache: 'no-cache' })
-            .then(r => r.ok ? r.json() : null)
-            .then(idx => {
-                if (idx?.twii_ytd != null) {
-                    const val = parseFloat(idx.twii_ytd);
-                    const sign = val >= 0 ? '+' : '';
-                    const color = val >= 0 ? '#ff4d4d' : '#4ade80';
-                    document.getElementById('twii-ytd-display').innerHTML =
-                        `(加權指數績效 <span style="color:${color};font-weight:700">${sign}${val.toFixed(2)}%</span>)`;
-                }
-            })
-            .catch(() => {});
+    perfReady.then(perf => {
+        const list = document.getElementById('ytd-ranking-list');
+        if (!perf) {
+            list.textContent = '績效資料暫時讀不到，請稍後重新整理。';
+            return;
+        }
+        // ETF 下拉選單依基金規模（億）由大到小重排，保留目前選取
+        const cur = etfSelector.value;
+        [...etfSelector.options]
+            .sort((a, b) => (perf.aum[b.value] || 0) - (perf.aum[a.value] || 0))
+            .forEach(o => etfSelector.appendChild(o));
+        etfSelector.value = cur;
 
-        Promise.all(ALL_ETFS.map(etf =>
-            fetch(`data_${etf.id}.json`, { cache: 'no-cache' })
-                .then(r => r.ok ? r.json() : null)
-                .then(data => data ? { id: etf.id, name: etf.name, ytd: parseFloat(data.meta.ytd), etfPrice: data.meta.etfPrice, aum: data.meta.totalMarketCap || 0 } : null)
-                .catch(() => null)
-        )).then(results => {
-            // ETF 下拉選單依基金規模（億）由大到小重排，保留原完整名稱與目前選取
-            const sel = document.getElementById('etf-selector');
-            if (sel) {
-                const aumMap = {};
-                results.filter(Boolean).forEach(r => { aumMap[r.id] = r.aum; });
-                const cur = sel.value;
-                [...sel.options]
-                    .sort((a, b) => (aumMap[b.value] || 0) - (aumMap[a.value] || 0))
-                    .forEach(o => sel.appendChild(o));
-                sel.value = cur;
-            }
+        // 跨年後、新年第一個收盤價還沒進來之前，「今年以來」其實是去年全年
+        const lastYear = perf.asof.slice(0, 4) !== String(new Date().getFullYear());
+        const labelOf = p => p.key === 'ytd' && lastYear ? `${perf.asof.slice(0, 4)} 全年` : p.label;
 
-            const valid = results.filter(Boolean)
-                .sort((a, b) => b.ytd - a.ytd);
-
-            const rankStyles = [
-                { bg: 'linear-gradient(135deg,#f59e0b,#d97706)', color: '#fff', shadow: '0 2px 8px rgba(245,158,11,0.5)' },
-                { bg: 'linear-gradient(135deg,#94a3b8,#64748b)', color: '#fff', shadow: '0 2px 8px rgba(148,163,184,0.4)' },
-                { bg: 'linear-gradient(135deg,#cd7c2f,#a16207)', color: '#fff', shadow: '0 2px 8px rgba(205,124,47,0.4)' },
-            ];
-            const list = document.getElementById('ytd-ranking-list');
-            list.innerHTML = valid.map((etf, i) => {
-                const sign = etf.ytd >= 0 ? '+' : '';
-                const color = etf.ytd >= 0 ? '#ff4d4d' : '#4ade80';
-                const rs = rankStyles[i];
-                const rankBadge = rs
-                    ? `<span class="ytd-rank-badge" style="background:${rs.bg};color:${rs.color};box-shadow:${rs.shadow};">${i + 1}</span>`
-                    : `<span class="ytd-rank-num">${i + 1}</span>`;
-                const isTop3 = i < 3 ? 'ytd-item-top3' : '';
-                return `
-                    <div class="ytd-item ${isTop3} ${etf.id === etfSelector.value ? 'ytd-item-active' : ''}" data-etf="${etf.id}">
-                        ${rankBadge}
-                        <span class="ytd-etf-id">${etf.id}</span>
-                        <span class="ytd-etf-name">${etf.name}</span>
-                        <span class="ytd-value" style="color:${color}">${sign}${etf.ytd.toFixed(2)}%</span>
-                    </div>`;
-            }).join('');
-
-            // Click to switch ETF
-            const ytdToggle = document.getElementById('ytd-toggle');
-            if (ytdToggle && valid.length > 5) {
-                const sync = () => {
-                    const open = !list.classList.contains('ytd-collapsed');
-                    ytdToggle.ariaExpanded = String(open);
-                    ytdToggle.textContent = open ? '收合，只看前 5 名' : `展開全部 ${valid.length} 檔`;
-                };
-                ytdToggle.onclick = () => { list.classList.toggle('ytd-collapsed'); sync(); };
-                ytdToggle.hidden = false;
-                sync();
-            }
-
-            list.querySelectorAll('.ytd-item').forEach(el => {
-                el.addEventListener('click', () => {
-                    // 走 change 事件：載入持股、更新日期下拉、標示選取、同步網址 hash 都在那裡
-                    etfSelector.value = el.dataset.etf;
-                    etfSelector.dispatchEvent(new Event('change'));
-                });
+        // 每檔一個按鈕，建一次；切換期間只改數字、搬位置（重建會丟掉焦點，也沒辦法做移動動畫）
+        list.innerHTML = '';
+        const items = ALL_ETFS.filter(e => perf.r[e.id]).map(e => {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'ytd-item';
+            el.dataset.etf = e.id;
+            el.classList.toggle('ytd-item-active', e.id === etfSelector.value);
+            el.innerHTML = `<span class="ytd-rank"></span><span class="ytd-etf-id">${e.id}</span>
+                <span class="ytd-etf-name">${esc(e.name)}</span><span class="ytd-value"></span>`;
+            el.addEventListener('click', () => {
+                // 走 change 事件：載入持股、更新日期下拉、標示選取、同步網址 hash 都在那裡
+                etfSelector.value = e.id;
+                etfSelector.dispatchEvent(new Event('change'));
             });
+            return { id: e.id, el };
         });
-    };
+        const bench = document.createElement('div');
+        bench.className = 'ytd-item ytd-bench';
+        bench.innerHTML = '<i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="ytd-etf-name">大盤</span><span class="ytd-value"></span>';
 
-    loadYtdRanking();
+        const move = Object.hasOwn(Element.prototype, 'moveBefore')
+            ? el => el.parentNode === list ? list.moveBefore(el, null) : list.append(el)
+            : el => list.append(el);
+        const toggle = document.getElementById('ytd-toggle');
+        let shown = 0;
+        const syncToggle = () => {
+            const open = !list.classList.contains('ytd-collapsed');
+            toggle.ariaExpanded = String(open);
+            toggle.textContent = open ? '收合，只看前 5 名' : `展開全部 ${shown} 檔`;
+            toggle.hidden = shown <= 5;
+        };
+        toggle.onclick = () => { list.classList.toggle('ytd-collapsed'); syncToggle(); };
+
+        const seg = document.getElementById('ytd-seg');
+        seg.innerHTML = perf.periods.map(p => `<button type="button" data-key="${p.key}">${labelOf(p)}</button>`).join('');
+
+        const show = (key, first) => {
+            const p = perf.periods.find(x => x.key === key);
+            const market = perf.bench[key];
+            seg.querySelectorAll('button').forEach(b => {
+                b.classList.toggle('active', b.dataset.key === key);
+                b.setAttribute('aria-pressed', b.dataset.key === key);
+            });
+            const has = items.filter(x => perf.r[x.id][key] != null)
+                .sort((a, b) => perf.r[b.id][key] - perf.r[a.id][key]);
+            const none = items.filter(x => perf.r[x.id][key] == null);
+            const beat = market == null ? 0 : has.filter(x => perf.r[x.id][key] > market).length;
+            const update = () => {
+                has.forEach(({ id, el }, i) => {
+                    const v = perf.r[id][key];
+                    const rank = el.querySelector('.ytd-rank');
+                    rank.className = `ytd-rank ${i < 3 ? `ytd-rank-badge ytd-rank-${i + 1}` : 'ytd-rank-num'}`;
+                    rank.textContent = i + 1;
+                    el.classList.toggle('ytd-item-top3', i < 3);
+                    const val = el.querySelector('.ytd-value');
+                    val.style.color = upDown(v);
+                    val.textContent = signPct(v) + (key === 'ytd' && perf.ipo.includes(id) ? '*' : '');
+                    el.hidden = false;
+                });
+                none.forEach(x => { x.el.hidden = true; });
+                const order = has.map(x => x.el);
+                if (market != null) {
+                    const val = bench.querySelector('.ytd-value');
+                    val.style.color = upDown(market);
+                    val.textContent = signPct(market);
+                    order.splice(beat, 0, bench);         // 插在贏過大盤的後面，一眼看出分界
+                } else bench.remove();
+                [...order, ...none.map(x => x.el)].forEach(move);
+            };
+            const still = first || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // 只在清單自己的範圍做動畫；瀏覽器不支援就直接換。連按時前一段會被中斷，屬正常，不必報錯
+            if (!still && list.startViewTransition) list.startViewTransition(update).ready.catch(() => {});
+            else update();
+            shown = has.length;
+            syncToggle();
+            const summary = market == null ? '' : `${has.length} 檔裡 ${beat} 檔贏過大盤`;
+            document.getElementById('twii-ytd-display').textContent = summary;
+            document.getElementById('ytd-note').textContent =
+                `含息報酬（配息再投入），${p.from} 收盤到 ${p.to} 收盤。大盤是含息的加權股價報酬指數，會比新聞講的加權指數漲幅高。`
+                + (key === 'ytd' && perf.ipo.length ? '* 這年才掛牌，從發行價算起。' : '')
+                + (none.length ? `另有 ${none.length} 檔${key === 'ytd' ? '沒有資料' : '那時還沒掛牌'}，不列。` : '');
+            if (!first) document.getElementById('ytd-status').textContent = `績效排名改為${labelOf(p)}，${summary}`;
+        };
+        seg.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (b) show(b.dataset.key);
+        });
+        show('ytd', true);
+    });
 
     // ── Cross-compare tab ──────────────────────────────────────
     const ETF_LIST = ETF_REGISTRY.map(e => ({ id: e.code, name: e.name }));

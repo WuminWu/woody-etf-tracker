@@ -196,7 +196,7 @@ if ($gitDir) {
 # 回傳 git commit／push 的執行結果，由呼叫端決定要不要記進失敗通報。
 function Publish-Site([int]$pushTimeout = 180) {
     $out = @()
-    git add data_*.json holdings/ data_index.json 2>&1 | Out-Null
+    git add data_*.json holdings/ 2>&1 | Out-Null
     if (Test-Path "history.json")   { git add history.json   2>&1 | Out-Null }
     if (Test-Path "snapshots")      { git add snapshots/     2>&1 | Out-Null }
     if (Test-Path "last_digest.txt"){ git add last_digest.txt 2>&1 | Out-Null }
@@ -209,6 +209,7 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
     if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
     if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
+    if (Test-Path "performance.json") { git add performance.json 2>&1 | Out-Null }   # 首頁績效排名與配息（performance.py；sync_corp_actions.py 也會更新除息）
     if (Test-Path "scale_history") { git add scale_history/ 2>&1 | Out-Null }   # 近一年股價＋基金規模走勢（scale_history.py）
     if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
     if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的
@@ -282,7 +283,6 @@ if ($etfScripts.Count -eq 0) {
 # sync_tw_holidays.py：證交所一公布次年休市日就自動匯入（每天只連線一次）
 # sync_corp_actions.py：官方的配股／分割／減資倍數；爬蟲要靠它換算前一日股數，所以排在爬蟲前（每天只連線一次）
 $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
-    "check_and_update_index.py",
     "update_cost_basis.py",
     "sheets_reconcile.py",          # 試算表對帳：寫入失敗的日子自動補寫（須在 export_snapshots 之前）
     "record_common_actions.py",
@@ -290,6 +290,7 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "export_snapshots.py",
     "etf_reports.py",     # 網頁「每日分析」的個別 ETF 日報／週報（由 snapshots 重算，存 etf_reports/；沒變的檔不改寫）
     "scale_history.py",   # 網頁點「基金規模」的近一年走勢圖資料：官方收盤價＋snapshots 的規模 → scale_history/（沒變的檔不改寫）
+    "performance.py",     # 首頁績效排名：各期間含息報酬（讀剛更新的 scale_history/ 收盤價）＋除息紀錄與預告 → performance.json
     # ↓ 執行到這支之前會先把網站推上去（$publishBefore）：通知裡的連結點進去要看得到新資料
     "send_queued_notifications.py", # 本輪暫存的單檔持股更新通知，依基金規模由大到小發送（排在日報之前）
     "big_move_alert.py",   # 3 日內快速建倉／砍倉另發 🚨 警示（讀剛匯出的 snapshots，排在日報之前）

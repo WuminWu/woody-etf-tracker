@@ -41,7 +41,8 @@
   "00983A": "2026-12-23",
   "00989A": "2026-12-23",
   "00986A": "2026-12-23",
-  "00404A": "2026-12-24"
+  "00404A": "2026-12-24",
+  "00998A": "2026-12-23"
  },
  "00980A": {
   "3081": {
@@ -9080,6 +9081,233 @@
    "avgCost": 4800.0,
    "shares": 12000,
    "since": "2026-12-15"
+  }
+ },
+ "00998A": {
+  "UCG IM": {
+   "avgCost": 2894.86,
+   "shares": 180000,
+   "since": "2026-12-23"
+  },
+  "NLY US": {
+   "avgCost": 595.07,
+   "shares": 520000,
+   "since": "2026-12-23"
+  },
+  "BAMI IM": {
+   "avgCost": 510.86,
+   "shares": 600000,
+   "since": "2026-12-23"
+  },
+  "TPEIR GA": {
+   "avgCost": 319.05,
+   "shares": 950000,
+   "since": "2026-12-23"
+  },
+  "AGS BB": {
+   "avgCost": 2720.68,
+   "shares": 90000,
+   "since": "2026-12-23"
+  },
+  "AV/ LN": {
+   "avgCost": 323.15,
+   "shares": 730000,
+   "since": "2026-12-23"
+  },
+  "EUROB GA": {
+   "avgCost": 164.13,
+   "shares": 1400000,
+   "since": "2026-12-23"
+  },
+  "BOCHGR GA": {
+   "avgCost": 365.35,
+   "shares": 610000,
+   "since": "2026-12-23"
+  },
+  "ADM LN": {
+   "avgCost": 1766.89,
+   "shares": 120000,
+   "since": "2026-12-23"
+  },
+  "RITM US": {
+   "avgCost": 284.8,
+   "shares": 690000,
+   "since": "2026-12-23"
+  },
+  "HSX LN": {
+   "avgCost": 877.94,
+   "shares": 200000,
+   "since": "2026-12-23"
+  },
+  "AGN NA": {
+   "avgCost": 284.85,
+   "shares": 600000,
+   "since": "2026-12-23"
+  },
+  "ENX FP": {
+   "avgCost": 6372.44,
+   "shares": 25000,
+   "since": "2026-12-23"
+  },
+  "JPM US": {
+   "avgCost": 10220.74,
+   "shares": 15000,
+   "since": "2026-12-23"
+  },
+  "BLK US": {
+   "avgCost": 37368.76,
+   "shares": 4000,
+   "since": "2026-12-23"
+  },
+  "V US": {
+   "avgCost": 14579.42,
+   "shares": 10000,
+   "since": "2026-12-23"
+  },
+  "MS/PK PERP": {
+   "avgCost": 682.73,
+   "shares": 190000,
+   "since": "2026-12-23"
+  },
+  "LADR US": {
+   "avgCost": 305.31,
+   "shares": 420000,
+   "since": "2026-12-23"
+  },
+  "ARR US": {
+   "avgCost": 392.3,
+   "shares": 270000,
+   "since": "2026-12-23"
+  },
+  "8725 JP": {
+   "avgCost": 1056.12,
+   "shares": 100000,
+   "since": "2026-12-23"
+  },
+  "ICE US": {
+   "avgCost": 5962.62,
+   "shares": 17500,
+   "since": "2026-12-23"
+  },
+  "ISP IM": {
+   "avgCost": 204.8,
+   "shares": 500000,
+   "since": "2026-12-23"
+  },
+  "8766 JP": {
+   "avgCost": 118.59,
+   "shares": 840000,
+   "since": "2026-12-23"
+  },
+  "EQH US": {
+   "avgCost": 1640.0,
+   "shares": 60000,
+   "since": "2026-12-23"
+  },
+  "TRV US": {
+   "avgCost": 12673.8,
+   "shares": 7600,
+   "since": "2026-12-23"
+  },
+  "ALV GY": {
+   "avgCost": 17085.21,
+   "shares": 5400,
+   "since": "2026-12-23"
+  },
+  "VCTR US": {
+   "avgCost": 3562.82,
+   "shares": 25000,
+   "since": "2026-12-23"
+  },
+  "AMUN FP": {
+   "avgCost": 3520.77,
+   "shares": 25000,
+   "since": "2026-12-23"
+  },
+  "ASRNL NA": {
+   "avgCost": 2898.04,
+   "shares": 30000,
+   "since": "2026-12-23"
+  },
+  "LRE LN": {
+   "avgCost": 286.58,
+   "shares": 300000,
+   "since": "2026-12-23"
+  },
+  "BXMT US": {
+   "avgCost": 353.27,
+   "shares": 220000,
+   "since": "2026-12-23"
+  },
+  "8411 JP": {
+   "avgCost": 1527.07,
+   "shares": 50000,
+   "since": "2026-12-23"
+  },
+  "NDAQ US": {
+   "avgCost": 3778.82,
+   "shares": 20000,
+   "since": "2026-12-23"
+  },
+  "8630 JP": {
+   "avgCost": 1448.27,
+   "shares": 52000,
+   "since": "2026-12-23"
+  },
+  "UNI IM": {
+   "avgCost": 1032.69,
+   "shares": 70160,
+   "since": "2026-12-23"
+  },
+  "BNY US": {
+   "avgCost": 4673.25,
+   "shares": 14000,
+   "since": "2026-12-23"
+  },
+  "CS FP": {
+   "avgCost": 1717.02,
+   "shares": 38000,
+   "since": "2026-12-23"
+  },
+  "G IM": {
+   "avgCost": 1625.33,
+   "shares": 40000,
+   "since": "2026-12-23"
+  },
+  "CBOE US": {
+   "avgCost": 12341.36,
+   "shares": 5200,
+   "since": "2026-12-23"
+  },
+  "GLE FP": {
+   "avgCost": 2470.74,
+   "shares": 26000,
+   "since": "2026-12-23"
+  },
+  "8750 JP": {
+   "avgCost": 361.56,
+   "shares": 130000,
+   "since": "2026-12-23"
+  },
+  "8309 JP": {
+   "avgCost": 330.04,
+   "shares": 140000,
+   "since": "2026-12-23"
+  },
+  "ETE GA": {
+   "avgCost": 544.67,
+   "shares": 80000,
+   "since": "2026-12-23"
+  },
+  "CHYM US": {
+   "avgCost": 1122.17,
+   "shares": 20000,
+   "since": "2026-12-23"
+  },
+  "REM US": {
+   "avgCost": 519.32,
+   "shares": 190000,
+   "since": "2026-12-23"
   }
  }
 }

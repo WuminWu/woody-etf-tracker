@@ -61,12 +61,12 @@ jobs:
           python sync_corp_actions.py || true
           # 爬蟲清單來自 etfs.json；00988A 由 daily_update_00988A.yml 另跑
           for s in $(python etf_registry.py 00988A); do python "$s" || true; done
-          python check_and_update_index.py || true
           python update_cost_basis.py || true
           python record_common_actions.py || true
           python export_history.py || true
           python export_snapshots.py || true
           python scale_history.py || true
+          python performance.py || true
           python big_move_alert.py || true
           python fund_flow_alert.py || true
           python daily_digest.py || true
@@ -81,6 +81,7 @@ jobs:
           [ -f history.json ] && git add history.json || echo "history.json not produced this run, skipping"
           [ -d snapshots ] && git add snapshots/ || echo "snapshots/ not produced this run, skipping"
           [ -d scale_history ] && git add scale_history/ || echo "scale_history/ not produced this run, skipping"
+          [ -f performance.json ] && git add performance.json || echo "performance.json not produced this run, skipping"
           [ -f last_digest.txt ] && git add last_digest.txt || echo "no digest marker yet"
           [ -f last_digest_overseas.txt ] && git add last_digest_overseas.txt || echo "no overseas marker yet"
           [ -f digests.json ] && git add digests.json || echo "no digests.json yet"

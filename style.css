@@ -454,24 +454,31 @@ tbody tr:last-child td {
     padding: 1rem 1.5rem;
     margin-bottom: 1.5rem;
     display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.9rem;
 }
 
-.ytd-ranking-title-block {
+.ytd-ranking-head {
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
 }
 
 .twii-ytd-text {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: var(--text-secondary);
-    padding-left: 0.1rem;
+}
+
+.ytd-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
 }
 
 .ytd-ranking-title {
+    margin: 0;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-secondary);
@@ -489,10 +496,13 @@ tbody tr:last-child td {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    flex: 1;
+    contain: layout;                       /* 清單範圍的 startViewTransition 需要 */
 }
 
 .ytd-item {
+    font: inherit;
+    color: inherit;
+    view-transition-name: match-element;   /* 切換期間時，每一檔自己滑到新名次 */
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -510,6 +520,17 @@ tbody tr:last-child td {
     transform: translateY(-1px);
 }
 
+.ytd-item[hidden] { display: none; }
+
+.ytd-bench {                               /* 大盤：分界線，不能點 */
+    cursor: default;
+    border: 1px dashed rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.08);
+}
+.ytd-bench:hover { background: rgba(245, 158, 11, 0.08); transform: none; }
+.ytd-bench i { color: #f59e0b; }
+.ytd-bench .ytd-etf-name { color: var(--text-primary); font-weight: 600; }
+
 .ytd-item-active {
     border-color: rgba(139, 92, 246, 0.5);
     background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15));
@@ -525,7 +546,11 @@ tbody tr:last-child td {
     font-size: 0.85rem;
     font-weight: 800;
     flex-shrink: 0;
+    color: #fff;
 }
+.ytd-rank-1 { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 2px 8px rgba(245, 158, 11, 0.5); }
+.ytd-rank-2 { background: linear-gradient(135deg, #94a3b8, #64748b); box-shadow: 0 2px 8px rgba(148, 163, 184, 0.4); }
+.ytd-rank-3 { background: linear-gradient(135deg, #cd7c2f, #a16207); box-shadow: 0 2px 8px rgba(205, 124, 47, 0.4); }
 
 .ytd-rank-num {
     display: inline-flex;
@@ -641,7 +666,11 @@ tbody tr:last-child td {
 
     /* YTD 排名：28 檔全部列出有 1,600px 高，持股表被擠到很下面 → 預設前 5 名＋目前選取的那檔 */
     .ytd-ranking-bar { padding: 0.9rem 1rem; gap: 0.75rem; }
-    .ytd-collapsed .ytd-item:nth-child(n+6):not(.ytd-item-active) { display: none; }
+    .inst-seg.ytd-seg { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }   /* 一排放不下，捲動會看不出後面還有 */
+    .inst-seg.ytd-seg button { padding-inline: 0.2rem; white-space: nowrap; }
+    .inst-seg.ytd-seg button:nth-child(4n+1) { border-left: 0; }
+    .inst-seg.ytd-seg button:nth-child(n+5) { border-top: 1px solid var(--glass-border); }
+    .ytd-collapsed .ytd-item:nth-child(n+6):not(.ytd-item-active, .ytd-bench) { display: none; }
     .ytd-toggle:not([hidden]) {
         display: block;
         width: 100%;

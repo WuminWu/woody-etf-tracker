@@ -1,0 +1,92 @@
+# -*- coding: utf-8 -*-
+"""performance.py：含息報酬的算法、期間、跨年、新 ETF 的配息回補。不連網。"""
+from datetime import date
+
+import pytest
+
+import performance as pf
+
+IPO = {"NEW": ["2026-04-15", 15.0]}
+
+
+@pytest.fixture(autouse=True)
+def fake(monkeypatch):
+    monkeypatch.setattr(pf.etf_registry, "get", lambda c: {"code": c, "ipo": IPO.get(c)})
+    monkeypatch.setattr(pf.tw_prices, "closes_for", lambda d: {})
+
+
+def rows(**px):
+    """{'d2025_12_31': 10} → {'2025-12-31': [10]}"""
+    return {k[1:].replace("_", "-"): [v] for k, v in px.items()}
+
+
+def test_dividend_is_reinvested_at_reference_price():
+    div = {"X": [["2026-06-16", 1.0, 11.0, 10.0]]}
+    # 10 → 11（除息前）→ 參考價 10 → 收 10：股價沒漲，含息賺 10%
+    assert pf.growth("X", "2025-12-31", "2026-06-30", div) == pytest.approx(1.1)
+    assert pf.growth("X", "2026-06-16", "2026-06-30", div) == 1            # 除息日收盤才買，拿不到那次配息
+    assert pf.growth("X", "2026-06-15", "2026-06-16", div) == pytest.approx(1.1)
+
+
+def test_new_etf_starts_from_issue_price_and_counts_dividends():
+    r = rows(d2026_04_15=15.2, d2026_12_17=15.0, d2026_12_24=15.31)
+    div = {"NEW": [["2026-06-17", 0.404, 17.26, 16.86]]}
+    out, from_ipo = pf.returns("NEW", r, div, pf.periods("2026-12-24"))
+    assert from_ipo and out["ytd"] == round((15.31 * 17.26 / 16.86 / 15 - 1) * 100, 2)
+    assert "1w" in out and "6m" not in out and "1y" not in out               # 6/24 沒有收盤價、一年前還沒掛牌
+
+
+def test_period_before_listing_is_left_out():
+    r = rows(d2026_12_10=10.0, d2026_12_17=10.1, d2026_12_24=10.2)
+    out, _ = pf.returns("X", r, {}, pf.periods("2026-12-24"))
+    assert "1w" in out and "1m" not in out
+
+
+def test_periods_start_on_trading_days():
+    p = {k: (a, b) for k, _t, a, b in pf.periods("2026-12-24")}
+    assert p["ytd"] == ("2025-12-31", "2026-12-24") and p["1w"][0] == "2026-12-17" and p["3m"][0] == "2026-09-24"
+    assert "y2025" not in p                                                  # 2024 年底的收盤價沒有存
+    assert pf.months_back(date(2026, 3, 31), 1) == date(2026, 2, 28) and pf.months_back(date(2027, 1, 4), 1) == date(2026, 12, 4)
+
+
+def test_first_trading_day_of_next_year():
+    """2027/1/4：今年以來從 12/31 重算，2026 全年留下來（含年中掛牌的，從發行價算）。"""
+    spans = pf.periods("2027-01-04")
+    assert spans[-1][:2] == ("y2026", "2026 全年") and spans[-1][2:] == ("2025-12-31", "2026-12-31")
+    out, from_ipo = pf.returns("NEW", rows(d2026_04_15=15.2, d2026_12_31=18.0, d2027_01_04=18.9), {}, spans)
+    assert out["ytd"] == 5.0 and out["y2026"] == 20.0 and not from_ipo
+    old, _ = pf.returns("OLD", rows(d2025_12_31=10.0, d2026_12_31=12.0, d2027_01_04=12.6), {}, spans)
+    assert old["ytd"] == 5.0 and old["y2026"] == 20.0
+
+
+def test_no_close_yet_in_new_year_still_shows_full_year():
+    """年初還沒有新收盤：YTD 的年份跟著收盤價走，顯示去年全年，不是 0%。"""
+    price, start, ipo = pf.year_start("OLD", 2026, rows(d2025_12_31=10.0, d2026_12_31=12.0))
+    assert (price, start, ipo) == (10.0, "2025-12-31", False)
+
+
+def test_build_uses_the_day_most_etfs_have_and_marks_benchmark():
+    doc = {"div": {}}
+    data = {"A": rows(d2025_12_31=10, d2026_12_24=11), "B": rows(d2025_12_31=10, d2026_12_24=9),
+            "C": rows(d2025_12_31=10, d2026_12_23=9)}
+    out = pf.build(doc, data, {"2025-12-31": 100, "2026-12-24": 130})
+    assert out["asof"] == "2026-12-24" and out["bench"]["ytd"] == 30.0
+    assert out["r"]["A"]["ytd"] == 10.0 and out["r"]["C"]["ytd"] == -10.0    # 停牌一天的用最近收盤
+
+
+def test_new_code_refetches_all_dividends(monkeypatch):
+    seen = []
+    monkeypatch.setattr(pf, "fetch_div", lambda s, e, c: seen.append(s) or {"B": {"2026-06-17": [0.4, 17.26, 16.86]}})
+    doc = {"div": {"A": [["2026-03-17", 0.41, 20.27, 19.86]]}}
+    pf.sync_div(doc, date(2026, 12, 24), ["A", "B"])
+    assert seen == [pf.DIV_FROM]                                             # 清單有新的 ETF → 從頭抓
+    assert doc["div"] == {"A": [["2026-03-17", 0.41, 20.27, 19.86]], "B": [["2026-06-17", 0.4, 17.26, 16.86]]}
+    pf.sync_div(doc, date(2026, 12, 25), ["A", "B"])
+    assert seen[-1] == date(2026, 12, 15)                                    # 之後只回頭看 10 天
+
+
+def test_missing_source_raises(monkeypatch):
+    """證交所回錯誤時要丟例外、沿用舊資料，不能當成「沒有人除息」。"""
+    monkeypatch.setattr(pf.tw_prices, "_get_json", lambda u: {"stat": "系統忙碌"})
+    with pytest.raises(RuntimeError):
+        pf.fetch_div(date(2026, 12, 1), date(2026, 12, 24), {"A"})

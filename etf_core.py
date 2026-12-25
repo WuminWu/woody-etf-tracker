@@ -617,7 +617,7 @@ def notification_text(cfg, wrapper, first_day=False):
 def prior_year_close(symbol, year):
     """(收盤價, 日期) — year 前一年最後一個交易日的收盤，也就是 YTD 的基準；抓不到回 (None, None)。
 
-    YTD＝最新收盤 ÷ 去年最後一個收盤 − 1。原本三處（etf_quote、check_and_update_index、
+    YTD＝最新收盤 ÷ 去年最後一個收盤 − 1。原本三處（etf_quote、大盤指數、
     update_prices）都拿 period="ytd" 的第一根（今年第一個交易日的收盤）當基準，
     漏掉第一個交易日的漲跌：2026/1/2 大盤 +1.33%，10/13 網站顯示大盤 YTD 64.71%，正確是 66.90%；
     每年第一個交易日也因為只有一根 K 棒而顯示 0%。
@@ -664,6 +664,7 @@ def etf_quote(cfg, as_of=None, known_prev=None, close_on=None):
     """
     q = {"ytd": "0.00", "etfPrice": 0.0, "priceChange": 0.0, "prevPrice": 0.0, "priceDate": None, "closeOn": None}
     as_of = as_of or today_tw()
+    import performance                 # 用到才 import：它會連帶設定 logging，放檔頭會搶在爬蟲的日誌設定之前
     try:
         hist, sym = _etf_hist(cfg.code, cfg.yf_suffix, as_of)
         if hist is not None and len(hist) >= 1:
@@ -677,14 +678,16 @@ def etf_quote(cfg, as_of=None, known_prev=None, close_on=None):
                 same_day = hist[hist.index.strftime("%Y-%m-%d") == close_on.isoformat()]
                 if not same_day.empty:
                     q["closeOn"] = float(same_day["Close"].iloc[-1])
-            base = None
-            if cfg.ipo_date and cfg.ipo_price and as_of.year == int(cfg.ipo_date[:4]):
-                base = float(cfg.ipo_price)      # 掛牌當年度以發行價為基準
+            # 含息的期初價（官方收盤或發行價，扣掉期間配息），和網頁的績效排名同一個算法。
+            # 用「最後一根的年份」：年初還沒有新收盤時，顯示的是去年全年，不是 0%
+            base = performance.year_base(cfg.code, last_date)
+            if base is None and cfg.ipo_date and cfg.ipo_price and last_date.year == int(cfg.ipo_date[:4]):
+                base = float(cfg.ipo_price)
             prior = None
             if base is None or len(hist) < 2:    # 年度第一個交易日也要用去年底收盤當「昨收」
-                prior, _ = prior_year_close(sym, as_of.year)
+                prior, _ = prior_year_close(sym, last_date.year)
             if base is None:
-                # 去年底收盤；去年還沒掛牌（又沒設發行價）才退回今年第一根
+                # 查無官方收盤才用 Yahoo 的去年底收盤；去年還沒掛牌（又沒設發行價）退回今年第一根
                 base = prior or (float(closes.iloc[0]) if len(hist) >= 2 else None)
             want = prev_trading_day(last_date)
             if len(hist) >= 2 and hist.index[-2].date() == want:

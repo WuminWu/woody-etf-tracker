@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-25（`python -m pytest -q tests` → 278 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-25（`python -m pytest -q tests` → 290 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -28,6 +28,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
             ──daily/weekly_digest.py─▶ digests*.json ＋ Telegram
             ──etf_reports.py──────▶ etf_reports/<代號>.json（單檔日報週報，由 snapshots 重算）
             ──scale_history.py────▶ scale_history/<代號>.json（網頁點「基金規模」的近一年股價＋規模走勢）
+            ──performance.py──────▶ performance.json（首頁績效排名：各期間含息報酬、大盤報酬指數、除息紀錄與預告）
 證交所／櫃買 ──institutional.py───▶ institutional/<日>.json（三大法人、融資融券、期貨留倉）
 券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 公開資訊觀測站 ─buyback.py───────▶ buyback.json（正在實施的庫藏股）＋buyback_history.json（2000 年起全部案件）
@@ -75,6 +76,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `foreign_flow.py` | 個股外資賣壓與下跌歸因：β×大盤、三大法人分月、外資持股%／借券／融資、全市場名次（連網，快取 `price_cache/foreign/`） |
 | `scale_history.py` | 每檔 ETF 近一年「收盤價＋單位數＋規模」→ `scale_history/`。投信數字以前的日子用集保每週單位數估（來源欄 1）；集保只能回查一年，`--backfill` 才連線 |
+| `performance.py` | 首頁績效排名（今年以來／近 1 週～1 年／去年全年）→ `performance.json`。**含息**：官方收盤價＋除息參考價再投入，大盤用報酬指數；今年掛牌的從 `etfs.json` 的發行價算。單檔通知與標頭的 YTD 也用它的 `year_base()`，三處同一個數字。`python performance.py 00981A` 印某檔 |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
 | `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
@@ -82,7 +84,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（278 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（290 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -170,7 +172,8 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 3. `index.html` 的 `app.js?v=N` +1（破快取）。
 4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。接的是早就掛牌的 ETF，另跑 `python scale_history.py --backfill <代號>` 補走勢圖的歷史。
 5. 跑 `python -m pytest -q tests`（`test_registry.py` 會檢查 etfs.json 與爬蟲檔一致），commit + push。
-- 現況：TWSE 清單已全接完；**D 系列債券／上櫃主動式未盤點**。
+- `ipo` 的發行價要查證，不是每檔都 10 元（00998A 是 15 元），YTD 從它算起。
+- 現況：上市、上櫃的**股票型**主動式 ETF 已全部接完（2026-12-25 盤點）；債券型（D 系列 8 檔）不追蹤。
 
 ### 5.2 改前端
 - 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
@@ -237,7 +240,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 ## 9. 待辦／現況備忘（會過期，以 `更新紀錄.md` 為準）
 
 - **人工待辦**：Cloudflare Pages 建置設定改為 Build command `python3 build_site.py`、output directory `dist`（改之前網站仍部署整個 repo 根目錄，功能正常，只是多公開了 .py 與文件）。
-- 尚未追蹤：D 系列債券型、上櫃主動式 ETF 尚未盤點。
+- 尚未追蹤：債券型主動式 ETF（上市 00982D／00983D／00984D，上櫃 00980D／00981D／00985D／00986D／00987D）。
 - 被動 ETF 持股存檔目前 15 檔（規模 >= 500 億）；`passive_aum_watch.py` 會在新的 ETF 突破門檻時通知。
 - 修改完成的標準收尾：跑測試 → 前端有改就實際開網頁驗證 → 在 `更新紀錄.md` 最上方加一則（日期、做了什麼、為什麼、怎麼驗證）→ 重大規格變動同步更新 `交接文件.md` → 中文 commit message → push。
 

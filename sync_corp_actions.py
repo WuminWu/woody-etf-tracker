@@ -175,6 +175,7 @@ def save(actions, path=ss.TABLE):
 
 
 def main(argv):
+    import performance                              # 它也 import 這支的 roc_date，放檔頭會互相等
     today = datetime.now(timezone(timedelta(hours=8))).date()
     try:
         with open(MARKER, encoding="utf-8") as f:
@@ -196,7 +197,8 @@ def main(argv):
     sources = [("上市除權", lambda: twse_rights(start, today, known)), ("上櫃除權", lambda: tpex_rights(start, today)),
                ("上市面額", lambda: twse_par(start, today)), ("上櫃面額", lambda: tpex_par(start, today)),
                ("上市減資", lambda: twse_reduction(start, today, known)),
-               ("上櫃減資", lambda: tpex_reduction(start, today)), ("海外分割", lambda: overseas(start, today))]
+               ("上櫃減資", lambda: tpex_reduction(start, today)), ("海外分割", lambda: overseas(start, today)),
+               ("ETF 除息", lambda: performance.refresh_div(today) or [])]          # 只更新 performance.json，不進倍數表
     failed, changed = [], []
     for name, fetch in sources:
         try:

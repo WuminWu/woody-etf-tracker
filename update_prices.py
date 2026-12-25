@@ -1,7 +1,7 @@
 """
 Only updates etfPrice + ytd in data_*.json meta fields.
 Holdings data is left unchanged.
-Also refreshes data_index.json (TWII YTD).
+首頁排名與大盤由 performance.py 產生，不在這裡。
 """
 import etf_registry
 import json
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yfinance as yf
 
+import performance
 from etf_core import prior_year_close
 
 # 新發行 ETF 的 YTD 應以 IPO 掛牌價為基準（yfinance 在上市初期回傳的「年內第一筆」
@@ -57,7 +58,10 @@ def fetch_ytd_price(ticker_symbol, code=None):
 
             # 若是 IPO 當年的新 ETF，以 IPO 掛牌價當 baseline
             baseline = get_ipo_baseline(code) if code else None
-            if baseline:
+            base = performance.year_base(code, hist.index[-1].date()) if code else None
+            if base:                       # 含息的期初價，和 etf_core、網頁排名同一個算法
+                ytd = f"{(float(last) / base - 1) * 100:.2f}"
+            elif baseline:
                 _, ipo_price = baseline
                 ytd = f"{((float(last) - ipo_price) / ipo_price) * 100:.2f}"
             else:
@@ -117,14 +121,6 @@ def update_etf_prices():
 
         print(f"  {code}: price={price}, ytd={ytd}%")
         updated.append(code)
-
-    # Update TWII index
-    twii_ytd, _ = fetch_ytd_price("^TWII")
-    if twii_ytd is not None:
-        index_data = {"twii_ytd": twii_ytd, "lastUpdate": now_str}
-        with open("data_index.json", "w", encoding="utf-8") as f:
-            json.dump(index_data, f, ensure_ascii=False, indent=2)
-        print(f"  TWII: ytd={twii_ytd}%")
 
     print(f"Done. Updated: {updated}")
 

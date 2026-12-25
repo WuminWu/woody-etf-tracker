@@ -20,7 +20,7 @@ alloc_sources.py — 非統一投信系 ETF 的「資產配置」（股票／現
 | 富邦 | 00405A | Assets.aspx 頁面：股票合計、保證金、現金、應收(付)證券款 |
 | 中信 | 00406A 00995A | ETFHoldingWeight（腳本已抓）：STOCK/FUTURE/MARGIN/OPTION/CASH 各段都有權重 |
 | 凱基 | 00407A | 基金頁 Fund/Detail?fundID=J024「持股比重」區塊（SSR）：淨資產、股票、現金、保證金、申贖付款 金額；只有最新一天，日期不符或抓不到才退回「股票=xlsx 權重加總、現金=推算」 |
-| 復華 | 00409A 00418A 00991A | /api/assets：股票、各幣別現金餘額（原幣，用 rate 表換算）、應付申購/買回款 |
+| 復華 | 00409A 00418A 00991A 00998A | /api/assets：股票、各幣別現金餘額（原幣，用 rate 表換算）、應付申購/買回款 |
 | 玉山 | 00413A | GetFundAssets 彙總表（同安聯版型） |
 | 群益 | 00415A 00982A 00992A 00997A | xlsx「其他資產」sheet：現金/保證金/應收付（可能是 USD → 用 yfinance 匯率換算） |
 | 台新 | 00416A 00987A | ETFSeriesDetail 頁面：股票合計%、期貨表、現金流動比率% |
@@ -453,6 +453,11 @@ def parse_fhtrust(res):
     if not net:
         return {}
     per_usd = {str(r.get("i_cur")).upper(): _num(r.get("price")) for r in res.get("rate") or []}
+    # 英鎊、澳幣、紐幣照市場慣例報「1 單位換幾美元」，和其他幣別相反 → 換成同一個方向（沒換時 00409A 的澳幣應付款多算 2.4 倍）
+    for c in ("GBP", "AUD", "NZD"):
+        p = per_usd.get(c)
+        if p and (p > 1) == (c == "GBP"):
+            per_usd[c] = 1 / p
     per_usd.setdefault("USD", 1.0)
     ntd_per_usd = per_usd.get("NTD") or per_usd.get("TWD")
 
@@ -734,6 +739,7 @@ REGISTRY = {
     "00409A": ("fetch", lambda d: fetch_fhtrust("ETF26", d), True),
     "00418A": ("fetch", lambda d: fetch_fhtrust("ETF27", d), True),
     "00991A": ("fetch", lambda d: fetch_fhtrust("ETF23", d), True),
+    "00998A": ("fetch", lambda d: fetch_fhtrust("ETF24", d), True),
     "00413A": ("fetch", lambda d: fetch_esun("54", d), False),
     "00415A": ("xlsx", parse_capital_xlsx, False),
     "00982A": ("xlsx", parse_capital_xlsx, False),

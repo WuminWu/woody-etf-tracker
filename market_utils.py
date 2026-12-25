@@ -27,6 +27,8 @@ YF_SUFFIX = {
     "CT": ".TO", "AT": ".AX", "AU": ".AX", "NZ": ".NZ",
     # LU＝倫敦掛牌但 Yahoo 報價是美元（不是便士）：目前只有 Compass（CPG.L）
     "LU": ".L",
+    # 希臘；PERP＝美國掛牌的永續特別股（彭博沒有市場碼，'MS/PK PERP'→MS-PK）。2026-12 為復華 00998A 新增
+    "GA": ".AT", "PERP": "",
 }
 
 CCY = {
@@ -36,6 +38,7 @@ CCY = {
     "SW": "CHF", "IM": "EUR", "SM": "EUR", "SS": "SEK", "NO": "NOK", "DC": "DKK",
     "FH": "EUR", "BB": "EUR", "AV": "EUR", "PL": "EUR", "ID": "EUR",
     "CT": "CAD", "AT": "AUD", "AU": "AUD", "NZ": "NZD", "LU": "USD",
+    "GA": "EUR", "PERP": "USD",
 }
 
 # 北歐股別代號：來源不帶連字號（ERICB、NOVOB），Yahoo 要 ERIC-B.ST、NOVO-B.CO。
@@ -81,6 +84,8 @@ def yf_symbol(base, market):
     if m in _DASH_MARKETS and base not in _NO_DASH and _re.fullmatch(r"[A-Z0-9]{3,}[AB]", base):
         base = f"{base[:-1]}-{base[-1]}"
     base = base.rstrip("/")           # 倫敦股票 BP/、RR/ → BP、RR
+    if m == "PERP":
+        return base.replace("/", "-")
     if m == "CH":
         return f"{base}.SS" if base[:1] in ("6", "9") else f"{base}.SZ"
     if m == "HK":

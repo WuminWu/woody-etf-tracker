@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-sanitize_data.py — 出貨前把 data_*.json / data_index.json 內的 NaN / Infinity 清乾淨。
+sanitize_data.py — 出貨前把 data_*.json 內的 NaN / Infinity 清乾淨。
 
 背景：Python 的 json.dump 預設會把 float('nan') 寫成字面 `NaN`，這是**非法 JSON**，
 瀏覽器 fetch().json() 一遇到就整個解析失敗 → 前端 JS 中斷、網頁打不開。

@@ -30,7 +30,7 @@ OUT = os.path.join(ROOT, "dist")
 REQUIRED = ["index.html", "app.js", "style.css", "etfs.json"]
 OPTIONAL = [
     "favicon.svg", "manager_00981A.jpg", "manager_00981A_thumb.webp",
-    "data_index.json", "cost_basis.json", "history.json",
+    "performance.json", "cost_basis.json", "history.json",
     "stock_splits.json",    # 網頁加減碼紀錄的累計股數換算
     "digests.json", "digests_overseas.json", "digests_weekly.json", "digests_weekly_overseas.json",
     "digests_nonactive.json",
