@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ── ETF 清單（etfs.json 是唯一來源；新增 ETF 只要改那個檔）─────────
     let ETF_REGISTRY = [];
     try {
-        const r = await fetch(`etfs.json?t=${Date.now()}`, { cache: 'no-store' });
+        const r = await fetch('etfs.json', { cache: 'no-cache' });
         ETF_REGISTRY = r.ok ? await r.json() : [];
     } catch (e) { ETF_REGISTRY = []; }
 
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // 載入成本價資料；到手後若持股已渲染則重繪補上成本欄
-    fetch(`cost_basis.json?t=${Date.now()}`, { cache: 'no-store' })
+    fetch('cost_basis.json', { cache: 'no-cache' })
         .then(r => r.ok ? r.json() : null)
         .then(data => {
             costBasisData = data || {};
@@ -651,7 +651,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         sortMode = 'weight';
         resetHeaderIcons();
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>';
-        fetch(`data_${etfId}.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch(`data_${etfId}.json`, { cache: 'no-cache' })
             .then(r => { if (!r.ok) throw new Error('無資料檔'); return r.json(); })
             .then(data => {
                 const meta = data.meta;
@@ -857,7 +857,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ── TWII Amplitude Panel ───────────────────────────────────
     const loadYtdRanking = () => {
-        fetch(`data_index.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch('data_index.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : null)
             .then(idx => {
                 if (idx?.twii_ytd != null) {
@@ -870,9 +870,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             })
             .catch(() => {});
 
-        const tBust = Date.now();
         Promise.all(ALL_ETFS.map(etf =>
-            fetch(`data_${etf.id}.json?t=${tBust}`, { cache: 'no-store' })
+            fetch(`data_${etf.id}.json`, { cache: 'no-cache' })
                 .then(r => r.ok ? r.json() : null)
                 .then(data => data ? { id: etf.id, name: etf.name, ytd: parseFloat(data.meta.ytd), etfPrice: data.meta.etfPrice, aum: data.meta.totalMarketCap || 0 } : null)
                 .catch(() => null)
@@ -994,9 +993,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const crossBody = document.getElementById('cross-body');
         crossBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;">載入中，請稍候...</td></tr>';
 
-        const bust = `?t=${Date.now()}`;
         Promise.all(ETF_LIST.map(etf =>
-            fetch(`data_${etf.id}.json${bust}`, { cache: 'no-store' })
+            fetch(`data_${etf.id}.json`, { cache: 'no-cache' })
                 .then(r => r.ok ? r.json() : null)
                 .then(data => data ? { etf, holdings: data.holdings, meta: data.meta } : null)
                 .catch(() => null)   // 單一 ETF 失敗不能拖累整個 Promise.all
@@ -1266,10 +1264,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('common-reduce-body').innerHTML =
             '<tr><td colspan="4" style="text-align:center;padding:2rem;">載入中...</td></tr>';
 
-        const bust = `?t=${Date.now()}`;   // bypass GitHub Pages / browser cache
         const fetchPromise = commonCurrentDate === 'latest'
             ? Promise.all(ETF_LIST.map(etf =>
-                fetch(`data_${etf.id}.json${bust}`, { cache: 'no-store' })
+                fetch(`data_${etf.id}.json`, { cache: 'no-cache' })
                     .then(r => r.ok ? r.json() : null)
                     .then(data => data ? { etf, holdings: data.holdings, meta: data.meta } : null)
                     .catch(() => null)
@@ -1401,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const instLoadDay = date => {
         if (!instDays[date]) {
-            instDays[date] = fetch(`institutional/${date}.json?t=${Date.now()}`, { cache: 'no-store' })
+            instDays[date] = fetch(`institutional/${date}.json`, { cache: 'no-cache' })
                 .then(r => r.ok ? r.json() : null).catch(() => null);
         }
         return instDays[date];
@@ -1619,7 +1616,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const loadInst = (force = false) => {
         if (instIndex && !force) { instRenderDay(); return; }
-        fetch(`institutional/index.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch('institutional/index.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : [])
             .then(items => {
                 instIndex = items || [];
@@ -1756,7 +1753,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const loadTrust = () => {
-        fetch(`trust_holding.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch('trust_holding.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
             .then(d => {
                 trustData = { ...d, rows: d.rows.map(a => Object.fromEntries(d.cols.map((k, i) => [k, a[i]]))) };
@@ -1923,7 +1920,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const loadBuyback = () => {
         const json = r => r.ok ? r.json() : Promise.reject(new Error(r.status));
-        fetch(`buyback.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(d => {
+        fetch('buyback.json', { cache: 'no-cache' }).then(json).then(d => {
             const list = bbRows(d).map(r => {
                 r.pos = r.close == null || r.hi <= r.lo ? null : (r.close - r.lo) / (r.hi - r.lo);
                 r.left = bbDays(d.date, r.end);
@@ -1938,7 +1935,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 `${d.date} 查詢公開資訊觀測站，股價 ${d.priceDate}` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
             bbRender();
             bbRenderStudy(d.study);
-            return bbHist ? null : fetch(`buyback_history.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(h => {
+            return bbHist ? null : fetch('buyback_history.json', { cache: 'no-cache' }).then(json).then(h => {
                 bbHist = bbRows(h).reverse();                       // 新的在前
                 const years = [...new Set(bbHist.map(r => r.board.slice(0, 4)))];
                 document.getElementById('bb-hist-year').insertAdjacentHTML('beforeend', years.map(v => `<option>${v}</option>`).join(''));
@@ -2041,7 +2038,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const loadBigholder = () => {
-        fetch(`bigholder.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => {
+        fetch('bigholder.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => {
             bhData = bbRows(d);
             const age = bbDays(d.date, new Date().toISOString().slice(0, 10));
             document.getElementById('bh-update-time').textContent =
@@ -2196,7 +2193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             <p class="inst-note">其他勾選的條件不變，只換這一個。點門檻可以直接套用。</p></details>`;
     };
 
-    // 長期驗證過的組合：用 2011 年以來的官方資料在本機跑出來的研究結果，不在每日排程裡，所以是固定數字；「今天幾檔」才是即時的
+    // 長期驗證過的組合：用 2011 年以來的官方資料在本機跑出來的研究結果，不在每日排程裡，所以是固定數字；
+    // 即時的是「今天幾檔」和上線後的累計成績（scData.live，screener_live.py 每天算）
     const scLongSel = set => set.sc.split(',').map(p => { const [id, v] = p.split(':'), c = scCond(id); return [c, c?.steps.indexOf(Number(v)) ?? -1]; });
     const scLongUsable = set => scLongSel(set).every(([c, j]) => c?.from && j >= 0);
     const scLongNow = () => scLong?.sets.find(set => { const sel = scLongSel(set); return sel.length === scSel.size && sel.every(([c, j]) => scSel.has(c?.id) && scThr[c.id] === j); });
@@ -2216,7 +2214,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <b>${instEsc(set.name)}</b><span class="badge">今天 ${n} 檔</span>
                     <small>${scLongSel(set).map(([c, j]) => instEsc(scText(c, j))).join('、')}</small>
                     <span class="sc-set-nums">${set.periods.map((p, i) => `<span><small>${instEsc(scLong.labels[i])}</small>${num(p, set)}</span>`).join('')}</span>
-                </button><p class="inst-note">${instEsc(set.how)}。<span class="sc-warn">${instEsc(set.warn)}</span></p></div>`;
+                </button><p class="inst-note">${instEsc(set.how)}。<span class="sc-warn">${instEsc(set.warn)}</span></p>${
+                    scData.live?.[set.id] ? `<p class="inst-note sc-live">${instEsc(scData.live[set.id].text)}</p>` : ''}</div>`;
             }).join('')}</div>
             <details ${open ? 'open' : ''}><summary><b>逐年成績與作法</b></summary>
                 <div class="table-container" role="region" aria-label="長期驗證逐年成績" tabindex="0"><table class="inst-table bb-table">
@@ -2256,7 +2255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </dl>
             <div class="sc-bars" role="img" aria-label="每週選出的股票比全部股票多或少，共 ${s.k} 週，最好 ${scPct(Math.max(...s.weeks.map(w => w.ex)))}、最差 ${scPct(Math.min(...s.weeks.map(w => w.ex)))}">${bars}</div>
             <div class="sc-axis"><span>${s.weeks[0].date.replaceAll('-', '/')}</span><span>每週比全部股票多（紅）或少（綠），最高 ±${top.toFixed(0)}%</span><span>${s.weeks.at(-1).date.replaceAll('-', '/')}</span></div>
-            <p class="inst-note">每週最後一個交易日選股，下一個交易日收盤買進。未扣買賣一趟約 0.6% 的成本；已下市的公司不在內，結果會略偏樂觀。${
+            <p class="inst-note">每週最後一個交易日選股，下一個交易日收盤買進，那天漲停的當作買不到。未扣買賣一趟約 0.6% 的成本；已下市的公司不在內，結果會略偏樂觀。${
                 scTried.size >= 5 ? `<strong>你已經試了 ${scTried.size} 組條件。就算全都沒用，平均也會有 ${Math.max(1, Math.round(scTried.size * 0.05))} 組左右碰巧看起來有效。</strong>` : ''}</p>${scSweepHtml()}`;
         box.hidden = false;
     };
@@ -2362,7 +2361,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const loadScreen = () => {
         const json = r => r.ok ? r.json() : Promise.reject(new Error(r.status));
-        fetch(`screener.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(d => {
+        fetch('screener.json', { cache: 'no-cache' }).then(json).then(d => {
             scData = { ...d, list: bbRows(d).map(r => ({ ...r, bbLeft: r.bb ? bbDays(d.date, r.bb[1]) : null })) };
             for (const c of d.conds) scThr[c.id] = Math.min(scThr[c.id] ?? c.def, Math.max(c.steps.length - 1, 0));
             scSel = new Set([...scSel].filter(id => scCond(id)?.from));
@@ -2379,10 +2378,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             scRender();
             scRenderRecord();
             if (scLong) scRenderLong();
-            else fetch(`screener_longtest.json?t=${Date.now()}`, { cache: 'no-store' }).then(json).then(l => { scLong = l; scRenderLong(); }).catch(() => {});
+            else fetch('screener_longtest.json', { cache: 'no-cache' }).then(json).then(l => { scLong = l; scRenderLong(); }).catch(() => {});
             writeRoute();                                  // 從別處帶條件過來時，資料還沒到就先勾好了，網址這時才補得上
             if (scHist) return;
-            fetch(`screener_history.json?t=${Date.now()}`, { cache: 'no-store' }).then(json)
+            fetch('screener_history.json', { cache: 'no-cache' }).then(json)
                 .then(h => {
                     // 條件或門檻改版、兩個檔案一新一舊時級數會對不上，寧可不顯示
                     if (h.ver !== scData.ver) throw new Error('ver');
@@ -2497,7 +2496,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 日報（台股）頁上放一個入口，連到同一天（沒有就連最新一天）的「投信多空一覽」，不必自己去下拉找
     let naDates = null;                 // digests_nonactive.json 有哪些日期（載一次）
     const loadNaDates = () => naDates ? Promise.resolve(naDates)
-        : fetch(`digests_nonactive.json?t=${Date.now()}`, { cache: 'no-store' })
+        : fetch('digests_nonactive.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : {})
             .catch(() => ({}))
             .then(d => (naDates = Object.keys(d || {}).sort().reverse()));
@@ -2562,7 +2561,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadEtfReport = code => {
         const hit = etfReportCache[code];
         if (hit && Date.now() - hit.at < 5 * 60 * 1000) return Promise.resolve(hit.data);   // 日報↔週報切換不必重抓
-        return fetch(`etf_reports/${code}.json?t=${Date.now()}`, { cache: 'no-store' })
+        return fetch(`etf_reports/${code}.json`, { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : null)
             .then(data => { if (data) etfReportCache[code] = { at: Date.now(), data }; return data; });
     };
@@ -2574,7 +2573,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const etfAtStart = digestEtf, typeAtStart = digestType;
         const source = etfAtStart
             ? loadEtfReport(etfAtStart).then(rep => rep ? (rep[ETF_KIND[typeAtStart]] || {}) : null)
-            : fetch(`${DIGEST_FILES[digestType]}?t=${Date.now()}`, { cache: 'no-store' })
+            : fetch(DIGEST_FILES[digestType], { cache: 'no-cache' })
                 .then(r => r.ok ? r.json() : null);
         source
             .then(data => {
@@ -2622,7 +2621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     const initEtfPicker = () => {
         if (!digestEtfPicker) return;
-        fetch(`etf_reports/index.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch('etf_reports/index.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : null)
             .then(d => {
                 etfReportIndex = (d && d.etfs) || {};
@@ -2891,7 +2890,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         scaleTable.innerHTML = '';
         syncScaleControls();
         if (!scaleModal.open) scaleModal.showModal();
-        fetch(`scale_history/${code}.json?t=${Date.now()}`, { cache: 'no-store' })
+        fetch(`scale_history/${code}.json`, { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : null)
             .catch(() => null)
             .then((data) => {
@@ -2919,7 +2918,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const stockPack = code => {
         const key = code.slice(-2), hit = stockPacks[key];
         if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.data;
-        const data = fetch(`stock/${key}.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
+        const data = fetch(`stock/${key}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
         data.catch(() => { delete stockPacks[key]; });
         stockPacks[key] = { at: Date.now(), data };
         return data;
@@ -3147,7 +3146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 股票搜尋：沒有主動 ETF 持有的股票也能開個股頁
     let stockNames = null;
-    const loadStockNames = () => stockNames ??= fetch(`stock/index.json?t=${Date.now()}`, { cache: 'no-store' })
+    const loadStockNames = () => stockNames ??= fetch('stock/index.json', { cache: 'no-cache' })
         .then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const searchStockBtn = document.getElementById('search-open-stock');
     const syncSearchStock = () => {
@@ -3181,7 +3180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadHistory = () => {
         if (historyData) return Promise.resolve(historyData);
         if (historyPromise) return historyPromise;
-        const splitsReady = fetch(`stock_splits.json?t=${Date.now()}`, { cache: 'no-store' })
+        const splitsReady = fetch('stock_splits.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : {})
             .then(d => { splitActions = d.actions || {}; })
             .catch(() => {});

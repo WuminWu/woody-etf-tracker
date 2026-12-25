@@ -48,15 +48,40 @@ $env:GCM_INTERACTIVE = "never"
 $gitNet = @("-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60")
 $step = Join-Path $root "run_step.py"
 
-Write-Out (& python $step --timeout 120 -- git @gitNet pull --rebase 2>&1)
-if ($LASTEXITCODE -ne 0) {
-    $gitDir = (git rev-parse --git-dir 2>$null)
-    if ($gitDir -and ((Test-Path (Join-Path $gitDir "rebase-merge")) -or (Test-Path (Join-Path $gitDir "rebase-apply")))) {
-        Write-Out (git rebase --abort 2>&1)
+# 同步遠端；連不上就隔 20 秒再試，最多 $tries 次。有未提交的變更、衝突這類再試也一樣的，試一次就停。
+function Sync-Git($tries) {
+    for ($i = 1; $i -le $tries; $i++) {
+        $o = & python $step --timeout 60 -- git @gitNet pull --rebase 2>&1
+        $ok = $LASTEXITCODE -eq 0
+        Write-Out $o
+        if ($ok) { return $true }
+        $gitDir = (git rev-parse --git-dir 2>$null)
+        if ($gitDir -and ((Test-Path (Join-Path $gitDir "rebase-merge")) -or (Test-Path (Join-Path $gitDir "rebase-apply")))) {
+            Write-Out (git rebase --abort 2>&1)
+        }
+        if ("$o" -match 'unstaged changes|uncommitted changes|CONFLICT|could not apply') { return $false }
+        if ($i -lt $tries) { Start-Sleep -Seconds 20 }
     }
-    Write-Log "  !! git pull 失敗，本輪跳過（下一輪或明天主排程會再同步）"
-    exit 1
+    return $false
 }
+
+# 有還沒推上去的 commit 就推，包含之前推失敗留下的（只在本輪有新變動時才推的話，要等到下一個交易日）。
+# 推失敗多半是開頭沒同步到、遠端已經比較新：同步一次再推。
+function Push-Ahead {
+    $n = 0
+    try { $n = [int](git rev-list --count '@{u}..HEAD' 2>$null) } catch {}
+    if ($n -eq 0) { return }
+    Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
+    if ($LASTEXITCODE -eq 0) { return }
+    if (Sync-Git 1) {
+        Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Write-Log "  !! git push 失敗（還有 $n 個 commit 沒上網站，下一輪會再推）"
+}
+
+# 同步不了也照跑：下面的資料來源和 GitHub 無關，選股通知更只需要本機資料（2026-12-24 斷線半小時，兩輪都白等）
+if (-not (Sync-Git 3)) { Write-Log "  !! git pull 失敗，先用本機的版本繼續，推送前會再同步一次" }
 
 Write-Out (& python $step --timeout 300 institutional.py 2>&1)
 
@@ -77,13 +102,10 @@ if ($LASTEXITCODE -ne 0) {
     $msg = "Auto-update institutional data {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
     # 只提交這幾個路徑，不會把暫存區裡其他東西一起帶進去
     Write-Out (git commit -m $msg -- $paths 2>&1)
-    if ($LASTEXITCODE -eq 0) {
-        Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
-        if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }
-    }
 } else {
     Write-Log "無變動，略過提交"
 }
+Push-Ahead
 
 # 網頁「投信持股」分頁：平常用當天投信買賣超往上累加（約 2 分鐘），隔 7 天全市場重抓一次（約 10 分鐘；
 # 超過 --budget 秒就停，下一輪接著抓）。放在最後：這個工作排程上限 15 分鐘，就算被中止也不影響上面的推送。
@@ -101,12 +123,9 @@ if ($paths.Count -gt 0) {
     if ($LASTEXITCODE -ne 0) {
         $msg = "Auto-update trust holding ranking and screener {0} (local, late)" -f (Get-Date -Format "yyyy-MM-dd")
         Write-Out (git commit -m $msg -- $paths 2>&1)
-        if ($LASTEXITCODE -eq 0) {
-            Write-Out (& python $step --timeout 180 -- git @gitNet push 2>&1)
-            if ($LASTEXITCODE -ne 0) { Write-Log "  !! git push 失敗（明天主排程會一併推上去）" }
-        }
     }
 }
+Push-Ahead
 
 # 你存的選股條件有新股票符合就發 Telegram（一天最多一則，發送失敗下一輪再試）。放在推送之後：連結點進去要看得到同一份資料。
 # 條件清單 screener_watch.json 只在本機，不進 git，所以不必加進 git add。

@@ -18,7 +18,7 @@ screener.py — 網頁「選股」分頁：全市場每檔股票符合哪些條�
 
 範圍與限制
   只列近 20 日平均成交值 1 千萬元以上的上市櫃普通股；今天已下市的公司不在名單裡，歷史成績會略偏樂觀。
-  報酬是還原股價，未扣交易成本（來回約 0.585%）。
+  報酬是還原股價，未扣交易成本（來回約 0.585%）；買進那天鎖漲停的當作買不到，不算。
 
 資料：price_cache/trust_hold/（還原股價、投信估計持股，trust_holding_rank.py 產生）、institutional/、snapshots/、
       buyback_history.json、公開資訊觀測站月營收、交易所處置股，以及另外兩個專案的網站資料（大戶籌碼、大股東申報；抓不到就用上一份）。
@@ -42,6 +42,7 @@ import buyback as bb
 import disposal
 import etf_registry
 import revenue
+import screener_live
 import stock_splits as ss
 import trust_holding_rank as th
 import tw_prices
@@ -412,6 +413,12 @@ def levels(feats, day, codes):
     return out
 
 
+def matcher(sc):
+    """'revAcc:5,rev6:10' → 函式 (feats, 日期) → 每檔股票是否全部符合。"""
+    sel = [(c, level(c, float(v) if v else None)) for cid, _, v in (p.partition(":") for p in sc.split(",")) for c in CONDS if c.id == cid]
+    return lambda feats, day: np.logical_and.reduce([passes(c, quantize(c, feats[c.id].loc[day]), j) for c, j in sel])
+
+
 def default_mask(q):
     """一檔股票各條件的級數字串 → 用預設門檻符合哪些（第 i 個位元＝第 i 個條件）；個股頁用。"""
     return sum(1 << i for i, (c, k) in enumerate(zip(CONDS, decode(q))) if passes(c, k, level(c)))
@@ -451,7 +458,7 @@ def build_history(x, feats):
         i = x.days.index(d) + 1
         if i + HORIZONS[0] >= len(x.days):
             continue
-        ok = x.liquid.loc[d].to_numpy() & np.isfinite(px[i])
+        ok = x.liquid.loc[d].to_numpy() & (px[i] / px[i - 1] - 1 < screener_live.LOCK)      # 買進那天鎖漲停的買不到，算進去會虛高
         codes = [c for c, k in zip(x.codes, ok) if k]
         r, w = [], []
         for h in HORIZONS:
@@ -537,6 +544,9 @@ def main(argv=None):
         if m["id"] == "noInsider":
             m["lag"] = 1
     out = {"date": x.last, "ver": VER, "conds": meta, "cols": ROW_COLS, "rows": today_rows(x, feats)}
+    sets = (bb._jload("screener_longtest.json") or {"sets": []})["sets"]
+    if x.revenue and x.disposal is not None:                         # 「長期驗證過的組合」上線後的成績；資料不齊就不列，網頁只顯示回測
+        out["live"] = screener_live.build(x, feats, sets, matcher, disposal.load()["rows"])
     changed = bb._write(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
     print(f"選股：{x.last}，{len(out['rows'])} 檔，{sum(c['from'] is not None for c in meta)} 個條件"
           f"（{'已更新' if changed else '無變動'}）；歷史樣本 {len(rows)} 週，到 {rows[-1][0]}{'，已重算' if stale or a.history else ''}")

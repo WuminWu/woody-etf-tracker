@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-25（`python -m pytest -q tests` → 273 passed；追蹤 42 檔，台股 27、海外／混合 15）。
+> 最後驗證：2026-12-25（`python -m pytest -q tests` → 278 passed；追蹤 42 檔，台股 27、海外／混合 15）。
 
 ---
 
@@ -65,6 +65,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `revenue.py` | 每月營收（公開資訊觀測站）→ 選股的營收條件。固定從次月 10 日期限後的下一個交易日才換月；快取 `price_cache/revenue/`。`python revenue.py 2383` 印某檔 |
 | `disposal.py` | 處置股：誰在處置、還有幾個交易日出關 → 選股的處置條件；快取 `price_cache/disposal.json` |
 | `screener_longtest.json` | 網頁「長期驗證過的組合」的固定數字，由本機研究程式（`price_cache/longtest/`）產生，不在排程裡。作法、結果與淘汰清單見 `選股回測紀錄.md`；**再找新條件前先看它，別重測已淘汰的** |
+| `screener_live.py` | 上面那幾組「上線之後」（2026-12-25 起）的真實成績，由 `screener.py` 每天算進 `screener.json` 的 `live`，網頁和通知直接顯示它的 `text`。規則上線時就定死，**不要為了好看去改**；`python screener_live.py 2025-12-01` 可換起算日核對 |
 | `stock_pages.py` | 網頁「個股頁」的資料（`stock/`，100 包＋`index.json`）；`python stock_pages.py 2383` 印某檔。特徵和 `screener.Data` 共用 |
 | `screener_alert.py` | 使用者存的選股條件有新股票符合就發 Telegram（晚間那輪呼叫）。條件在本機的 `screener_watch.json`，**私人設定，不可提交，也不要寫進文件或 commit** |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
@@ -81,7 +82,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（273 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（278 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -224,7 +225,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 7. AUM／發行單位數一律用官網（XLSX 表頭或 API），**不要用 yfinance**（台灣 ETF 常回 0）。
 8. 安聯 API 需在 Playwright session 內攔截 XHR（CSRF）；中信（CTBC）headless 會被 WAF 擋，用純 HTTP + AuthToken；`tsit.py` 解析要掃全部 `<tr>`。
 9. 被動 ETF 的「換股／配息變現／實物申購」也會出現在投信買賣超，**不等於看壞**；判讀細節在 `non-active-flow` skill。一般基金沒有每日持股，「疑似停損」只能標示為推測。
-10. 前端 fetch 資料檔要帶 `cache: 'no-store'` 與 `?t=` 破快取；任一單檔 fetch 失敗不能拖垮 `Promise.all`（要有 `.catch(() => null)`）。
+10. 前端 fetch 資料檔用 `{ cache: 'no-cache' }`，不要再加 `?t=` 或 `no-store`：每次都會跟伺服器確認有沒有新版，沒變就 304 不重下載（Cloudflare 的 ETag 是內容雜湊）；任一單檔 fetch 失敗不能拖垮 `Promise.all`（要有 `.catch(() => null)`）。
 11. **三大法人當天抓到的是初版**：官方盤後會更正（投信欄最常見，總額也會變）。`institutional.py` 會對最近 3 個交易日回頭核對覆蓋；更舊的用 `--since <日> --recheck`。共同基金持股另可查投信投顧公會（IN2629 月前十大／IN2630 季持股）。
 
 12. **跨日比股數一定要換算配股／分割**（`stock_splits.rebase()`）。股票股利很常見（信驊、京元電、元大金…），緯穎 9/2 是 ×2.9828；沒換算會被記成大加碼、估成本失真。倍數由 `sync_corp_actions.py` 自動同步；官方漏的直接加進 `stock_splits.json`（同步不會刪）。新寫任何「今天股數 − 前天股數」的程式都要套。

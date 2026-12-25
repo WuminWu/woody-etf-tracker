@@ -145,12 +145,13 @@ def test_clean_drops_prelisting_and_fake_jumps():
 
 
 def test_entry_is_the_next_trading_day():
-    """週五選股、下週一收盤買進：週一當天的漲幅不能算進報酬。"""
+    """週五選股、下週一收盤買進：週一當天的漲幅不能算進報酬；週一鎖漲停的買不到，不算。"""
     days = [str(d.date()) for d in pd.bdate_range("2026-11-02", periods=12)]
-    px = pd.DataFrame({"2330": [100.0] * 5 + [150.0] + [165.0] * 6}, index=days)        # 週一跳漲 50%，之後 +10%
+    px = pd.DataFrame({"2330": [100.0] * 5 + [105.0] + [115.5] * 6,                      # 週一漲 5%，之後 +10%
+                       "2317": [100.0] * 5 + [110.0] + [150.0] * 6}, index=days)        # 週一漲停
     x = sc.Data.__new__(sc.Data)
-    x.close, x.twii, x.days, x.codes = px, px["2330"], days, ["2330"]
-    x.liquid = pd.DataFrame(True, index=days, columns=["2330"])
+    x.close, x.twii, x.days, x.codes = px, px["2330"], days, list(px)
+    x.liquid = pd.DataFrame(True, index=days, columns=list(px))
     rows = sc.build_history(x, {})
     assert [r[0] for r in rows] == ["2026-11-06"]
     assert rows[0][3][0] == [100] and rows[0][3][1] is None and rows[0][1] == [100, None, None]

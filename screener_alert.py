@@ -100,7 +100,7 @@ class Today:
     def __init__(self, data):
         if data.get("ver") != screener.VER:
             raise RuntimeError("screener.json 是舊版條件算的，請先跑 python screener.py")
-        self.date, self.conds = data["date"], data["conds"]
+        self.date, self.conds, self.live = data["date"], data["conds"], data.get("live")
         self.rows = [dict(zip(data["cols"], r)) for r in data["rows"]]
         self.q = [screener.decode(r["q"]) for r in self.rows]
 
@@ -136,7 +136,7 @@ def title(watch):
     return watch.get("name") or "＋".join(label(t) for t in watch["conds"])
 
 
-def longtest(conds):
+def longtest(conds, live=None):
     """和網頁「長期驗證過的組合」完全相同的條件 → 用那邊的成績；不是就回傳 ""。
 
     週樣本一律算抱 20 日，和處置股「抱到最後一天」的用法不同，拿來附在通知裡會誤導。
@@ -148,13 +148,14 @@ def longtest(conds):
     unit = "每次" if s["per"] == "trade" else "每年"
     gain = "／".join(f"{p['ex']:+.1f}" for p in s["periods"])
     span = "／".join(x.split()[0] for x in d["labels"])
-    return f"長期驗證：{s['how']}，{unit}平均比全部股票 {gain}%（{span}，已扣成本）\n⚠️ {s['brief']}"
+    now = ((live or {}).get(s["id"]) or {}).get("text")                # 上線後的成績，每天自動累計（screener_live.py）
+    return f"長期驗證：{s['how']}，{unit}平均比全部股票 {gain}%（{span}，已扣成本）\n⚠️ {s['brief']}" + (f"\n{now}" if now else "")
 
 
 def record(today, conds):
     """這組條件過去的成績。"""
     conds = parse_conds(",".join(conds))
-    if known := longtest(conds):
+    if known := longtest(conds, today.live):
         return known
     h = bb._jload("screener_history.json")
     if not h or h["ver"] != screener.VER:

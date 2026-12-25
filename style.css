@@ -1237,6 +1237,7 @@ th:has(> .th-sort-btn) { padding: 0; }
 .sc-set-nums i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sc-long details { margin-top: 0.7rem; }
 .sc-long .sc-warn { font-weight: 400; }
+.sc-set-box .sc-live { padding-left: 0.6rem; border-left: 2px solid var(--primary-color); color: var(--text-primary); }
 .sc-disp { color: #fbbf24; }
 .sc-long summary { cursor: pointer; font-size: 0.88rem; line-height: 1.8; }
 .sc-clear { cursor: pointer; font-family: inherit; }

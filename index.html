@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="stylesheet" href="style.css?v=32">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -32,7 +32,7 @@
                             <!-- 選項由 app.js 依 etfs.json 產生 -->
                         </select>
                     </div>
-                    <button type="button" class="manager-card-btn" id="manager-card-btn" command="show-modal" commandfor="lightbox" aria-label="放大 00981A 經理人卡" hidden><img id="manager-card-img" src="manager_00981A.jpg" alt=""></button>
+                    <button type="button" class="manager-card-btn" id="manager-card-btn" command="show-modal" commandfor="lightbox" aria-label="放大 00981A 經理人卡" hidden><img id="manager-card-img" src="manager_00981A_thumb.webp" alt="" width="165" height="234" loading="lazy"></button>
                 </div>
                 <p class="etf-switch-hint" id="etf-switch-hint"><i class="fa-solid fa-repeat"></i> 點擊上方名稱可切換 ETF 標的</p>
                 <p id="header-subtitle"><i class="fa-solid fa-spinner fa-spin"></i> 載入經理人與績效資訊中...</p>
@@ -925,12 +925,12 @@
         <form method="dialog">
             <button class="lightbox-close" aria-label="關閉">✕</button>
         </form>
-        <img id="lightbox-img" src="manager_00981A.jpg" alt="00981A 經理人卡">
+        <img id="lightbox-img" src="manager_00981A.jpg" alt="00981A 經理人卡" loading="lazy">
     </dialog>
 
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=85"></script>
+    <script src="app.js?v=86"></script>
 </body>
 </html>
