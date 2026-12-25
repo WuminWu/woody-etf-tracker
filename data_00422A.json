@@ -14,7 +14,59 @@
         "prevTotalShares": 34229,
         "totalMarketCap": 3.41,
         "prevTotalMarketCap": 3.4,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "jpm",
+            "dataDate": "2026-12-23",
+            "netAsset": 340783872,
+            "stockPct": 93.22,
+            "cashPct": 6.99,
+            "cashAmount": 23824822,
+            "futuresNotionalPct": 5.2,
+            "futures": [
+                {
+                    "code": "VG",
+                    "name": "歐洲 STOXX 50 期貨",
+                    "contracts": 8,
+                    "weight": 5.2,
+                    "month": "202703"
+                }
+            ],
+            "hasFutures": true,
+            "options": [
+                {
+                    "name": "FTSE 100 27/01/15 10975 買權",
+                    "contracts": -2,
+                    "weight": -0.02,
+                    "month": "202701"
+                },
+                {
+                    "name": "歐洲 STOXX 50 27/02/19 6175 買權",
+                    "contracts": -1,
+                    "weight": -0.02,
+                    "month": "202702"
+                },
+                {
+                    "name": "FTSE 100 27/01/15 10700 買權",
+                    "contracts": -1,
+                    "weight": -0.03,
+                    "month": "202701"
+                },
+                {
+                    "name": "歐洲 STOXX 50 27/01/15 6175 買權",
+                    "contracts": -8,
+                    "weight": -0.1,
+                    "month": "202701"
+                },
+                {
+                    "name": "歐洲 STOXX 50 27/01/15 6200 買權",
+                    "contracts": -16,
+                    "weight": -0.17,
+                    "month": "202701"
+                }
+            ],
+            "optionsPct": -0.34
+        }
     },
     "holdings": [
         {

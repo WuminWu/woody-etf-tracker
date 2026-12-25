@@ -14,7 +14,17 @@
         "prevTotalShares": 27874,
         "totalMarketCap": 2.93,
         "prevTotalMarketCap": 2.91,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "ab",
+            "dataDate": "2026-12-23",
+            "netAsset": 292720423,
+            "stockPct": 97.25,
+            "cashPct": 3.66,
+            "cashAmount": 10701357,
+            "futures": [],
+            "hasFutures": false
+        }
     },
     "holdings": [
         {

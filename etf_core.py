@@ -481,7 +481,8 @@ def format_flow_line(wrapper):
     if base is None or abs(base) < FLOW_MIN_PCT:
         if abs(flow) >= 2 and base is not None:
             # 新資金不一定在「現金」：大額申購日多半是尚未入帳的申購款，落在資產配置的「未列項目」
-            un = (meta.get("assetAllocation") or {}).get("unlistedPct")
+            aa = meta.get("assetAllocation") or {}
+            un = None if aa.get("unlistedGap") else aa.get("unlistedPct")
             if flow > 0:
                 why = "新資金尚未投入股票"
                 if isinstance(un, (int, float)) and un >= 1:

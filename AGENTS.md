@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-25（`python -m pytest -q tests` → 290 passed；追蹤 43 檔，台股 27、海外／混合 16）。
+> 最後驗證：2026-12-25（`python -m pytest -q tests` → 299 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -84,7 +84,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（290 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（299 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -172,6 +172,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 3. `index.html` 的 `app.js?v=N` +1（破快取）。
 4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。接的是早就掛牌的 ETF，另跑 `python scale_history.py --backfill <代號>` 補走勢圖的歷史。
 5. 跑 `python -m pytest -q tests`（`test_registry.py` 會檢查 etfs.json 與爬蟲檔一致），commit + push。
+- `dist.freq` 決定網頁推估的下次除息日（`performance.guess_next`：上一次除息日＋頻率；沒配過才看 `months`／`day`），別留「待確認」。資產配置要在 `alloc_sources.REGISTRY` 登記，沒登記就不顯示。
 - `ipo` 的發行價要查證，不是每檔都 10 元（00998A 是 15 元），YTD 從它算起。
 - 現況：上市、上櫃的**股票型**主動式 ETF 已全部接完（2026-12-25 盤點）；債券型（D 系列 8 檔）不追蹤。
 

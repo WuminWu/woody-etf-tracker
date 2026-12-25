@@ -14,7 +14,39 @@
         "prevTotalShares": 469795,
         "totalMarketCap": 34.59,
         "prevTotalMarketCap": 34.05,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "ab",
+            "dataDate": "2026-12-24",
+            "netAsset": 3459273769,
+            "stockPct": 90.14,
+            "futuresNotionalPct": 16.82,
+            "futures": [
+                {
+                    "code": "TX",
+                    "name": "台指期貨",
+                    "contracts": 76,
+                    "weight": 16.82,
+                    "month": "202701"
+                }
+            ],
+            "hasFutures": true,
+            "options": [
+                {
+                    "name": "台指選擇權01/27 39500 買權",
+                    "contracts": -436,
+                    "weight": -0.57
+                },
+                {
+                    "name": "台指選擇權02/27 40600 買權",
+                    "contracts": -22,
+                    "weight": -0.04
+                }
+            ],
+            "optionsPct": -0.61,
+            "cashPct": 9.86,
+            "cashEstimated": true
+        }
     },
     "holdings": [
         {

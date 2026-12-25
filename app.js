@@ -368,7 +368,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             tr.dataset.code = holding.code;
             tr.dataset.name = holding.name;
             tr.addEventListener('click', (e) => {
-                console.log('[ETF Tracker] row clicked:', holding.code, holding.name, 'currentEtfId=', currentEtfId);
                 openHistoryModal(holding.code, holding.name);
             });
             tr.classList.add('row-enter');   // 進場動畫（CSS 只在使用者未要求減少動態時播放）
@@ -509,34 +508,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         announceSort(sortMode === 'status' ? thStatus : thWeight);
     });
 
-    // ── ETF 配息設定（etfs.json 的 dist；來源說明在各筆 note）──────────
-    // distMonths: 除息月份陣列  distDay: 預計除息日（超過月底自動取月底）
-    const ETF_DIST = Object.fromEntries(ETF_REGISTRY.map(e =>
-        [e.code, { distFreq: e.dist.freq, distMonths: e.dist.months, distDay: e.dist.day }]));
+    // ── ETF 配息頻率（etfs.json 的 dist；來源說明在各筆 note）──────────
+    const ETF_DIST = Object.fromEntries(ETF_REGISTRY.map(e => [e.code, e.dist.freq]));
 
-    // 計算下一次配息日（distMonths 需已排序）
-    const getNextDivDate = (months, day) => {
-        const today = new Date(); today.setHours(0,0,0,0);
-        for (let yr = today.getFullYear(); yr <= today.getFullYear() + 1; yr++) {
-            for (const mo of months) {
-                const lastDay = new Date(yr, mo, 0).getDate(); // 當月最後一天
-                const candidate = new Date(yr, mo - 1, Math.min(day, lastDay));
-                if (candidate >= today) return candidate;
-            }
-        }
-        return null;
-    };
-
-    // 配息卡：下次除息日有官方公告就用公告的，沒有才用設定的月份推估；下面一行是近一年實際配了多少
-    const showDist = async (etfId, distCfg) => {
+    // 配息卡：下次除息日有官方公告就用公告的，沒有才用推估的（performance.py 照上一次除息日＋頻率算）；下面一行是近一年實際配了多少
+    const showDist = async (etfId) => {
         const el = document.getElementById('stat-dist-next');
         const perf = await perfReady;
         if (etfId !== currentEtfId || currentDate !== 'latest') return;      // 等資料的時候已經切走
         const lines = [];
         const next = perf?.next?.[etfId];
-        const guess = distCfg && getNextDivDate(distCfg.distMonths, distCfg.distDay);
+        const guess = perf?.guess?.[etfId];
         if (next) lines.push(`下次除息 ${next[0].replaceAll('-', '/')}（${next[1] ? `${next[1]} 元` : '金額待公告'}）`);
-        else if (guess) lines.push(`下次除息約 ${guess.getFullYear()}/${guess.getMonth() + 1}/${guess.getDate()}（推估）`);
+        else if (guess) lines.push(`下次除息約 ${guess.replaceAll('-', '/')}（推估）`);
         const from = perf && `${perf.asof.slice(0, 4) - 1}${perf.asof.slice(4)}`;
         const paid = (perf?.div?.[etfId] || []).filter(d => d[0] > from);
         if (paid.length) lines.push(`近一年配 ${paid.length} 次，共 ${+paid.reduce((t, d) => t + d[1], 0).toFixed(3)} 元`);
@@ -650,8 +634,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         showRisk(etfId);
         const elDistFreq = document.getElementById('stat-dist-freq');
         const elDistNext = document.getElementById('stat-dist-next');
-        const distCfg = ETF_DIST[etfId];
-        if (elDistFreq) elDistFreq.textContent = distCfg ? distCfg.distFreq : '待確認';
+        if (elDistFreq) elDistFreq.textContent = ETF_DIST[etfId] || '待確認';
         if (elDistNext) elDistNext.textContent = '';
 
         // 隱藏經理人卡（歷史模式）
@@ -760,7 +743,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const elAA = document.getElementById('etf-asset-alloc');
                 const aa = meta.assetAllocation;
                 if (elAA && aa && aa.stockPct != null) {
-                    const segDefs = [
+                    const parts = [
                         { k: '股票', v: aa.stockPct, c: '#3b82f6' },
                         { k: aa.cashEstimated ? '現金及其他(推算)' : '現金', v: aa.cashPct, c: '#22c55e' },   // 安聯來源沒給現金（凱基官網抓不到時也是）→ 推算
                         { k: '附買回債券', v: aa.repoBondPct, c: '#f59e0b' },
@@ -768,14 +751,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                         { k: '應收付證券款', v: aa.netReceivablePct, c: '#94a3b8' },
                         // 淨資產 − 上面五項（統一投信系才有）：大額申購日多為尚未入帳的申購款
                         { k: '未列項目(推算)', v: Math.abs(aa.unlistedPct ?? 0) >= 1 ? aa.unlistedPct : null, c: '#64748b' },
-                    ].filter(s => s.v != null && s.v > 0.005);
+                    ].filter(s => s.v != null && Math.abs(s.v) > 0.005);
+                    const segDefs = parts.filter(s => s.v > 0);      // 負值（買了股票還沒付款）畫不進長條，只列在下面的文字
                     const sum = segDefs.reduce((a, s) => a + s.v, 0) || 1;
                     const bar = segDefs.map(s =>
                         `<div title="${s.k} ${s.v}%" style="width:${(s.v / sum * 100).toFixed(2)}%;background:${s.c};"></div>`).join('');
-                    const legend = segDefs.map(s =>
+                    const legend = parts.map(s =>
                         `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;white-space:nowrap;">
                            <i style="width:9px;height:9px;border-radius:2px;background:${s.c};display:inline-block;"></i>
-                           ${s.k} <b style="color:var(--text-primary);">${s.v}%</b></span>`).join('');
+                           ${s.k} <b style="color:${s.v < 0 ? '#f59e0b' : 'var(--text-primary)'};">${s.v}%</b></span>`).join('')
+                        + (aa.cashPct < 0 ? '<span>（現金是負的：買進的股票還沒付款）</span>' : '');
                     let futNote = '';
                     if (aa.futures && aa.futures.length) {
                         const cd = (aa.delta && aa.delta.futuresContracts) || {};
@@ -787,9 +772,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 const dStr = d ? ` <span style="color:${d > 0 ? '#ff4d4d' : '#4ade80'};">(${d > 0 ? '↑' : '↓'}${Math.abs(d).toLocaleString()} 口)</span>` : '';
                                 lots = `<b>${f.contracts.toLocaleString()} 口</b>${dStr}・`;
                             }
-                            return `${f.code} ${f.name} ${lots}<b>${f.weight}%</b>`;
+                            return `${f.code || ''} ${f.name} ${lots}<b>${f.weight == null ? '比例不明' : `${f.weight}%`}</b>`;
                         }).join('、');
                         futNote = `<div style="margin-top:5px;font-size:0.82em;color:#a855f7;"><i class="fa-solid fa-bolt"></i> 期貨曝險：${list}（名目本金，${aa.futures.some(f => (f.contracts || 0) < 0 || (f.weight || 0) < 0) ? '含空單' : '做多'}${aa.futures.every(f => /^(TX|MTX|TMF|MXF|TXF)/i.test(f.code || '')) ? '台股' : ''}）</div>`;
+                    }
+                    // 選擇權：掩護性買權策略的 ETF 每月賣出買權收權利金
+                    let optNote = '';
+                    if (aa.options?.length) {
+                        const top = aa.options.toSorted((a, b) => Math.abs(b.weight || 0) - Math.abs(a.weight || 0)).slice(0, 3);
+                        const list = top.map(o => `${esc(o.name)} <b>${o.contracts < 0 ? '賣出' : '買進'} ${Math.abs(o.contracts || 0).toLocaleString()} 口</b>`).join('、')
+                            + (aa.options.length > 3 ? ` 等 ${aa.options.length} 種` : '');
+                        const sold = aa.options.every(o => o.contracts < 0 && o.name.includes('買權'));
+                        optNote = `<div style="margin-top:5px;font-size:0.82em;color:#f472b6;"><i class="fa-solid fa-hand-holding-dollar"></i> 選擇權：${list}（${aa.source === 'ctbc' ? '曝險' : '市值'} ${aa.optionsPct}%${sold ? '；收權利金，指數漲過履約價的部分賺不到' : ''}）</div>`;
                     }
                     // 大額申購隔天：前一日未列項目（未入帳申購款）轉入現金 → 註明現金大增不是主動拉高
                     let settledNote = '';
@@ -802,7 +796,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                            <i class="fa-solid fa-chart-pie"></i> 資產配置（佔淨值）</div>
                          <div style="display:flex;gap:2px;height:13px;border-radius:6px;overflow:hidden;max-width:560px;">${bar}</div>
                          <div style="margin-top:5px;font-size:0.82em;color:var(--text-secondary);line-height:1.9;">${legend}</div>
-                         ${settledNote}${futNote}`;
+                         ${settledNote}${futNote}${optNote}`;
                     elAA.style.display = '';
                 } else if (elAA) {
                     elAA.style.display = 'none';
@@ -813,9 +807,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 // 配息資訊
                 showRisk(etfId);
-                const distCfg = ETF_DIST[etfId];
-                document.getElementById('stat-dist-freq').textContent = distCfg ? distCfg.distFreq : '待確認';
-                showDist(etfId, distCfg);
+                document.getElementById('stat-dist-freq').textContent = ETF_DIST[etfId] || '待確認';
+                showDist(etfId);
 
                 applySortAndRender();
             })

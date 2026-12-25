@@ -26,7 +26,8 @@ performance.json
   ipo      今年掛牌、「今年以來」從發行價算的代號
   div      {代號: [[除息日, 每單位配息, 除息前收盤, 參考價], …]}，2025-12-20 起
   aum      {代號: 規模（億）}，網頁的 ETF 下拉選單照這個排序
-  next     {代號: [除息日, 每單位配息或 null（金額還沒公告）]}
+  next     {代號: [除息日, 每單位配息或 null（金額還沒公告）]}，官方已公告的
+  guess    {代號: 除息日}，官方還沒公告、用上一次除息日＋配息頻率推估的（沒配過的看 etfs.json 的 months／day）
 
 用法：python performance.py（排程在 scale_history.py 之後跑）；python performance.py 00981A 印某檔
 """
@@ -37,6 +38,7 @@ import re
 import sys
 from datetime import date, timedelta
 
+import ab
 import etf_registry
 import scale_history
 import stock_splits
@@ -51,6 +53,8 @@ DIV_FROM = date(2025, 12, 20)         # scale_history 最早的收盤價是 2025
 LOOKBACK = 10                         # 每天回頭重抓幾天的除息（官方偶爾更正）
 TWSE, TPEX = "https://www.twse.com.tw/rwd/zh/", "https://www.tpex.org.tw/www/zh-tw/bulletin/"
 TPEX_NEXT = "https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost"
+AB_ISIN = {"00404A": "TW00000404A5", "00423A": "TW00000423A5", "00425A": "TW00000425A0"}     # 聯博官網會先排好下次除息日
+STEP = (("月", 1), ("季", 3), ("半年", 6), ("年", 12))
 
 
 def load(path=OUT):
@@ -174,7 +178,27 @@ def fetch_next(today, codes):
         day, code = roc_date(day), code.strip()
         if code in codes and day > today and day < out.get(code, ["9"])[0]:
             out[code] = [day, _num(cash) or None]
+    for code in set(AB_ISIN) & set(codes) - set(out):
+        try:
+            day = str(ab._get_json(ab.BASE.format(isin=AB_ISIN[code]) + "/distributions").get("nextDistributionDate") or "")[:10]
+            if day > today:
+                out[code] = [day, None]
+        except Exception as e:                      # 只是預告，抓不到就用推估的
+            print(f"{code} 聯博配息日抓取失敗：{type(e).__name__}: {e}")
     return out
+
+
+def guess_next(dist, paid, today):
+    """推估下次除息日；推不出來回 None。paid＝除息紀錄（由舊到新），today＝'YYYY-MM-DD'。"""
+    step = next((n for k, n in STEP if dist["freq"].startswith(k)), 0)
+    if paid and step:
+        last = date.fromisoformat(paid[-1][0])
+        days = (months_back(last, -step * k) for k in range(1, 40))
+    else:
+        y = int(today[:4])
+        days = (months_back(date(y, m, 1), -12 * k).replace(day=min(dist["day"], 28)) for k in (0, 1) for m in dist["months"])
+    d = next((d for d in days if d.isoformat() > today), None)
+    return d and (d if tw_calendar.is_trading_day(d) else tw_calendar.next_trading_day(d)).isoformat()
 
 
 def index_levels(days):
@@ -257,13 +281,14 @@ def build(doc, rows, levels):
         except (FileNotFoundError, ValueError):
             pass
     return {"asof": asof, "periods": [dict(zip(("key", "label", "from", "to"), s)) for s in spans],
-            "bench": bench, "ipo": ipo, "aum": aum, "r": r, "next": doc.get("next") or {}, "div": doc["div"]}
+            "bench": bench, "ipo": ipo, "aum": aum, "r": r, "next": doc.get("next") or {},
+            "guess": doc.get("guess") or {}, "div": doc["div"]}
 
 
 def dump(out):
     """一檔一行，git diff 才小。"""
     line = lambda o: json.dumps(o, ensure_ascii=False)              # noqa: E731
-    parts = [f'"{k}": {line(out[k])}' for k in ("asof", "periods", "bench", "ipo", "aum", "next")]
+    parts = [f'"{k}": {line(out[k])}' for k in ("asof", "periods", "bench", "ipo", "aum", "next", "guess") if k in out]
     for k in ("r", "div"):
         parts.append(f'"{k}": {{\n' + ",\n".join(f'  "{c}": {line(v)}' for c, v in out[k].items()) + "\n}")
     return "{" + ",\n".join(parts) + "}\n"
@@ -283,6 +308,9 @@ def main(argv):
     except Exception as e:
         print(f"除息預告抓取失敗，沿用上次的：{type(e).__name__}: {e}")
         doc["next"] = {c: v for c, v in (doc.get("next") or {}).items() if v[0] > today.isoformat()}
+    guess = {e["code"]: guess_next(e["dist"], doc["div"].get(e["code"]), today.isoformat())
+             for e in etf_registry.load() if e["code"] not in doc["next"]}
+    doc["guess"] = {c: d for c, d in guess.items() if d}
     rows = {c: scale_history.load_rows(c) for c in codes}
     rows = {c: r for c, r in rows.items() if r}
     probe = build(doc, rows, {})

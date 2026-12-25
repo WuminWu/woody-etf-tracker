@@ -24,11 +24,13 @@
             "netReceivablePct": -0.55,
             "futures": [],
             "hasFutures": false,
+            "unlistedPct": 7.08,
             "delta": {
                 "stockPct": 1.57,
                 "cashPct": -3.77,
                 "netReceivablePct": -0.04
-            }
+            },
+            "unlistedGap": true
         },
         "flowBaseline": 0.0
     },

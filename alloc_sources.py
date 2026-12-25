@@ -18,14 +18,19 @@ alloc_sources.py — 非統一投信系 ETF 的「資產配置」（股票／現
 | 國泰 | 00400A | cwapi GetETFDetailBalList（現金/保證金/申贖應付款/股票 金額）＋ GetETFDetailFutureList |
 | 安聯 | 00402A 00412A 00984A 00993A | GetFundAssets（腳本已用 Playwright 攔截）：股票% 在表頭、附買回債券、期貨表；**沒有現金欄 → 現金=推算** |
 | 富邦 | 00405A | Assets.aspx 頁面：股票合計、保證金、現金、應收(付)證券款 |
-| 中信 | 00406A 00995A | ETFHoldingWeight（腳本已抓）：STOCK/FUTURE/MARGIN/OPTION/CASH 各段都有權重 |
+| 中信 | 00406A 00995A 00983A | ETFHoldingWeight（腳本已抓）：STOCK/FUTURE/MARGIN/OPTION/CASH 各段都有權重 |
 | 凱基 | 00407A | 基金頁 Fund/Detail?fundID=J024「持股比重」區塊（SSR）：淨資產、股票、現金、保證金、申贖付款 金額；只有最新一天，日期不符或抓不到才退回「股票=xlsx 權重加總、現金=推算」 |
 | 復華 | 00409A 00418A 00991A 00998A | /api/assets：股票、各幣別現金餘額（原幣，用 rate 表換算）、應付申購/買回款 |
 | 玉山 | 00413A | GetFundAssets 彙總表（同安聯版型） |
 | 群益 | 00415A 00982A 00992A 00997A | xlsx「其他資產」sheet：現金/保證金/應收付（可能是 USD → 用 yfinance 匯率換算） |
-| 台新 | 00416A 00987A | ETFSeriesDetail 頁面：股票合計%、期貨表、現金流動比率% |
-| 野村 | 00980A 00985A 00999A | GetFundAssets 彙總表＋期貨表（含口數） |
+| 台新 | 00416A 00987A 00986A | ETFSeriesDetail 頁面：股票合計%、期貨表、現金流動比率% |
+| 野村 | 00980A 00985A 00999A 00420A | GetFundAssets 彙總表＋期貨表（含口數） |
 | 元大 | 00990A | 頁面 __NUXT__：FundWeights.Summary＋Cash.CashPosition（rto 已是 %） |
+| 摩根 | 00401A 00421A 00422A 00989A | product-data：pcfEquity／Cash／Future／OptionsHoldings；期貨名目本金自己算（官方只給損益） |
+| 聯博 | 00404A 00423A 00425A | holdings：期貨（名目本金%）、選擇權、各幣別現金；00404A 沒給現金 → 推算 |
+| 第一金 | 00408A 00994A | Get_hd 的「現金/存款」與股票彙總% |
+| 施羅德 | 00419A | 「現金及保證金」合成一項 |
+| 永豐 | 00410A | 只有持股權重 → 現金＝推算 |
 | 兆豐 | 00996A | etf_product.aspx 頁面：股票(%)、現金/存款、應收付證券款、保證金 |
 
 ## 與前一日比較
@@ -48,6 +53,7 @@ from datetime import datetime
 log = logging.getLogger(__name__)
 
 HOLDINGS_DIR = "holdings"
+UNLISTED_GAP_PCT = 3
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
 
 
@@ -472,8 +478,8 @@ def parse_fhtrust(res):
 
     kw = {}
     for s in res.get("summary") or []:
-        if s.get("ftype") == "股票":
-            kw["stock_pct"] = _pct(s.get("totRatio"))
+        if s.get("ftype") in ("股票", "ETF"):                        # 00998A 有持有別檔 ETF，持股清單也列在內
+            kw["stock_pct"] = (kw.get("stock_pct") or 0) + (_pct(s.get("totRatio")) or 0)
     for r in res.get("result") or []:
         name = str(r.get("itemName") or "")
         amt = _num(r.get("tot_mvalue"))
@@ -720,6 +726,164 @@ def from_holdings_weights(holdings, source="weights"):
     return _estimate_cash(make_alloc(None, source, stock_pct=sum(ws)))
 
 
+# ---- 摩根 product-data（00401A／00421A／00422A／00989A）----
+
+# 期貨的 marketValuePercent 是未實現損益，不是曝險 → 名目本金要自己算：口數 × 指數 × 每點價值。
+# Bloomberg 代號去掉尾巴的月份年份（FTF7 → FT）：(顯示代號, 名稱, 每點價值)
+JPM_FUTURES = {"FT": ("TX", "台指期貨", 200), "TMI": ("TMI", "迷你東證期貨", 1000), "VG": ("VG", "歐洲 STOXX 50 期貨", 10)}
+
+
+_UNDERLYING = {"TWSE": "台指", "TPX": "東證", "UKX": "FTSE 100", "SX5E": "歐洲 STOXX 50", "XSP": "S&P500 迷你", "SPX": "S&P500"}
+
+
+def _option_name(ticker, fallback):
+    """'SX5E 01/15/27 C6175' → '歐洲 STOXX 50 27/01/15 6175 買權'；認不出來就用來源的名稱。"""
+    m = re.match(r"(\w+)\b.*?(\d{2})/(\d{2})/(\d{2}) ([CP])([\d.]+)", ticker or "")
+    if not m:
+        return fallback
+    u, mm, dd, yy, kind, strike = m.groups()
+    return f"{_UNDERLYING.get(u, u)} {yy}/{mm}/{dd} {strike} {'買權' if kind == 'C' else '賣權'}"
+
+
+def parse_jpm(fd):
+    from jpm import data_date_of, equity_rows
+    net = _num((fd.get("shareClass") or {}).get("netGrossAssetClass"))
+    h = fd.get("holdings") or {}
+    rows = lambda k: (h.get(k) or {}).get("data") or []             # noqa: E731
+    total = lambda rs: sum(_num(r.get("marketValuePercent")) or 0 for r in rs)      # noqa: E731
+    if not net or not equity_rows(fd):
+        return {}
+    futures = []
+    for r in rows("pcfFutureHoldings"):
+        root = str(r.get("securityTicker") or "")[:-2]
+        code, name, point = JPM_FUTURES.get(root, (root, str(r.get("securityDescription") or "").strip(), None))
+        n, px, mv, base = (_num(r.get(k)) for k in ("shares", "securityPrice", "marketValue", "marketValueBase"))
+        weight = None
+        if point and n and px and mv and base:                      # base ÷ mv＝官方用的匯率
+            weight = _r2(n * px * point * (base / mv) / net * 100)
+        futures.append({"code": code, "name": name, "contracts": int(n or 0) or None, "weight": weight,
+                        "month": str(r.get("finalLegalMaturityDate") or "")[:7].replace("-", "") or None})
+    options = [{"name": _option_name(r.get("securityTicker"), str(r.get("securityDescription") or "").strip()),
+                "contracts": int(_num(r.get("shares")) or 0) or None, "weight": _r2(_num(r.get("marketValuePercent"))),
+                "month": str(r.get("finalLegalMaturityDate") or "")[:7].replace("-", "") or None}
+               for r in rows("pcfOptionsHoldings")]
+    cash = rows("pcfCashHoldings")
+    return make_alloc(net, "jpm", data_date_of(fd), stock_pct=total(equity_rows(fd)), futures=futures, options=options or None,
+                      cash_pct=total(cash), cash=sum(_num(r.get("marketValueBase")) or 0 for r in cash))
+
+
+def fetch_jpm(cusip):
+    import jpm
+    return parse_jpm(jpm.fetch_product(cusip) or {})
+
+
+# ---- 聯博 webapi（00404A／00423A／00425A）----
+
+_MONTHS = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+
+
+def _ab_future(name):
+    """'臺股期貨01/27' → (TX, 台指期貨, 202701)；'SP500 MIC EMIN FUTMAR27 19-MAR-2027' → (MES, S&P500 微型期貨, 202703)"""
+    m = re.search(r"(\d{2})/(\d{2})", name)
+    month = f"20{m.group(2)}{m.group(1)}" if m else None
+    m = re.search(r"FUT([A-Z]{3})(\d{2})", name)
+    if m and m.group(1) in _MONTHS:
+        month = f"20{m.group(2)}{_MONTHS[m.group(1)]:02d}"
+    if "臺股期貨" in name or "台股期貨" in name:
+        return "TX", "台指期貨", month
+    if name.startswith("SP500 MIC"):
+        return "MES", "S&P500 微型期貨", month
+    return "", name, month
+
+
+def parse_ab(holdings, net):
+    """domesticHoldings 依類別分組（期貨的 holdingPerc 是名目本金）；otherAsset 是各幣別現金／保證金／申贖款（原幣），00404A 沒有給。"""
+    net = _num(net)
+    groups = {str(g.get("holdingCategory") or "").rsplit("-", 1)[-1]: g for g in holdings.get("domesticHoldings") or []}
+    if not net or "equity" not in groups:
+        return {}
+    items = lambda k: (groups.get(k) or {}).get("holdings") or []   # noqa: E731
+    perc = lambda x: _num(x.get("holdingPerc"))                     # noqa: E731
+    qty = lambda x: int(_num(x.get("holdingShares")) or 0) or None  # noqa: E731
+    futures = []
+    for x in items("futures"):
+        code, name, month = _ab_future(str(x.get("holding") or "").strip())
+        futures.append({"code": code, "name": name, "contracts": qty(x), "weight": _r2(perc(x)), "month": month})
+    options = [{"name": _option_name(x.get("holdingCode"), str(x.get("holding") or "").strip()),
+                "contracts": qty(x), "weight": _r2(perc(x))} for x in items("options")]
+    kw = {}
+    for x in (holdings.get("otherAsset") or {}).get("allocationObjSecType") or []:
+        kind = {"cash": "cash", "margin": "margin"}.get(str(x.get("allocationObjSecType") or "").rsplit("-", 1)[-1], "recv")
+        ccy = str(x.get("allocationObjCCY") or "").rsplit("-", 1)[-1]
+        fx = _fx_to_twd(ccy) if ccy else None                       # 沒標幣別的都是零頭（幾千元），略過
+        if fx and _num(x.get("allocationObjValue")) is not None:
+            kw[kind] = (kw.get(kind) or 0) + _num(x["allocationObjValue"]) * fx
+    m = re.match(r"(\d{2})/(\d{2})/(\d{4})", str(groups["equity"].get("asOfDate") or ""))
+    return _estimate_cash(make_alloc(net, "ab", f"{m.group(3)}-{m.group(1)}-{m.group(2)}" if m else "",
+                                     stock_pct=sum(perc(x) or 0 for x in items("equity")),
+                                     futures=futures, options=options or None, **kw))
+
+
+def fetch_ab(isin):
+    import ab
+    base = ab.BASE.format(isin=isin)
+    return parse_ab(ab._get_json(base + "/holdings"), ab._get_json(base + "/basket").get("aum"))
+
+
+# ---- 第一金 WebAPI（00408A／00994A）----
+
+def parse_fsitc(hd, pcf):
+    """hd 除了持股，還有 group 4「現金/存款」（B＝金額、C＝%）與 group 5 彙總（B＝%）。"""
+    net = next((_num(r.get("B")) for r in pcf if "淨資產價值(元)" in str(r.get("A")) and "每受益權" not in str(r.get("A"))), None)
+    if not net:
+        return {}
+    kw = {}
+    for r in hd:
+        a, b = str(r.get("A") or ""), str(r.get("B") or "")
+        if a == "股票" and "%" in b:
+            kw["stock_pct"] = _pct(b)
+        elif "%" in b:
+            continue                                                # 彙總的「其他+負債」和明細重複
+        elif "現金" in a or "存款" in a:
+            kw["cash"] = (kw.get("cash") or 0) + (_num(b) or 0)
+        elif "保證金" in a:
+            kw["margin"] = (kw.get("margin") or 0) + (_num(b) or 0)
+        elif "應收" in a or "應付" in a:
+            kw["recv"] = (kw.get("recv") or 0) + (_num(b) or 0)
+        elif "附買回" in a:
+            kw["repo"] = (kw.get("repo") or 0) + (_num(b) or 0)
+    return _estimate_cash(make_alloc(net, "fsitc", str((hd or [{}])[0].get("sdate") or ""), **kw))
+
+
+def fetch_fsitc(fund_id):
+    import fsitc
+    rows = [fsitc._post(m, fund_id) for m in ("Get_hd", "Get_BuySellA")]
+    return parse_fsitc(*(json.loads(r) if isinstance(r, str) else r for r in rows))
+
+
+# ---- 施羅德（00419A）----
+
+def parse_schroders(res):
+    import html as _html
+    sec = res.get("fxPcfSubscriptionRedemptionSection") or {}
+    net = next((it for it in (sec.get("subscriptionRedemption") or {}).get("items") or [] if it.get("attribute") == "netAssets"), {})
+    text = lambda x: re.sub(r"<[^>]+>", "", _html.unescape(str(x or ""))).strip()       # noqa: E731
+    kw = {}
+    for g in (sec.get("holdings") or {}).get("groups") or []:
+        title, rows = text(g.get("title")), [[text(c) for c in r] for r in g.get("rows") or [] if r]
+        pct = sum(_pct(r[-1]) or 0 for r in rows)
+        if title == "股票":
+            kw["stock_pct"] = pct
+        elif "現金" in title:                                       # 「現金及保證金」合成一項
+            kw["cash_pct"], kw["cash"] = pct, sum(_num(r[-2]) or 0 for r in rows)
+    m = re.match(r"(\d{2})\.(\d{2})\.(\d{4})", text(net.get("asOfDate")))
+    return make_alloc(_num(text(net.get("value"))), "schroders", f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else "", **kw)
+
+
+SCHRODERS_URL = ("https://fev2-vite.schdr.eu-central-1.isgdigital.com/api/v1/getEtfPcfAndFundHoldings"
+                 "?isin=TW00000419A3&externalId=SCHDR_F00002KHVY&location=tw&channel=etf&language=zh-tw")
+
+
 # ============================================================================
 # 註冊表：ETF → 取得方式
 #   kind="raw"     由腳本把已抓到的原始資料傳進來（raw=...）
@@ -740,6 +904,20 @@ REGISTRY = {
     "00418A": ("fetch", lambda d: fetch_fhtrust("ETF27", d), True),
     "00991A": ("fetch", lambda d: fetch_fhtrust("ETF23", d), True),
     "00998A": ("fetch", lambda d: fetch_fhtrust("ETF24", d), True),
+    "00983A": ("raw", parse_ctbc, False),
+    "00401A": ("fetch", lambda d: fetch_jpm("TW00000401A1"), False),
+    "00421A": ("fetch", lambda d: fetch_jpm("TW00000421A9"), False),
+    "00422A": ("fetch", lambda d: fetch_jpm("TW00000422A7"), False),
+    "00989A": ("fetch", lambda d: fetch_jpm("TW00000989A5"), False),
+    "00404A": ("fetch", lambda d: fetch_ab("TW00000404A5"), False),
+    "00423A": ("fetch", lambda d: fetch_ab("TW00000423A5"), False),
+    "00425A": ("fetch", lambda d: fetch_ab("TW00000425A0"), False),
+    "00408A": ("fetch", lambda d: fetch_fsitc("183"), False),
+    "00994A": ("fetch", lambda d: fetch_fsitc("182"), False),
+    "00419A": ("fetch", lambda d: parse_schroders(_get_json(SCHRODERS_URL)), False),
+    "00410A": ("holdings", lambda h, d="": from_holdings_weights(h), False),      # 永豐官網只有持股權重 → 現金＝推算
+    "00420A": ("fetch", lambda d: fetch_nomura("00420A", d), True),
+    "00986A": ("fetch", lambda d: fetch_tsit("00986A", d), False),
     "00413A": ("fetch", lambda d: fetch_esun("54", d), False),
     "00415A": ("xlsx", parse_capital_xlsx, False),
     "00982A": ("xlsx", parse_capital_xlsx, False),
@@ -808,6 +986,14 @@ def get_alloc(code, data_date, raw=None, holdings=None, xlsx_path=None):
             # 來源日期與持股日不同（例如安聯 NavDate＝T-1 而持股日用 PCF 推算）：照用但記錄
             log.info(f"{code} 資產配置來源日期 {src_date} ≠ 持股日 {data_date}")
         alloc["dataDate"] = data_date
+        # 來源自己沒列完（第一金沒列保證金、復華沒列應收賣股款）：差 3 個百分點以上就標出來，不然圖會把其他項目等比放大
+        if "unlistedPct" not in alloc and not alloc.get("cashEstimated"):
+            keys = ["stockPct", "cashPct", "repoBondPct", "futuresMarginPct", "netReceivablePct"]
+            if alloc.get("source") in ("jpm", "ab"):                 # 這兩家的選擇權是市值；中信給的是曝險，不佔淨值
+                keys.append("optionsPct")
+            gap = 100 - sum(alloc.get(k) or 0 for k in keys)
+            if gap >= UNLISTED_GAP_PCT:                              # 超過 100% 的是官網項目重疊（現金含保證金），不標
+                alloc["unlistedPct"], alloc["unlistedGap"] = _r2(gap), True      # Gap＝來源沒列，不是未入帳的申購款
 
         prev_d, prev = _load_prev_snap(code, data_date)
         if not prev and kind == "fetch" and dated:

@@ -298,7 +298,7 @@ def format_alloc_lines(alloc):
         # 負值也要顯示：應付買回款、未交割買進（復華的負現金）都是真實部位
         if v is not None and abs(v) > 0.005:
             parts.append(f"{label} {v}%{_fmt_pp(delta.get(key))}")
-    # 只有 ezmoney 解析（統一投信系）會給 unlistedPct；其他來源欄位定義不一，不推算
+    # ezmoney（統一投信系）每次都給；其他來源差 3 個百分點以上才有（alloc_sources.get_alloc）
     un = alloc.get("unlistedPct")
     if isinstance(un, (int, float)) and abs(un) >= UNLISTED_SHOW_PCT:
         parts.append(f"未列項目(推算) {un}%{_fmt_pp(delta.get('unlistedPct'))}")
@@ -319,8 +319,10 @@ def format_alloc_lines(alloc):
         lines.append(f"⚡ 期貨曝險 {alloc['futuresNotionalPct']}%{_fmt_pp(delta.get('futuresNotionalPct'))}（名目本金）")
     opts = alloc.get("options") or []
     if opts:
-        ol = "、".join(f"{o.get('code', '')} {o.get('name', '')} {_fmt_contracts(o, None)}{o.get('weight')}%"
-                       for o in opts)
+        top = sorted(opts, key=lambda o: -abs(o.get("weight") or 0))[:3]
+        ol = "、".join(f"{o.get('code', '')} {o.get('name', '')} {_fmt_contracts(o, None)}{o.get('weight')}%".strip() for o in top)
+        if len(opts) > len(top):
+            ol += f"…等 {len(opts)} 種"
         lines.append(f"🎯 選擇權：{ol}（合計 {alloc.get('optionsPct')}%，口數負值＝賣出）")
     return lines
 

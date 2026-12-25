@@ -7,5 +7,7 @@
  "cashAmount": -426111717,
  "netReceivablePct": -0.55,
  "futures": [],
- "hasFutures": false
+ "hasFutures": false,
+ "unlistedPct": 7.08,
+ "unlistedGap": true
 }

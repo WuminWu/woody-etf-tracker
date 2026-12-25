@@ -1,0 +1,12 @@
+{
+ "source": "fsitc",
+ "dataDate": "2026-12-24",
+ "netAsset": 1104169824,
+ "stockPct": 83.43,
+ "cashPct": 8.51,
+ "cashAmount": 93977308,
+ "futures": [],
+ "hasFutures": false,
+ "unlistedPct": 8.06,
+ "unlistedGap": true
+}

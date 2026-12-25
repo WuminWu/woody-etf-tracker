@@ -14,7 +14,17 @@
         "prevTotalShares": 35327,
         "totalMarketCap": 4.66,
         "prevTotalMarketCap": 4.64,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "tsit",
+            "dataDate": "2026-12-23",
+            "netAsset": 466327347,
+            "stockPct": 89.58,
+            "cashPct": 10.42,
+            "cashAmount": 48605198,
+            "futures": [],
+            "hasFutures": false
+        }
     },
     "holdings": [
         {

@@ -85,6 +85,19 @@ def test_new_code_refetches_all_dividends(monkeypatch):
     assert seen[-1] == date(2026, 12, 15)                                    # 之後只回頭看 10 天
 
 
+def test_guess_next_follows_last_ex_date():
+    dist = lambda f, m=(), d=0: {"freq": f, "months": list(m), "day": d}                 # noqa: E731
+    paid = lambda *ds: [[d, 0.1, 10, 9.9] for d in ds]                                   # noqa: E731
+    today = "2026-12-25"
+    assert pf.guess_next(dist("半年配"), paid("2026-10-19"), today) == "2027-04-19"
+    assert pf.guess_next(dist("季配息"), paid("2026-06-18", "2026-09-18"), today) == "2027-03-18"   # 12 月沒配，跳到下一季
+    assert pf.guess_next(dist("月配息"), paid("2026-12-14"), today) == "2027-01-14"
+    assert pf.guess_next(dist("年配息", [1], 19), [], today) == "2027-01-19"               # 沒配過：看設定的月份
+    assert pf.guess_next(dist("季配息", [2, 5, 8, 11], 17), [], today) == "2027-02-17"
+    assert pf.guess_next(dist("季配息", [3, 6, 9, 12], 20), [], today) == "2027-03-22"     # 遇週末順延
+    assert pf.guess_next(dist("年配息"), [], today) is None and pf.guess_next(dist("不配息"), [], today) is None
+
+
 def test_missing_source_raises(monkeypatch):
     """證交所回錯誤時要丟例外、沿用舊資料，不能當成「沒有人除息」。"""
     monkeypatch.setattr(pf.tw_prices, "_get_json", lambda u: {"stat": "系統忙碌"})

@@ -14,7 +14,23 @@
         "prevTotalShares": 50436,
         "totalMarketCap": 4.64,
         "prevTotalMarketCap": 4.96,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "fundassets",
+            "dataDate": "2026-12-23",
+            "netAsset": 463609735,
+            "stockPct": 96.86,
+            "cashPct": 3.53,
+            "cashAmount": 16377439,
+            "netReceivablePct": -0.28,
+            "futures": [],
+            "hasFutures": false,
+            "delta": {
+                "stockPct": 0.24,
+                "cashPct": -0.74,
+                "netReceivablePct": 0.51
+            }
+        }
     },
     "holdings": [
         {

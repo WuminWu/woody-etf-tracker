@@ -110,7 +110,8 @@ def run_main(cfg, fetch, log, t1=False):
         return
 
     prev_holdings = load_prev_holdings(cfg, data_date)
-    alloc = get_alloc(cfg.code, data_date)
+    # alloc_raw：來源要登入／換 token 才拿得到的（中信），由爬蟲把已抓到的原始資料放在 cfg 上，不再抓一次
+    alloc = get_alloc(cfg.code, data_date, raw=getattr(cfg, "alloc_raw", None), holdings=holdings)
     wrapper = build_data_json(cfg, holdings, prev_holdings, data_date,
                               aum_ntd=aum_ntd, units=units, asset_alloc=alloc)
     append_holdings_to_sheets(cfg.code, wrapper["meta"]["dataDate"], wrapper["holdings"], meta=wrapper["meta"])

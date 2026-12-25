@@ -130,6 +130,7 @@ def fetch_holdings():
     if resp.get("ResultCode") != 0:
         log.error(f"API error: {resp.get('ResultMsg')}")
         return [], 0, 0, ""
+    CFG.alloc_raw = resp["Data"]      # 資產配置用同一份（t0_common 會傳給 get_alloc）
     return parse(resp["Data"], known_names(ETF_CODE))
 
 

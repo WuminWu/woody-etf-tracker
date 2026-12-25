@@ -14,7 +14,17 @@
         "prevTotalShares": 58117,
         "totalMarketCap": 9.53,
         "prevTotalMarketCap": 9.26,
-        "flowBaseline": 0.0
+        "flowBaseline": 0.0,
+        "assetAllocation": {
+            "source": "jpm",
+            "dataDate": "2026-12-23",
+            "netAsset": 952748201,
+            "stockPct": 98.06,
+            "cashPct": 1.94,
+            "cashAmount": 18518404,
+            "futures": [],
+            "hasFutures": false
+        }
     },
     "holdings": [
         {
