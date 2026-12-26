@@ -34,13 +34,23 @@ def build(*filings, names=None, closes=None):
 
 
 def test_matches_telegram_message():
-    """Telegram：1,483,567 → 1,811,567（+328,000） 6.1% 資金 8.07 億（≈每股 445.5 元） 交易 12/4～12/16｜公告 12/18"""
-    r, = build(filing([holder("劉興漢", 1811567, 6.1, 1483567, 5.0)], funds=807000000),
-               closes={"2026-12-15": {"6870": 470.0}, "2026-12-17": {"6870": 1.0}})
+    """Telegram：1,483,567 → 1,811,567（+328,000） 6.1% 資金累計 8.07 億（這次 +1.80 億，≈每股 548.8 元） 交易 12/4～12/16｜公告 12/18
+
+    以前用 8.07 億 ÷ 全部持股顯示 445.5 元，但那段期間最低 531 元。"""
+    first = filing([holder("劉興漢", 1483567, 5.0)], funds=627000000, posted="115/12/01", date1="20261201",
+                   date_from="2026-08-11", date="2026-11-27")
+    again = filing([holder("劉興漢", 1811567, 6.1, 1483567, 5.0)], funds=807000000)
+    closes = {"2026-11-20": {"6870": 394.0}, "2026-12-03": {"6870": 1.0}, "2026-12-07": {"6870": 652.0},
+              "2026-12-16": {"6870": 531.0}, "2026-12-17": {"6870": 1.0}}                    # 期間外的不算
+    r, old = build(again, first, closes=closes)
+    assert (old["kind"], old["unit"], old["add"]) == ("new", 422.6, None)
     assert (r["kind"], r["shares"], r["diff"], r["pct"], r["prevPct"]) == ("up", 1811567, 328000, 6.1, 5.0)
-    assert (r["funds"], r["unit"]) == (807000000, 445.5)
+    assert (r["funds"], r["unit"], r["add"]) == (807000000, 548.8, 180000000)
     assert (r["from"], r["to"], r["date"]) == ("2026-12-04", "2026-12-16", "2026-12-18")
     assert r["who"] == [["劉興漢", 1811567, 6.1, 328000]]
+    assert build(again, closes=closes)[0]["unit"] is None                                      # 找不到前次申報就不能相減
+    other = {**first, "holders": [holder("別人", 1483567, 5.0)]}
+    assert build(again, other, closes=closes)[0]["unit"] is None
 
 
 def test_date_is_the_posting_date():
@@ -86,10 +96,20 @@ def test_exit():
     assert (r["kind"], r["diff"], r["prevPct"]) == ("exit", -5000, 5.1)
 
 
-def test_unit_price_only_when_plausible():
-    assert bx.unit_price(807000000, 1811567, 470) == 445.5
-    assert bx.unit_price(27039834, 7150000, 34) is None      # 只填這一次的金額，除以總持股只剩 3.8 元
-    assert bx.unit_price(807000000, 1811567, None) is None   # 沒有當時的收盤價可比
+def test_purchase_price_must_fit_the_trading_period():
+    assert bx.purchase(19686700, 375000, None, [55.1, 56.1]) == (52.5, None)                   # 7806 鄭偉芳：只填這次的金額
+    assert bx.purchase(490000000, 2300000, 490000000, [25.85, 32.7]) == (None, None)           # 5457 蔡鎮隆：兩則寫一樣的 4.9 億
+    assert bx.purchase(807000000, 328000, 627000000, []) == (None, None)                       # 沒有當期的收盤價可比
+    assert bx.purchase(807000000, None, 627000000, [600.0]) == (None, None)                    # 減持、漏寫前次
+
+
+def test_only_purchases_get_a_price():
+    closes = {"2026-12-10": {"6870": 100.0}}
+    unit = lambda h, **kw: build(filing([h], funds=100000000, **kw), closes=closes)[0]["unit"]
+    assert unit(holder("甲", 3000000, 9.0, 2000000, 6.0)) == 100.0
+    assert unit(holder("甲", 1000000, 5.0, 2000000, 6.0)) is None                               # 減持
+    assert unit(holder("甲", 1000000, 7.0, None, 6.0)) is None                                  # 只寫前次比例，不知道買了幾股
+    assert unit(holder("甲", 3000000, 9.0, 2000000, 6.0), date_from="1999-01-01", date="1999-01-01") is None
 
 
 def test_control_shows_the_field_that_triggered():
@@ -261,7 +281,7 @@ def test_second_parser_failure_keeps_what_was_filled(tmp_path, monkeypatch, caps
     src, out = tmp_path / "src.json", tmp_path / "bigholder.json"
     f = filing([], who_text="看不懂")
     src.write_text(json.dumps({"listed_until": "20261224", "filings": {"a": f}}), encoding="utf-8")
-    filled = ["2026-12-18", "6870", "騰雲", 1, "new", 1, None, 5.5, None, None, None, None, None, None, [["甲", 1, 5.5, None]],
+    filled = ["2026-12-18", "6870", "騰雲", 1, "new", 1, None, 5.5, None, None, None, None, None, None, None, [["甲", 1, 5.5, None]],
               None, 0, "6870|20261218|1"]
     monkeypatch.setattr(bx, "SOURCE", str(src))
     monkeypatch.setattr(bx, "OUT", str(out))

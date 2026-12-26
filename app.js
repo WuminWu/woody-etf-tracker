@@ -2012,6 +2012,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const [co, day, key] = src.split('|');
         return `https://mopsov.twse.com.tw/mops/web/ajax_t59sb21?ST=1&firstin=true&co_id=${co}&TYPEK=all&DATE1=${day}&SKEY=${key}&step=2`;
     };
+    // 資金：申報書填的是累計時（add 有值）另外寫這次增加多少；每股一律是這次買進的均價，對不上當期股價的沒有
+    const bhFunds = r => `${r.add ? '累計 ' : ''}${bhMoney(r.funds)}`;
+    const bhUnit = r => r.unit ? `這次${r.add ? ` +${bhMoney(r.add)}，` : ''}≈每股 ${r.unit.toLocaleString('zh-TW')} 元` : '';
     let bhData = null, bhSeg = 'all', bhLimit = 50;
 
     const bhWho = (r, q) => {
@@ -2027,7 +2030,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const bhRowHtml = (r, q) => {
         const trade = !r.to ? '' : r.from === r.to ? bhMd(r.to) : `${bhMd(r.from)}～${bhMd(r.to)}`;
         const how = [r.method, trade && `交易 ${trade}`].filter(Boolean).join('・');
-        const funds = r.funds >= 1e4 ? `${bhMoney(r.funds)}<small>${r.unit ? `≈每股 ${r.unit.toLocaleString('zh-TW')} 元` : ''}</small>` : '<span class="inst-zero">—</span>';
+        const funds = r.funds >= 1e4 ? `${bhFunds(r)}<small>${bhUnit(r)}</small>` : '<span class="inst-zero">—</span>';
         const change = r.kind === 'raw' ? '<span class="inst-zero">無法解析</span>'
             : r.diff && r.kind !== 'exit' ? `<span class="${instCls(r.diff)}">${instSign(r.diff, bbLots(r.diff))}</span>`
             : r.kind === 'up' || r.kind === 'down' ? `<span class="${r.kind === 'up' ? 'inst-pos' : 'inst-neg'}">${r.kind === 'up' ? '增加' : '減少'}</span>`
@@ -2037,7 +2040,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td>${stockBtn(r.code, 'trust-code')}<span class="bb-name">${instEsc(r.name)}</span>${
                 BH_MKT[r.mkt] ? `<span class="inst-tag">${BH_MKT[r.mkt]}</span>` : ''}${r.fix ? '<span class="inst-tag">更正</span>' : ''}</td>
             <td class="bh-holder">${bhWho(r, q)}${how ? `<small>${instEsc(how)}</small>` : ''}${
-                r.funds >= 1e4 ? `<small class="bh-only-sm">資金 ${bhMoney(r.funds)}${r.unit ? `（≈每股 ${r.unit.toLocaleString('zh-TW')} 元）` : ''}</small>` : ''}${
+                r.funds >= 1e4 ? `<small class="bh-only-sm">資金 ${bhFunds(r)}${r.unit ? `（${bhUnit(r)}）` : ''}</small>` : ''}${
                 r.control ? `<small class="bh-control"><i class="fa-solid fa-chess-king" aria-hidden="true"></i> 經營權訊號：${instEsc(r.control)}</small>` : ''}</td>
             <td class="align-right">${change}${r.shares ? `<small title="${r.shares.toLocaleString('zh-TW')} 股">共 ${bbLots(r.shares)}</small>` : ''}</td>
             <td class="align-right inst-strong">${bhPct(r.pct)}${r.prevPct ? `<small>前次 ${bhPct(r.prevPct)}</small>` : ''}</td>

@@ -33,10 +33,11 @@ SOURCE = os.environ.get("BIGHOLDER_DB") or os.path.join(
     os.path.dirname(ROOT), "top10_shareholders", "data", "bigholder.json")
 SECOND = os.environ.get("INSIDER_DIR") or os.path.join(os.path.dirname(ROOT), "大股東申報交易")
 
-COLS = ["date", "code", "name", "mkt", "kind", "shares", "diff", "pct", "prevPct", "funds", "unit",
+COLS = ["date", "code", "name", "mkt", "kind", "shares", "diff", "pct", "prevPct", "funds", "unit", "add",
         "from", "to", "method", "who", "control", "fix", "src"]
 #  date 公告日；mkt 0 上市 1 上櫃 2 興櫃 3 公開發行；kind 見 classify()；
-#  shares/diff 股、pct/prevPct %（共同取得人合計）；funds 申報的資金（元）；unit 估計每股成本；from/to 交易期間；
+#  shares/diff 股、pct/prevPct %（共同取得人合計）；funds 申報的資金（元）；unit 這次買進的每股均價、
+#  add 資金欄填的是累計時，這次增加的金額，兩者見 purchase()；from/to 交易期間；
 #  who [[取得人, 股數, %, 增減股數], …]；control 經營權訊號的原文（沒有＝null）；fix 1＝更正公告；
 #  src 申報人代號|事實發生日|序號，網頁用來組公開資訊觀測站的原文網址
 MKT = {"sii": 0, "otc": 1, "rotc": 2, "pub": 3}
@@ -259,12 +260,21 @@ def pct_of(holders):
     return _sum(h["pct"] for h in holders) or 100      # 沒有比例的不處理
 
 
-def unit_price(funds, shares, close):
-    """申報資金 ÷ 持股。落在當時收盤價的 0.5～2 倍才當成買進成本，否則多半是只填這次的金額或基金規模。"""
-    if not (funds and shares and close):
-        return None
-    unit = funds / shares
-    return round(unit, 1) if 0.5 <= unit / close <= 2 else None
+def purchase(funds, bought, earlier, prices):
+    """這次買進的（每股均價, 資金是累計時這次增加的金額）。prices 是交易期間每天的收盤價。
+
+    資金欄有人填這次的金額，有人填累計（6870 劉興漢 6.27 億 → 8.07 億），申報書上看不出是哪一種。
+    所以兩種都算，落在當期收盤價 ±10%（一根漲跌停）以內的才算數；都對不上（金額取整數、私募折價、
+    填成基金規模）就不換算。以前除以全部持股，算出來常是那段期間不可能的價格。
+    和 top10_shareholders 的 watch._funds()（Telegram）同一套，改的話兩邊要一起改。"""
+    if not (funds and bought and bought > 0 and prices):
+        return None, None
+    fits = lambda amount: min(prices) * 0.9 <= amount / bought <= max(prices) * 1.1
+    if fits(funds):
+        return round(funds / bought, 1), None
+    if earlier and fits(funds - earlier):
+        return round((funds - earlier) / bought, 1), funds - earlier
+    return None, None
 
 
 def control_text(f):
@@ -278,12 +288,11 @@ def control_text(f):
 def build(db, names, closes, fix=None):
     """來源資料庫 → bigholder.json 的內容。names {代號: (簡稱, 市場)}；closes {日期: {代號: 收盤}}；
     fix(申報) 給解析不出數字的申報第二次機會，見 rescue()。"""
-    days, seen, rows = sorted(closes), set(), {}
+    seen, rows, past = set(), {}, {}                 # past {代號: [(取得人, 持股, 資金)]}，舊的在前
 
-    def close_on(code, day):
-        """交易截止日（含）以前 10 天內最近的收盤價。"""
-        oldest = (date.fromisoformat(day) - timedelta(days=10)).isoformat()
-        return next((closes[d][code] for d in reversed(days) if oldest <= d <= day and code in closes[d]), None)
+    def earlier_funds(code, who, prev):
+        """同一批人上一則申報的資金：那則的持股要剛好等於這則的前次持股，才能拿來相減。"""
+        return next((funds for names, shares, funds in reversed(past.get(code, [])) if shares == prev and names & who), None)
 
     for f in sorted(db["filings"].values(), key=lambda f: (posted(f), f["date1"], int(f["skey"]), f["filer"])):
         code = f.get("target")
@@ -322,9 +331,14 @@ def build(db, names, closes, fix=None):
         who = [[h["name"], h["shares"], h["pct"],
                 h["shares"] - h["prev_shares"] if None not in (h["shares"], h["prev_shares"]) else None]
                for h in holders] if ok else [[h["name"], None, None, None] for h in holders]
+        funds, people = f.get("funds"), {h["name"] for h in holders}
+        bought = shares if kind == "new" else diff if kind == "up" else None
+        prices = [c[code] for d, c in closes.items() if start <= d <= end and code in c] if start and funds and bought else []
+        unit, add = purchase(funds, bought, earlier_funds(code, people, shares - bought) if bought else None, prices)
+        if funds and shares:
+            past.setdefault(code, []).append((people, shares, funds))
         row = [day, code, name, mkt, kind, shares, diff, round(pct, 3) if pct is not None else None, before,
-               f.get("funds"), unit_price(f.get("funds"), shares, close_on(code, end or day)),
-               start, end, f.get("method"), who, control_text(f), int("更正" in f["subject"]),
+               funds, unit, add, start, end, f.get("method"), who, control_text(f), int("更正" in f["subject"]),
                f"{f['filer']}|{f['date1']}|{f['skey']}"]
         # 同一天重複上傳、內容一字不差的只留最後一則
         rows[(day, code, json.dumps(who), start, end) if ok else row[-1]] = row
