@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=35">
+    <link rel="stylesheet" href="style.css?v=36">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -90,6 +90,9 @@
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-bigholder" data-tab="bigholder" aria-selected="false">
                 <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> 大量持股申報
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-mainforce" data-tab="mainforce" aria-selected="false">
+                <i class="fa-solid fa-magnet" aria-hidden="true"></i> 主力買賣超占比
             </button>
             <button type="button" class="tab-btn" role="tab" id="tabbtn-chips" data-tab="chips" aria-selected="false">
                 <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 大戶籌碼
@@ -820,6 +823,38 @@
             </div>
         </section>
 
+        <!-- Tab: 主力買賣超占比（chip_export.py 產生 chip.json） -->
+        <section class="dashboard-content fade-in-up delay-1" id="tab-mainforce" role="tabpanel" aria-labelledby="tabbtn-mainforce" hidden>
+            <div class="card glass-panel">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-magnet"></i> 主力買賣超占自由流通股本比</h2>
+                    <span class="badge" id="mf-badge">載入中...</span>
+                </div>
+                <div class="last-update-bar">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="mf-update-time">資料載入中...</span>
+                </div>
+                <div class="inst-controls">
+                    <div class="inst-seg" id="mf-seg" aria-label="排名期間或摘要">
+                        <button type="button" data-v="1" class="active">1 日</button>
+                        <button type="button" data-v="3">3 日</button>
+                        <button type="button" data-v="5">5 日</button>
+                        <button type="button" data-v="10">10 日</button>
+                        <button type="button" data-v="20">20 日</button>
+                        <button type="button" data-v="digest" title="新進榜、各期間都上榜、吃貨多但股價沒漲">摘要</button>
+                    </div>
+                    <input type="search" id="mf-search" class="inst-search" placeholder="搜尋代號或公司…" aria-label="搜尋代號或公司">
+                </div>
+                <div id="mf-content"></div>
+                <p class="inst-note">
+                    占比＝期間內每天「前 15 大買超分點合計 − 前 15 大賣超分點合計」加總 ÷ 自由流通股本（發行股數扣掉董監持股）。
+                    只列占比 0.5% 以上、淨買超 100 張以上的前 50 名；分點資料來自富邦證券的主力進出明細。
+                    名稱旁的標籤取自本站「選股」的資料：庫藏股＝正在實施；ETF加碼＝主動 ETF 近 20 日淨加碼達股本 0.05%；投信買＝近 20 日買超達股本 0.1%；處置＝處置中。
+                    這只是整理籌碼的名單，不是買賣建議：過去回測沒有任何一種挑法穩定贏過大盤，名次前面的常常是當天已經大漲的股票。
+                </p>
+            </div>
+        </section>
+
         <!-- Tab: Insider Transfer（大股東申報交易，另一個專案：tw-insider-transfer，以 iframe 嵌入） -->
         <section class="dashboard-content fade-in-up delay-1" id="tab-insider" role="tabpanel" aria-labelledby="tabbtn-insider" hidden>
             <div class="card glass-panel insider-panel">
@@ -934,6 +969,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=92"></script>
+    <script src="app.js?v=93"></script>
 </body>
 </html>

@@ -94,8 +94,11 @@ Write-Out (& python $step --timeout 120 buyback.py 2>&1)
 # 大量持股申報：top10_shareholders 每晚 22:00 還會再查一次，這裡接它的結果（只讀本機檔案）
 Write-Out (& python $step --timeout 60 bigholder_export.py 2>&1)
 
+# 主力買賣超占比：富邦晚更新的日子，來源專案要到 23:30 才有資料，這裡接它（只讀本機檔案）
+Write-Out (& python $step --timeout 120 chip_export.py 2>&1)
+
 # digests_nonactive.json：晚間才補發的非主動 ETF 日報會改到它，不一起提交的話工作目錄變髒，下一輪 git pull --rebase 會失敗
-$paths = @("institutional/") + @("digests_nonactive.json", "buyback.json", "buyback_history.json", "bigholder.json" | Where-Object { Test-Path $_ })
+$paths = @("institutional/") + @("digests_nonactive.json", "buyback.json", "buyback_history.json", "bigholder.json", "chip.json" | Where-Object { Test-Path $_ })
 git add $paths 2>&1 | Out-Null
 git diff --staged --quiet -- $paths
 if ($LASTEXITCODE -ne 0) {

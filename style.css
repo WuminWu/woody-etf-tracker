@@ -1142,6 +1142,7 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
     font-size: 0.68rem; padding: 0.05rem 0.35rem; border-radius: 0.3rem; margin-left: 0.2rem;
     background: rgba(148, 163, 184, 0.15); color: var(--text-secondary); vertical-align: 1px;
 }
+.mf-title { font-size: 0.95rem; margin: 1.3rem 0.25rem 0.4rem; }
 .inst-more {
     display: block; margin: 0.9rem auto 0; background: rgba(255, 255, 255, 0.05); color: var(--text-primary);
     border: 1px solid var(--glass-border); border-radius: 2rem; padding: 0.4rem 1.4rem; font-family: inherit; cursor: pointer;
@@ -1153,18 +1154,18 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) table { display: table; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) thead { display: table-header-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) tbody { display: table-row-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) thead tr { position: static; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) td:before { content: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal, #scale-table) .inst-table .align-right { text-align: right !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal) .inst-table th.inst-group { text-align: center !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal) .table-container { overflow-x: auto; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal) .inst-hide-sm { display: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-screen, #stock-modal) .card { padding: 1rem 0.6rem; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) table { display: table; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) thead { display: table-header-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) tbody { display: table-row-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) thead tr { position: static; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) td:before { content: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) .inst-table .align-right { text-align: right !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .inst-table th.inst-group { text-align: center !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .table-container { overflow-x: auto; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .inst-hide-sm { display: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .card { padding: 1rem 0.6rem; }
     .inst-table th, .inst-table td { padding: 0.45rem 0.4rem; font-size: 0.82rem; }
     .inst-search { min-width: 0; flex: 1 1 100%; }
 }
@@ -1351,12 +1352,14 @@ dialog.stock-modal { width: min(1080px, 100% - 2rem); max-height: 94vh; max-heig
 .bb-table small.bh-control { color: #fbbf24; }
 .bb-table small.bh-only-sm { display: none; }
 @media (max-width: 768px) {
-    #tab-bigholder .card { padding: 1rem 0.4rem; }
-    #tab-bigholder .bb-table th, #tab-bigholder .bb-table td { padding: 0.4rem 0.15rem; font-size: 0.78rem; }
-    #tab-bigholder .bb-table th { white-space: normal; font-size: 0.74rem; }
-    #tab-bigholder .bb-table small { font-size: 0.68rem; }
-    #tab-bigholder .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
-    #tab-bigholder .badge { white-space: nowrap; }
+    :is(#tab-bigholder, #tab-mainforce) .card { padding: 1rem 0.4rem; }
+    :is(#tab-bigholder, #tab-mainforce) .bb-table th, :is(#tab-bigholder, #tab-mainforce) .bb-table td { padding: 0.4rem 0.15rem; font-size: 0.78rem; }
+    :is(#tab-bigholder, #tab-mainforce) .bb-table th { white-space: normal; font-size: 0.74rem; }
+    :is(#tab-bigholder, #tab-mainforce) .bb-table small { font-size: 0.68rem; }
+    :is(#tab-bigholder, #tab-mainforce) .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-bigholder, #tab-mainforce) .badge { white-space: nowrap; }
+    #mf-seg { display: flex; width: 100%; }
+    #mf-seg button { flex: 1; padding-inline: 0.1rem; white-space: nowrap; }
     #bh-table .bh-holder { min-width: 5.5rem; }
     #bh-table .inst-date { font-size: 0.72rem; }
     #bh-table .bh-label { display: inline-block; white-space: normal; max-width: 3.6rem; }

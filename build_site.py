@@ -38,6 +38,7 @@ OPTIONAL = [
     "buyback.json", "buyback_history.json",   # 庫藏股（buyback.py）
     "screener.json", "screener_history.json", "screener_longtest.json",   # 選股（screener.py）
     "bigholder.json",       # 大量持股申報（bigholder_export.py）
+    "chip.json",            # 主力買賣超占比（chip_export.py）
 ]
 GLOBS = [
     "data_00*A.json",

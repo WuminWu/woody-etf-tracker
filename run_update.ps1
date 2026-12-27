@@ -218,6 +218,7 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "screener.json") { git add screener.json screener_history.json 2>&1 | Out-Null }   # 網頁「選股」（screener.py；晚間那輪也會寫）
     if (Test-Path "stock") { git add stock/ 2>&1 | Out-Null }   # 網頁「個股頁」（stock_pages.py；晚間那輪也會寫）
     if (Test-Path "bigholder.json") { git add bigholder.json 2>&1 | Out-Null }   # 網頁「大量持股申報」（bigholder_export.py；晚間那輪也會寫）
+    if (Test-Path "chip.json") { git add chip.json 2>&1 | Out-Null }   # 網頁「主力買賣超占比」（chip_export.py；晚間那輪也會寫）
     if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
     if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
     if (Test-Path "last_weekly.txt") { git add last_weekly.txt 2>&1 | Out-Null }
@@ -303,6 +304,7 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "screener.py",       # 選股：全市場每檔股票符合哪些條件（讀三大法人、快照、庫藏股，排在它們後面；股價用昨晚的快取接上今天官方收盤）
     "stock_pages.py",    # 個股頁：每檔股票的 ETF、法人、大戶、庫藏股、申報（和 screener.py 共用算法，排在它後面）
     "bigholder_export.py",   # 網頁「大量持股申報」：讀本機 top10_shareholders 專案的資料庫轉成 bigholder.json（不連網；讀不到就保留舊檔；收盤價讀 institutional/，要排在它後面）
+    "chip_export.py",        # 網頁「主力買賣超占比」：讀本機另一個專案（20:00 開始抓，約 20:10 出報表）算好的排名 → chip.json（不連網；找不到就保留舊檔）
     "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
     "passive_rebalance.py",  # 被動 ETF 換股紀錄：官方公告（臺灣指數公司、臺灣證交所×富時）＋從每日持股偵測實際換股，存 passive_rebalances.json；有新公告發 Telegram
     "passive_aum_watch.py",  # 每天檢查有沒有新的被動 ETF 規模突破 500 億（一天只真的檢查一次；新的才發 Telegram）

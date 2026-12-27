@@ -33,6 +33,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 券商估計持股 ─trust_holding_rank.py▶ trust_holding.json（全市場投信持股比例，網頁「投信持股」分頁）
 公開資訊觀測站 ─buyback.py───────▶ buyback.json（正在實施的庫藏股）＋buyback_history.json（2000 年起全部案件）
 本機 top10_shareholders 專案 ─bigholder_export.py▶ bigholder.json（大量持股申報，持股 >5%）
+本機 主力買賣超流通股占比 專案 ─chip_export.py▶ chip.json（主力買賣超占自由流通股本的排名與摘要）
 公開資訊觀測站月營收 ─revenue.py──▶ price_cache/revenue/；交易所處置公告 ─disposal.py─▶ price_cache/disposal.json（都只給選股用，不進 git）
 以上全部 ─screener.py────────────▶ screener.json（每檔股票符合哪些選股條件）＋screener_history.json（每週樣本，網頁算歷史成績）
             ─stock_pages.py─────────▶ stock/<代號末兩碼>.json（個股頁：一檔股票的 ETF、法人、大戶、庫藏股、申報）
@@ -71,6 +72,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `screener_alert.py` | 使用者存的選股條件有新股票符合就發 Telegram（晚間那輪呼叫）。條件在本機的 `screener_watch.json`，**私人設定，不可提交，也不要寫進文件或 commit** |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
 | `bigholder_export.py` | 網頁「大量持股申報」分頁。不自己抓：讀隔壁專案 `D:\Self_Tools\top10_shareholders\data\bigholder.json`（它每小時查公開資訊觀測站並發 Telegram）轉成 `bigholder.json`；它解析不出來的再用 `D:\Self_Tools\大股東申報交易\acquire.py` 補。`top10_shareholders` 的追蹤名單是私人的，**不可輸出**（本 repo 與網站都公開） |
+| `chip_export.py` | 網頁「主力買賣超占比」分頁。不自己抓也不自己算：子行程跑隔壁私人專案 `D:\Self_Tools\主力買賣超流通股占比\web_export.py`（印 JSON、不連網）存成 `chip.json`。公式只在那邊，要改排名規則去那邊改；那邊的持股清單不會輸出 |
 | `non_active_flow.py` `non_active_report.py` | 投信買賣超扣掉主動／被動 ETF 的「殘留」分析與日報（偏空名單含 ✂疑似停損標記） |
 | `sync_corp_actions.py` → `stock_splits.json` / `stock_splits.py` | 官方配股／分割／面額變更／減資倍數（排程在爬蟲前同步）；凡是跨日比股數的地方都要經 `stock_splits.rebase()` |
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
@@ -145,8 +147,8 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
-| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 選股 → 個股頁 → 大量持股申報 → 被動 ETF → 殘留日報 → sanitize → commit → push |
-| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件、發選股通知（`screener_alert.py`） |
+| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 選股 → 個股頁 → 大量持股申報 → 主力買賣超占比 → 被動 ETF → 殘留日報 → sanitize → commit → push |
+| `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報、主力買賣超占比＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件、發選股通知（`screener_alert.py`） |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 
 `run_update.ps1` 的設計重點（改它之前先看懂）：
@@ -187,7 +189,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 - 清單裡的股票代號一律用 `stockBtn(code)` 輸出，點了就會開個股頁（不必自己綁事件）。
 - 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
 - 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。
-- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`screen`（選股，`sc=bb,etf:3` 帶條件與門檻）、任何分頁加 `stock=2383` 會開個股頁、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`buyback`（庫藏股）、`insider`（大股東申報）、`bigholder`（大量持股申報）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
+- 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋）、`screen`（選股，`sc=bb,etf:3` 帶條件與門檻）、任何分頁加 `stock=2383` 會開個股頁、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`buyback`（庫藏股）、`insider`（大股東申報）、`bigholder`（大量持股申報）、`mainforce`（主力買賣超占比）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
 
 ### 5.3 改共用邏輯（`etf_core.py`、`sanity.py` 等）
 - 這些影響全部爬蟲。先跑 golden master（§3）：輸出變了而且「應該」變，才重新產生 `tests/reference_snapshot.json`，並在 commit 說明原因。
