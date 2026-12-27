@@ -23,7 +23,7 @@ performance.json
   periods  [{key, label, from, to}]（網頁的切換按鈕照這個順序）
   r        {代號: {key: 報酬%}}；沒有那個 key＝期初還沒掛牌
   bench    {key: 大盤報酬%}
-  ipo      今年掛牌、「今年以來」從發行價算的代號
+  ipo      {年度 key: [代號]}：那年才掛牌、該欄從發行價算的（網頁標 *）
   div      {代號: [[除息日, 每單位配息, 除息前收盤, 參考價], …]}，2025-12-20 起
   aum      {代號: 規模（億）}，網頁的 ETF 下拉選單照這個排序
   next     {代號: [除息日, 每單位配息或 null（金額還沒公告）]}，官方已公告的
@@ -124,19 +124,20 @@ def periods(asof):
 
 
 def returns(code, rows, div, spans):
-    """({key: 報酬%}, 「今年以來」是不是從發行價算)"""
-    out, from_ipo = {}, False
+    """({key: 報酬%}, 其中從發行價算的年度 key)"""
+    out, from_ipo = {}, []
     for key, _label, start, end in spans:
-        last = close_at(rows, end)
+        last, ipo = close_at(rows, end), False
         if key[0] == "y":                                           # ytd、y2026：期間內掛牌的從發行價算
             base, start, ipo = year_start(code, int(end[:4]), rows)
-            from_ipo |= ipo and key == "ytd"
             if ipo and start > end:
                 continue
         else:
             base = close_at(rows, start) if min(rows, default="9") <= start else None
         if base and last:
             out[key] = round((last * growth(code, start, end, div) / base - 1) * 100, 2)
+            if ipo:
+                from_ipo.append(key)
     return out, from_ipo
 
 
@@ -265,11 +266,11 @@ def build(doc, rows, levels):
     """rows＝{代號: scale_history 的列}；levels＝報酬指數。回傳要寫進檔案的內容。"""
     last = [max((d for d in r if r[d][0]), default="") for r in rows.values()]
     asof = max(set(last), key=lambda d: (last.count(d), d))         # 多數 ETF 都有收盤價的那天
-    spans, r, ipo = periods(asof), {}, []
+    spans, r, ipo = periods(asof), {}, {}
     for code in rows:
-        r[code], from_ipo = returns(code, rows[code], doc["div"], spans)
-        if from_ipo:
-            ipo.append(code)
+        r[code], keys = returns(code, rows[code], doc["div"], spans)
+        for key in keys:
+            ipo.setdefault(key, []).append(code)
     tr = {d: [v] for d, v in levels.items()}
     ends = {k: (close_at(tr, s), close_at(tr, e, 0)) for k, _t, s, e in spans}
     bench = {k: round((b / a - 1) * 100, 2) for k, (a, b) in ends.items() if a and b}

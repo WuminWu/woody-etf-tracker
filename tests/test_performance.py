@@ -32,7 +32,7 @@ def test_new_etf_starts_from_issue_price_and_counts_dividends():
     r = rows(d2026_04_15=15.2, d2026_12_17=15.0, d2026_12_24=15.31)
     div = {"NEW": [["2026-06-17", 0.404, 17.26, 16.86]]}
     out, from_ipo = pf.returns("NEW", r, div, pf.periods("2026-12-24"))
-    assert from_ipo and out["ytd"] == round((15.31 * 17.26 / 16.86 / 15 - 1) * 100, 2)
+    assert from_ipo == ["ytd"] and out["ytd"] == round((15.31 * 17.26 / 16.86 / 15 - 1) * 100, 2)
     assert "1w" in out and "6m" not in out and "1y" not in out               # 6/24 沒有收盤價、一年前還沒掛牌
 
 
@@ -54,9 +54,9 @@ def test_first_trading_day_of_next_year():
     spans = pf.periods("2027-01-04")
     assert spans[-1][:2] == ("y2026", "2026 全年") and spans[-1][2:] == ("2025-12-31", "2026-12-31")
     out, from_ipo = pf.returns("NEW", rows(d2026_04_15=15.2, d2026_12_31=18.0, d2027_01_04=18.9), {}, spans)
-    assert out["ytd"] == 5.0 and out["y2026"] == 20.0 and not from_ipo
-    old, _ = pf.returns("OLD", rows(d2025_12_31=10.0, d2026_12_31=12.0, d2027_01_04=12.6), {}, spans)
-    assert old["ytd"] == 5.0 and old["y2026"] == 20.0
+    assert out["ytd"] == 5.0 and out["y2026"] == 20.0 and from_ipo == ["y2026"]   # 全年欄還是要標 *
+    old, keys = pf.returns("OLD", rows(d2025_12_31=10.0, d2026_12_31=12.0, d2027_01_04=12.6), {}, spans)
+    assert old["ytd"] == 5.0 and old["y2026"] == 20.0 and not keys
 
 
 def test_no_close_yet_in_new_year_still_shows_full_year():

@@ -925,7 +925,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     el.classList.toggle('ytd-item-top3', i < 3);
                     const val = el.querySelector('.ytd-value');
                     val.style.color = upDown(v);
-                    val.textContent = signPct(v) + (key === 'ytd' && perf.ipo.includes(id) ? '*' : '');
+                    val.textContent = signPct(v) + (perf.ipo[key]?.includes(id) ? '*' : '');
                     el.hidden = false;
                 });
                 none.forEach(x => { x.el.hidden = true; });
@@ -948,7 +948,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('twii-ytd-display').textContent = summary;
             document.getElementById('ytd-note').textContent =
                 `含息報酬（配息再投入），${p.from} 收盤到 ${p.to} 收盤。大盤是含息的加權股價報酬指數，會比新聞講的加權指數漲幅高。`
-                + (key === 'ytd' && perf.ipo.length ? '* 這年才掛牌，從發行價算起。' : '')
+                + (perf.ipo[key] ? '* 這年才掛牌，從發行價算起。' : '')
                 + (none.length ? `另有 ${none.length} 檔${key === 'ytd' ? '沒有資料' : '那時還沒掛牌'}，不列。` : '');
             if (!first) document.getElementById('ytd-status').textContent = `績效排名改為${labelOf(p)}，${summary}`;
         };
