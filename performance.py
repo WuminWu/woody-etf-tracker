@@ -118,8 +118,8 @@ def periods(asof):
             ("1y", "近 1 年", months_back(d, 12))]
     trade = lambda x: (x if tw_calendar.is_trading_day(x) else tw_calendar.prev_trading_day(x)).isoformat()      # noqa: E731
     out = [("ytd", "今年以來", year_end(y - 1), asof)] + [(k, t, trade(x), asof) for k, t, x in span]
-    if year_end(y - 2) >= DIV_FROM.isoformat():
-        out.append((f"y{y - 1}", f"{y - 1} 全年", year_end(y - 2), year_end(y - 1)))
+    for year in range(y - 1, DIV_FROM.year, -1):        # 2026 起每個過完的年度都留著，新的在前
+        out.append((f"y{year}", f"{year} 全年", year_end(year - 1), year_end(year)))
     return out
 
 
@@ -179,7 +179,7 @@ def fetch_next(today, codes):
         day, code = roc_date(day), code.strip()
         if code in codes and day > today and day < out.get(code, ["9"])[0]:
             out[code] = [day, _num(cash) or None]
-    for code in set(AB_ISIN) & set(codes) - set(out):
+    for code in sorted(set(AB_ISIN) & set(codes) - set(out)):     # 排序：不然 json 裡的順序每次亂跳
         try:
             day = str(ab._get_json(ab.BASE.format(isin=AB_ISIN[code]) + "/distributions").get("nextDistributionDate") or "")[:10]
             if day > today:
@@ -213,8 +213,8 @@ def index_levels(days):
     for ym in sorted({d[:7] for d in days}):
         month = {d for d in have if d[:7] == ym}
         need = {d for d in days if d[:7] == ym}
-        if need <= month or (ym < newest[:7] and month):
-            continue
+        if need <= month or (ym < newest[:7] and max(month, default="") >= max(need)):
+            continue                                        # 只抓到半個月的快取要補齊，否則年底那天永遠缺
         try:
             j = tw_prices._get_json(f"{TWSE}TAIEX/MFI94U?date={ym.replace('-', '')}01&response=json")
             have.update({roc_date(d): _num(v) for d, v in j.get("data") or []})

@@ -1126,6 +1126,11 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-seg button + button { border-left: 1px solid var(--glass-border); }
 .inst-seg button:hover { color: var(--text-primary); }
 .inst-seg button.active { background: rgba(59, 130, 246, 0.25); color: var(--text-primary); font-weight: 600; }
+/* 績效排名的「全年」按鈕每年多一顆：放不下就整排換行，字不要從中間斷開（手機另有格狀排法） */
+@media (min-width: 769px) {
+    .inst-seg.ytd-seg { flex-wrap: wrap; }
+    .ytd-seg button { white-space: nowrap; box-shadow: 0 -1px 0 var(--glass-border); }
+}
 .inst-search {
     background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-primary);
     border-radius: 0.6rem; padding: 0.35rem 0.7rem; font-size: 0.85rem; font-family: inherit; min-width: 180px;

@@ -59,6 +59,20 @@ def test_first_trading_day_of_next_year():
     assert old["ytd"] == 5.0 and old["y2026"] == 20.0 and not keys
 
 
+def test_every_finished_year_is_kept():
+    years = {k: (a, b) for k, _t, a, b in pf.periods("2029-03-01") if k.startswith("y2")}
+    assert list(years) == ["y2028", "y2027", "y2026"]
+    assert years["y2026"] == ("2025-12-31", "2026-12-31") and years["y2027"] == ("2026-12-31", "2027-12-30")
+
+
+def test_month_cached_halfway_is_refetched(tmp_path, monkeypatch):
+    """12 月的快取停在月中、跨月後才再跑：年底那天要補得回來。"""
+    (tmp_path / "tr.json").write_text('{"2027-12-01": 1.0}', encoding="utf-8")
+    monkeypatch.setattr(pf, "TR_CACHE", str(tmp_path / "tr.json"))
+    monkeypatch.setattr(pf.tw_prices, "_get_json", lambda url: {"data": [["116/12/30", "2.00"]]})
+    assert pf.index_levels({"2027-12-30", "2028-01-03"})["2027-12-30"] == 2.0
+
+
 def test_no_close_yet_in_new_year_still_shows_full_year():
     """年初還沒有新收盤：YTD 的年份跟著收盤價走，顯示去年全年，不是 0%。"""
     price, start, ipo = pf.year_start("OLD", 2026, rows(d2025_12_31=10.0, d2026_12_31=12.0))
