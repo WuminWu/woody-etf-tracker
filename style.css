@@ -521,6 +521,7 @@ tbody tr:last-child td {
 }
 
 .ytd-item[hidden] { display: none; }
+.ytd-item:disabled { cursor: default; opacity: 0.6; transform: none; }   /* 已下市：只有成績，沒有持股可看 */
 
 .ytd-bench {                               /* 大盤：分界線，不能點 */
     cursor: default;

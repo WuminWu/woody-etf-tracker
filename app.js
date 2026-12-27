@@ -870,10 +870,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 每檔一個按鈕，建一次；切換期間只改數字、搬位置（重建會丟掉焦點，也沒辦法做移動動畫）
         list.innerHTML = '';
-        const items = ALL_ETFS.filter(e => perf.r[e.id]).map(e => {
+        // 已從 etfs.json 拿掉（清算下市）的 ETF 只剩歷年成績：照樣排名，但沒有持股可點
+        const gone = Object.entries(perf.gone || {}).map(([id, name]) => ({ id, name: `${name}（已下市）`, gone: true }));
+        const items = [...ALL_ETFS, ...gone].filter(e => perf.r[e.id]).map(e => {
             const el = document.createElement('button');
             el.type = 'button';
             el.className = 'ytd-item';
+            el.disabled = !!e.gone;
             el.dataset.etf = e.id;
             el.classList.toggle('ytd-item-active', e.id === etfSelector.value);
             el.innerHTML = `<span class="ytd-rank"></span><span class="ytd-etf-id">${e.id}</span>
@@ -883,7 +886,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 etfSelector.value = e.id;
                 etfSelector.dispatchEvent(new Event('change'));
             });
-            return { id: e.id, el };
+            return { id: e.id, el, gone: e.gone };
         });
         const bench = document.createElement('div');
         bench.className = 'ytd-item ytd-bench';
@@ -925,7 +928,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     el.classList.toggle('ytd-item-top3', i < 3);
                     const val = el.querySelector('.ytd-value');
                     val.style.color = upDown(v);
-                    val.textContent = signPct(v) + (perf.ipo[key]?.includes(id) ? '*' : '');
+                    const cut = perf.cut?.[key]?.[id];       // 下市／停止交易：只算到這天
+                    val.textContent = signPct(v) + (perf.ipo[key]?.includes(id) ? '*' : '')
+                        + (cut ? `（到 ${+cut.slice(5, 7)}/${+cut.slice(8)}）` : '');
                     el.hidden = false;
                 });
                 none.forEach(x => { x.el.hidden = true; });
@@ -946,10 +951,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             syncToggle();
             const summary = market == null ? '' : `${has.length} 檔裡 ${beat} 檔贏過大盤`;
             document.getElementById('twii-ytd-display').textContent = summary;
+            const missing = none.filter(x => !x.gone).length;      // 下市的在滾動期間本來就沒有，不算
             document.getElementById('ytd-note').textContent =
                 `含息報酬（配息再投入），${p.from} 收盤到 ${p.to} 收盤。大盤是含息的加權股價報酬指數，會比新聞講的加權指數漲幅高。`
                 + (perf.ipo[key] ? '* 這年才掛牌，從發行價算起。' : '')
-                + (none.length ? `另有 ${none.length} 檔${key === 'ytd' ? '沒有資料' : '那時還沒掛牌'}，不列。` : '');
+                + (perf.cut?.[key] ? '「到某月某日」是下市或停止交易，只算到那天。' : '')
+                + (missing ? `另有 ${missing} 檔${key === 'ytd' ? '沒有資料' : '那時還沒掛牌'}，不列。` : '');
             if (!first) document.getElementById('ytd-status').textContent = `績效排名改為${labelOf(p)}，${summary}`;
         };
         seg.addEventListener('click', e => {

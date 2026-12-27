@@ -210,6 +210,7 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
     if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
     if (Test-Path "performance.json") { git add performance.json 2>&1 | Out-Null }   # 首頁績效排名與配息（performance.py；sync_corp_actions.py 也會更新除息）
+    if (Test-Path "performance_years.json") { git add performance_years.json 2>&1 | Out-Null }   # 歷年績效存檔（performance.py，只增不刪）
     if (Test-Path "scale_history") { git add scale_history/ 2>&1 | Out-Null }   # 近一年股價＋基金規模走勢（scale_history.py）
     if (Test-Path "digests_nonactive.json") { git add digests_nonactive.json 2>&1 | Out-Null }   # 網頁「每日分析」的非主動 ETF 買賣超日報
     if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的

@@ -82,6 +82,7 @@ jobs:
           [ -d snapshots ] && git add snapshots/ || echo "snapshots/ not produced this run, skipping"
           [ -d scale_history ] && git add scale_history/ || echo "scale_history/ not produced this run, skipping"
           [ -f performance.json ] && git add performance.json || echo "performance.json not produced this run, skipping"
+          [ -f performance_years.json ] && git add performance_years.json || echo "performance_years.json not produced this run, skipping"
           [ -f last_digest.txt ] && git add last_digest.txt || echo "no digest marker yet"
           [ -f last_digest_overseas.txt ] && git add last_digest_overseas.txt || echo "no overseas marker yet"
           [ -f digests.json ] && git add digests.json || echo "no digests.json yet"

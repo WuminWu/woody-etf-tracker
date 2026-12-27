@@ -65,6 +65,33 @@ def test_every_finished_year_is_kept():
     assert years["y2026"] == ("2025-12-31", "2026-12-31") and years["y2027"] == ("2026-12-31", "2027-12-30")
 
 
+def test_delisted_etf_keeps_its_years(monkeypatch):
+    """2028/6 下市、從 etfs.json 拿掉：2027 全年照留，2028 留到最後交易日。"""
+    saved = {}
+    data = {"A": rows(d2025_12_31=10, d2026_12_31=12, d2027_12_30=15), "D": rows(d2025_12_31=10, d2026_12_31=8, d2027_12_30=6)}
+    pf.keep_years(saved, pf.build({"div": {}}, data, {}), data)
+    data["D"].update(rows(d2028_06_30=3.0))
+    data["A"].update(rows(d2028_06_30=18.0))
+    pf.keep_years(saved, pf.build({"div": {}}, data, {}), data)
+
+    monkeypatch.setattr(pf.etf_registry, "get", lambda c: None if c == "D" else {"code": c, "name": c})
+    later = {"A": {**data["A"], **rows(d2028_12_29=21.0, d2029_01_02=21.0)}}
+    out = pf.build({"div": {}}, later, {})
+    pf.keep_years(saved, out, later)
+    assert out["gone"] == {"D": "D"}
+    assert out["r"]["D"] == {"y2027": -25.0, "y2026": -20.0, "y2028": -50.0}
+    assert out["cut"] == {"y2028": {"D": "2028-06-30"}}                        # 完整的年度不標
+    assert saved["2028"]["A"][:2] == [40.0, "2028-12-29"]                     # 還在追蹤的照常更新
+    assert pf.json.loads(pf.dump_years(saved)) == saved
+
+
+def test_broken_archive_is_not_overwritten(tmp_path, monkeypatch):
+    (tmp_path / "years.json").write_text("<<<<<<< HEAD", encoding="utf-8")
+    monkeypatch.setattr(pf, "YEARS", str(tmp_path / "years.json"))
+    with pytest.raises(ValueError):
+        pf.load_years()
+
+
 def test_month_cached_halfway_is_refetched(tmp_path, monkeypatch):
     """12 月的快取停在月中、跨月後才再跑：年底那天要補得回來。"""
     (tmp_path / "tr.json").write_text('{"2027-12-01": 1.0}', encoding="utf-8")
