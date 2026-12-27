@@ -85,6 +85,40 @@ def test_delisted_etf_keeps_its_years(monkeypatch):
     assert pf.json.loads(pf.dump_years(saved)) == saved
 
 
+def test_liquidation_payout_replaces_the_last_close(tmp_path, monkeypatch):
+    """最後收盤 8、清算每單位實拿 7.8：-20% → -22%；只換下市那年，重跑不會重複乘。"""
+    data = {"A": rows(d2025_12_31=10, d2026_12_31=12, d2027_06_30=12),
+            "D": rows(d2025_12_31=10, d2026_12_31=10, d2027_06_30=8)}
+    saved = {}
+    pf.keep_years(saved, pf.build({"div": {}}, data, {}), data)
+    kept = pf.dump_years(saved)
+
+    (tmp_path / "liq.json").write_text('{"D": 7.8, "A": 11, "X": 5}', encoding="utf-8")
+    monkeypatch.setattr(pf, "LIQUID", str(tmp_path / "liq.json"))
+    monkeypatch.setattr(pf.etf_registry, "get", lambda c: {"code": c, "name": c} if c == "A" else None)
+    monkeypatch.setattr(pf.scale_history, "load_rows", lambda c: data.get(c, {}))
+    final = pf.liquidated()
+    assert list(final) == ["D"]                                              # 還在清單的、查無收盤價的不套用
+
+    later = {"A": {**data["A"], **rows(d2028_01_03=12)}}
+    for _ in range(2):
+        out = pf.build({"div": {}}, later, {})
+        pf.keep_years(saved, out, later, final)
+    assert out["r"]["D"] == {"y2027": -22.0, "y2026": 0.0} and out["liq"] == {"y2027": ["D"]}
+    assert saved["2027"]["D"][0] == -20.0 and '"D": [-20.0' in kept          # 存檔維持收盤價版本
+
+
+def test_liquidation_typo_is_ignored(tmp_path, monkeypatch, capsys):
+    """填成總金額、字串、壞掉的 JSON 都不套用。"""
+    monkeypatch.setattr(pf, "LIQUID", str(tmp_path / "liq.json"))
+    monkeypatch.setattr(pf.etf_registry, "get", lambda c: None)
+    monkeypatch.setattr(pf.scale_history, "load_rows", lambda c: rows(d2027_06_30=8))
+    for body in ('{"D": 78000}', '{"D": "7.8"}', '{"D": 7.8,}'):
+        (tmp_path / "liq.json").write_text(body, encoding="utf-8")
+        assert pf.liquidated() == {}
+    assert capsys.readouterr().out.count("\n") == 3
+
+
 def test_broken_archive_is_not_overwritten(tmp_path, monkeypatch):
     (tmp_path / "years.json").write_text("<<<<<<< HEAD", encoding="utf-8")
     monkeypatch.setattr(pf, "YEARS", str(tmp_path / "years.json"))

@@ -880,7 +880,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             el.dataset.etf = e.id;
             el.classList.toggle('ytd-item-active', e.id === etfSelector.value);
             el.innerHTML = `<span class="ytd-rank"></span><span class="ytd-etf-id">${e.id}</span>
-                <span class="ytd-etf-name">${esc(e.name)}</span><span class="ytd-value"></span>`;
+                <span class="ytd-etf-name">${esc(e.name)}</span><span class="ytd-value"${e.gone ? ' style="white-space:nowrap"' : ''}></span>`;   // 「（到 6/30）」不要斷行
             el.addEventListener('click', () => {
                 // 走 change 事件：載入持股、更新日期下拉、標示選取、同步網址 hash 都在那裡
                 etfSelector.value = e.id;
@@ -930,7 +930,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     val.style.color = upDown(v);
                     const cut = perf.cut?.[key]?.[id];       // 下市／停止交易：只算到這天
                     val.textContent = signPct(v) + (perf.ipo[key]?.includes(id) ? '*' : '')
-                        + (cut ? `（到 ${+cut.slice(5, 7)}/${+cut.slice(8)}）` : '');
+                        + (perf.liq?.[key]?.includes(id) ? '（含清算）'
+                            : cut ? `（到 ${+cut.slice(5, 7)}/${+cut.slice(8)}）` : '');
                     el.hidden = false;
                 });
                 none.forEach(x => { x.el.hidden = true; });
@@ -955,7 +956,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('ytd-note').textContent =
                 `含息報酬（配息再投入），${p.from} 收盤到 ${p.to} 收盤。大盤是含息的加權股價報酬指數，會比新聞講的加權指數漲幅高。`
                 + (perf.ipo[key] ? '* 這年才掛牌，從發行價算起。' : '')
-                + (perf.cut?.[key] ? '「到某月某日」是下市或停止交易，只算到那天。' : '')
+                + (perf.liq?.[key] ? '「含清算」是下市後清算分配的金額也算進去了。' : '')
+                + (Object.keys(perf.cut?.[key] ?? {}).some(id => !perf.liq?.[key]?.includes(id))
+                    ? '「到某月某日」是下市或停止交易，只算到那天。' : '')
                 + (missing ? `另有 ${missing} 檔${key === 'ytd' ? '沒有資料' : '那時還沒掛牌'}，不列。` : '');
             if (!first) document.getElementById('ytd-status').textContent = `績效排名改為${labelOf(p)}，${summary}`;
         };

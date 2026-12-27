@@ -30,10 +30,15 @@ performance.json
   guess    {代號: 除息日}，官方還沒公告、用上一次除息日＋配息頻率推估的（沒配過的看 etfs.json 的 months／day）
   gone     {代號: 名稱}：已從 etfs.json 拿掉（清算下市）、只剩歷年成績的
   cut      {年度 key: {代號: 日期}}：下市／停止交易，那一欄只算到這天
+  liq      {年度 key: [代號]}：最後一筆價格用清算分配金額算的
 
 performance_years.json（歷年成績存檔，只增不刪，不要手動清；加錯的代號才手動刪）
   {年: {代號: [報酬%, 算到哪天, 是否從發行價算, 名稱]}}，每次執行用當下算得出來的值更新。
   ETF 下市後直接從 etfs.json 拿掉即可，成績由這個檔補回 performance.json。
+
+liquidations.json（手填）
+  {代號: 清算時每單位實拿的金額}，分次分配的填合計。下市那年的最後一筆價格改用它（取代最後收盤價）。
+  ETF 從 etfs.json 拿掉後才會套用；scale_history/<代號>.json 要留著（最後收盤價從那裡讀）。
 
 用法：python performance.py（排程在 scale_history.py 之後跑）；python performance.py 00981A 印某檔
 """
@@ -55,6 +60,7 @@ from sync_corp_actions import roc_date
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "performance.json")
 YEARS = os.path.join(ROOT, "performance_years.json")   # 歷年成績存檔：只增不刪，下市的 ETF 靠它留在排名上
+LIQUID = os.path.join(ROOT, "liquidations.json")       # 手填：清算每單位實拿
 TR_CACHE = os.path.join(ROOT, "price_cache", "taiex_tr.json")
 DIV_FROM = date(2025, 12, 20)         # scale_history 最早的收盤價是 2025-12-23
 LOOKBACK = 10                         # 每天回頭重抓幾天的除息（官方偶爾更正）
@@ -281,10 +287,39 @@ def load_years():
         return {}
 
 
-def keep_years(saved, out, rows):
+def liquidated():
+    """liquidations.json 裡可以用的：{代號: (最後收盤那天, 清算分配 ÷ 那天收盤價)}。
+    手填檔，填錯只略過那一檔並印出原因，不拖垮整支。"""
+    try:
+        with open(LIQUID, encoding="utf-8") as f:
+            paid = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:
+        print(f"liquidations.json 格式錯誤，清算金額先不算：{e}")
+        return {}
+    out = {}
+    for code, amount in paid.items():
+        rows = scale_history.load_rows(code)
+        last = max((d for d in rows if rows[d][0]), default="")
+        if etf_registry.get(code):
+            why = "還在 etfs.json"
+        elif not last:
+            why = "scale_history/ 沒有它的收盤價"
+        elif not isinstance(amount, (int, float)) or not 0.5 < amount / rows[last][0] < 2:
+            why = f"要填每單位金額（數字），最後收盤價是 {rows[last][0]}"
+        else:
+            out[code] = (last, amount / rows[last][0])
+            continue
+        print(f"清算金額 {code}: {amount!r} 沒有算進去：{why}")
+    return out
+
+
+def keep_years(saved, out, rows, final=None):
     """算得出來的年度成績記進 saved；算不出來的（下市停止交易、已從 etfs.json 拿掉）從 saved 補回 out。
-    out 多兩個欄位：gone＝{代號: 名稱}（清單裡已經沒有的）、cut＝{key: {代號: 只算到哪天}}。"""
-    out["gone"], out["cut"] = {}, {}
+    final＝liquidated()：下市那年改用清算分配金額。只改 out、不回寫 saved，重跑不會重複乘。
+    out 多三個欄位：gone＝{代號: 名稱}（清單裡已經沒有的）、cut＝{key: {代號: 只算到哪天}}、liq＝{key: [代號]}。"""
+    out["gone"], out["cut"], out["liq"] = {}, {}, {}
     for p in out["periods"]:
         key, end = p["key"], p["to"]
         if key[0] != "y":
@@ -298,6 +333,10 @@ def keep_years(saved, out, rows):
         for code, (ret, through, from_ipo, name) in slot.items():
             if key in out["r"].get(code, {}):
                 continue
+            last, k = (final or {}).get(code, (None, 1))
+            if through == last:                             # 只有最後收盤落在這一年的那欄要換
+                ret = round(((1 + ret / 100) * k - 1) * 100, 2)
+                out["liq"].setdefault(key, []).append(code)
             out["r"].setdefault(code, {})[key] = ret
             if from_ipo:
                 out["ipo"].setdefault(key, []).append(code)
@@ -341,7 +380,7 @@ def build(doc, rows, levels):
 def dump(out):
     """一檔一行，git diff 才小。"""
     line = lambda o: json.dumps(o, ensure_ascii=False)              # noqa: E731
-    keys = ("asof", "periods", "bench", "ipo", "gone", "cut", "aum", "next", "guess")
+    keys = ("asof", "periods", "bench", "ipo", "gone", "cut", "liq", "aum", "next", "guess")
     parts = [f'"{k}": {line(out[k])}' for k in keys if k in out]
     for k in ("r", "div"):
         parts.append(f'"{k}": {{\n' + ",\n".join(f'  "{c}": {line(v)}' for c, v in out[k].items()) + "\n}")
@@ -370,7 +409,7 @@ def main(argv):
     probe = build(doc, rows, {})
     out = build(doc, rows, index_levels({p[k] for p in probe["periods"] for k in ("from", "to")}))
     saved = load_years()
-    keep_years(saved, out, rows)
+    keep_years(saved, out, rows, liquidated())
     write(dump_years(saved), YEARS)
     same = not write(dump(out))
     best = sorted(((v["ytd"], c) for c, v in out["r"].items() if "ytd" in v), reverse=True)[:3]

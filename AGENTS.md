@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-27（`python -m pytest -q tests` → 304 passed；追蹤 43 檔，台股 27、海外／混合 16）。
+> 最後驗證：2026-12-27（`python -m pytest -q tests` → 306 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -76,7 +76,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `trust_flow.py` | 某幾檔個股一段期間的投信拆解（主動／被動／殘留）＋賣方估成本與判讀 |
 | `foreign_flow.py` | 個股外資賣壓與下跌歸因：β×大盤、三大法人分月、外資持股%／借券／融資、全市場名次（連網，快取 `price_cache/foreign/`） |
 | `scale_history.py` | 每檔 ETF 近一年「收盤價＋單位數＋規模」→ `scale_history/`。投信數字以前的日子用集保每週單位數估（來源欄 1）；集保只能回查一年，`--backfill` 才連線 |
-| `performance.py` | 首頁績效排名（今年以來／近 1 週～1 年／去年全年）→ `performance.json`。**含息**：官方收盤價＋除息參考價再投入，大盤用報酬指數；今年掛牌的從 `etfs.json` 的發行價算。單檔通知與標頭的 YTD 也用它的 `year_base()`，三處同一個數字。歷年全年成績存在 `performance_years.json`（只增不刪，下市的 ETF 靠它）。`python performance.py 00981A` 印某檔 |
+| `performance.py` | 首頁績效排名（今年以來／近 1 週～1 年／去年全年）→ `performance.json`。**含息**：官方收盤價＋除息參考價再投入，大盤用報酬指數；今年掛牌的從 `etfs.json` 的發行價算。單檔通知與標頭的 YTD 也用它的 `year_base()`，三處同一個數字。歷年全年成績存在 `performance_years.json`（只增不刪，下市的 ETF 靠它）；清算分配金額手填在 `liquidations.json`。`python performance.py 00981A` 印某檔 |
 | `passive_holdings.py` `passive_rebalance.py` `passive_aum_watch.py` | 被動 ETF 持股存檔、換股紀錄、規模門檻監控 |
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
 | `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
@@ -84,7 +84,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（304 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（306 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -180,6 +180,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 1. **最後交易日當晚的排程跑完**再動（`performance.py` 才會記到最後一天的成績）。
 2. `etfs.json` 拿掉那一筆、刪 `check_and_update_<代號>.py`（同投信共用模組留著），跑測試，commit + push。
 3. 歷年成績不用處理：`performance_years.json` 會讓它留在排名上。**這個檔只增不刪，別清**；只有誤加的代號才手動刪。
+4. 清算分配金額公告後，填進 `liquidations.json`：`{"00405A": 7.8}`（**每單位**實拿，分次分配填合計），commit + push。下市那年的最後一筆價格會改用它，網頁標「含清算」，下次排程生效。`scale_history/<代號>.json` 要留著（最後收盤價從那裡讀）。
 
 ### 5.2 改前端
 - 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
