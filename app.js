@@ -3368,7 +3368,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const totalAmtSign = totalAmount >= 0 ? '+' : '-';
 
             // 紀錄只有「變動」，開始記錄前就有的部位不在加總裡，所以淨加減可以是負的；用目前持股回推期初一起顯示
-            const startShares = Math.round(shares - totalShares);
+            let startShares = Math.round(shares - totalShares);
+            if (applied.length && Math.abs(startShares) < 10) startShares = 0;   // 倍數四捨五入留下的幾股零頭
             const holdingHtml = startShares >= 0 ? `
                     <span style="flex-basis:100%;color:var(--text-secondary);">持股 <strong style="color:var(--text-primary);">${fmt(startShares)}</strong> 股（${records[records.length - 1][0]} 之前）→ 目前 <strong style="color:var(--text-primary);">${fmt(shares)}</strong> 股</span>` : '';
 

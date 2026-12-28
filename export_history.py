@@ -18,14 +18,14 @@ export_history.py
 
 陣列順序：[日期, 加減碼股數, 加減碼金額]，依日期降序排列（最新在前）。
 
-清倉與零星部位（2026-12-15 補）：試算表只寫 todayWeight > 0 的列（sheets_helper；快照／週報依賴這個語意，刻意不改），
-被濾掉的有兩種：①整檔賣光；②砍到只剩零星股數、權重四捨五入成 0.00%（例：00981A／00403A 常留 1 張）。
-history.json 因此完全沒有清倉，也漏了「砍到剩 1 張」那天的大額減碼，網頁「加減碼紀錄」的累計股數／金額都偏多。
-現在補推算：試算表某天**沒有列**的股票，照管線自己的比法（本機持股檔：當天 vs 前一份）算股數變動，有變動就補一筆。
-  - 只推算試算表有這檔 ETF 資料的日期（沒寫進試算表的日子不推，例如上線基準日、被 sanity 擋下的日子）
+以本機持股檔校正（2026-12-28）：試算表的加減碼紀錄和每天實際持股對不上的情況有四種——
+  ①清倉、砍到零星股數（權重 0.00%）沒有列（試算表只寫 todayWeight > 0 的列，快照／週報依賴這個語意，刻意不改）；
+  ②整天沒寫進試算表；③同一筆變動兩天各記一次；④日期記晚一天。
+網頁「加減碼紀錄」的淨加減、回推的期初持股因此算錯。現在每一對相鄰的持股檔（前一份, 當天]：
+試算表在這段的加減碼合計 ≠ 持股檔的股數差，整段換成一筆「當天、持股檔差額」；一致的原樣保留。
   - 金額＝股數變動 × 當天收盤：台股 price_cache/{日期}.json（官方收盤）→ 同一天其他 ETF 列裡的同一檔股價
     → 這檔股票更早最近一筆股價（海外清倉多半落在這裡，約差一日漲跌）
-  - 期貨等非個股代號（market_utils.is_stock_code）不補
+  - 期貨等非個股代號（market_utils.is_stock_code）不動；早於第一份持股檔的紀錄沒得對照，原樣保留
 """
 
 import glob
@@ -87,7 +87,7 @@ def _load_local(etf, holdings_dir, _cache={}):
                 continue
             try:
                 with open(f, encoding="utf-8") as fp:
-                    out[m.group(1)] = {str(h.get("code")): int(h.get("shares") or 0) for h in json.load(fp)}
+                    out[m.group(1)] = {str(h.get("code")): int(str(h.get("shares") or 0).replace(",", "")) for h in json.load(fp)}
             except (OSError, ValueError):
                 continue
         _cache[key] = out
@@ -109,18 +109,18 @@ def split_adjusted_diff(code, date, shares, local):
     return prev, shares - prev
 
 
-def infer_missing_events(rows, holdings_dir=None, close_on=_cached_close):
-    """試算表沒寫到的股數變動（清倉、砍到零星股數）。rows＝已去表頭的 A:J 列。
-    回傳 [(etf, code, date, diffShares, diffAmount)]。"""
-    in_sheet = defaultdict(lambda: defaultdict(set))   # etf -> date -> {code}
+def reconcile_with_local(history, rows, holdings_dir=None, close_on=_cached_close):
+    """用本機持股檔校正 history（{etf: {code: [[日期, 股數, 金額]]}}，就地修改）。
+    rows＝已去表頭的 A:J 列（取股價用）。回傳校正的（股票, 日期區間）數。"""
     px_on = {}                                          # (date, code) -> 任一 ETF 當天記錄的股價
     px_hist = defaultdict(list)                         # code -> [(date, price)]
+    etfs = set(history)
     for r in rows:
         r = r + [""] * (10 - len(r))
         d, etf, code = r[0], r[1], r[2]
         if not (d and etf and code):
             continue
-        in_sheet[etf][d].add(code)
+        etfs.add(etf)
         p = _f(r[7])
         if p > 0:
             px_on.setdefault((d, code), p)
@@ -138,25 +138,36 @@ def infer_missing_events(rows, holdings_dir=None, close_on=_cached_close):
         earlier = [p for (dd, p) in px_hist.get(code, []) if dd <= d]
         return earlier[-1] if earlier else 0.0
 
-    out = []
-    for etf, by_date in in_sheet.items():
+    fixed = 0
+    for etf in sorted(etfs):
         local = _load_local(etf, holdings_dir or os.path.join(_HERE, "holdings"))
-        ldates = sorted(local)
-        for d in sorted(by_date):
-            if d not in local:
-                continue
-            prevs = [x for x in ldates if x < d]
-            if not prevs:
-                continue
-            cur, prev = local[d], local[prevs[-1]]
-            for code in sorted(set(cur) | set(prev)):
-                if code in by_date[d] or not is_stock_code(code):
+        dates = sorted(local)
+        stocks = history.get(etf, {})
+        for pd, d in zip(dates, dates[1:]):
+            prev, cur = local[pd], local[d]
+            recorded = {}
+            for code, v in stocks.items():
+                got = [r for r in v if pd < r[0] <= d]
+                if got:
+                    recorded[code] = got
+            for code in sorted(set(prev) | set(cur) | set(recorded)):
+                if not is_stock_code(code):
                     continue
-                was = stock_splits.rebase(code, prev.get(code, 0), prevs[-1], d, cur.get(code, 0))
+                was = stock_splits.rebase(code, prev.get(code, 0), pd, d, cur.get(code, 0))
                 ds = cur.get(code, 0) - was
+                if sum(r[1] for r in recorded.get(code, ())) == ds:
+                    continue
+                keep = [r for r in stocks.get(code, []) if not pd < r[0] <= d]
                 if ds:
-                    out.append((etf, code, d, ds, round(ds * price(code, d), 2)))
-    return out
+                    keep.append([d, ds, round(ds * price(code, d), 2)])
+                if keep:
+                    stocks[code] = keep
+                else:
+                    stocks.pop(code, None)
+                fixed += 1
+        if stocks:
+            history[etf] = stocks
+    return fixed
 
 
 def main():
@@ -211,11 +222,7 @@ def main():
         history[etf][stock_code].append([date, ds, round(da, 2)])
         kept += 1
 
-    extra = infer_missing_events(rows[1:])
-    for etf, code, d, ds, da in extra:
-        history[etf][code].append([d, ds, da])
-    log.info(f"補推算試算表沒寫到的變動 {len(extra)} 筆（清倉 {sum(1 for e in extra if e[3] < 0)}、"
-             f"零星部位加碼 {sum(1 for e in extra if e[3] > 0)}）")
+    log.info(f"以本機持股檔校正 {reconcile_with_local(history, rows[1:])} 筆（清倉、漏寫、重複、日期偏移）")
 
     # 依日期降序排列（最新在前）
     for etf in history:

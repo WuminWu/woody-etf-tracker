@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""export_history.infer_missing_events：試算表沒寫到的清倉／零星部位變動（不連網）。
+"""export_history.reconcile_with_local：用本機持股檔校正加減碼紀錄（不連網）。
 
 用法（專案根目錄）：python -m pytest tests/test_export_history.py -q
 """
@@ -23,10 +23,16 @@ def local(tmp, etf, d, holdings):
 
 
 def run(tmp_path, rows, closes=None):
+    """照 main() 的做法先收試算表裡有加減碼的列，再校正；回傳 [(etf, code, 日期, 股數, 金額)]。"""
     eh._load_local.__defaults__[0].clear()      # 模組層快取：每個測試各自的暫存目錄
     closes = closes or {}
-    return eh.infer_missing_events(rows, holdings_dir=str(tmp_path),
-                                   close_on=lambda d, c: closes.get((d, c)))
+    history = {}
+    for r in rows:
+        if int(r[8]):
+            history.setdefault(r[1], {}).setdefault(r[2], []).append([r[0], int(r[8]), float(r[9])])
+    eh.reconcile_with_local(history, rows, holdings_dir=str(tmp_path),
+                            close_on=lambda d, c: closes.get((d, c)))
+    return sorted((e, c, *rec) for e, v in history.items() for c, recs in v.items() for rec in recs)
 
 
 def test_liquidation_uses_official_close(tmp_path):
@@ -67,12 +73,29 @@ def test_overseas_falls_back_to_earlier_price(tmp_path):
     assert run(tmp_path, rows) == [("X", "INTC US", "2026-12-15", -100, -120000.0)]
 
 
-def test_dates_not_in_sheet_are_skipped(tmp_path):
-    """本機有、試算表沒有的日子（上線基準日、被擋下）不推算；推算的基準是本機前一份。"""
+def test_day_missing_from_sheet_is_added(tmp_path):
+    """整天沒寫進試算表：照持股檔補上。"""
     local(tmp_path, "X", "2026-12-14", {"2330": 1000, "1303": 5000})
-    local(tmp_path, "X", "2026-12-15", {"2330": 1000})
-    rows = [row("2026-12-14", "X", "2330", 1000, 1000), row("2026-12-14", "X", "1303", 5000, 40)]
-    assert run(tmp_path, rows) == []
+    local(tmp_path, "X", "2026-12-15", {"2330": 3000, "1303": 5000})
+    rows = [row("2026-12-14", "X", "2330", 1000, 1000)]
+    assert run(tmp_path, rows, {("2026-12-15", "2330"): 1010.0}) == [("X", "2330", "2026-12-15", 2000, 2020000.0)]
+
+
+def test_duplicate_record_is_removed(tmp_path):
+    """同一筆變動兩天各記一次（持股第二天沒動）。"""
+    local(tmp_path, "X", "2026-12-11", {"6147": 7000})
+    local(tmp_path, "X", "2026-12-14", {"6147": 5000})
+    local(tmp_path, "X", "2026-12-15", {"6147": 5000})
+    rows = [row("2026-12-14", "X", "6147", 5000, 100, diff=-2000), row("2026-12-15", "X", "6147", 5000, 101, diff=-2000)]
+    assert run(tmp_path, rows) == [("X", "6147", "2026-12-14", -2000, -200000.0)]
+
+
+def test_record_one_day_late_is_moved(tmp_path):
+    local(tmp_path, "X", "2026-12-11", {"2330": 1000})
+    local(tmp_path, "X", "2026-12-14", {"2330": 3000})
+    local(tmp_path, "X", "2026-12-15", {"2330": 3000})
+    rows = [row("2026-12-15", "X", "2330", 3000, 1010, diff=2000)]
+    assert run(tmp_path, rows, {("2026-12-14", "2330"): 1000.0}) == [("X", "2330", "2026-12-14", 2000, 2000000.0)]
 
 
 def test_futures_ignored(tmp_path):
