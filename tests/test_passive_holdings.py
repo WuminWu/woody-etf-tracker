@@ -163,6 +163,18 @@ def test_report_verdict_and_divergence():
     assert "⚡分歧（主動買、基金賣）" in nr._stock_line(x)
 
 
+def test_report_official_trust_line():
+    """被動 ETF 扣除量大時，個股要同時寫官方投信；方向相反標⚠（2026-12-28 瑞昱：官方賣超、扣被動後大買超）。"""
+    import non_active_report as nr
+    x = dict(code="2379", name="瑞昱", px=890.0, chg=7.2, trust=-3.3, act=4.0, pas=-23.7, res=16.4, rs=1844, ts=-373,
+             act_by={}, pas_by={})
+    line = nr._stock_line(x)
+    assert "🟥多 瑞昱 2379　+20.4億" in line and "⚠官方投信是賣超 -3.3（被動ETF -23.7已扣）" in line
+    same = nr._stock_line(dict(x, trust=30.0, pas=10.0))
+    assert "官方投信 +30.0（被動ETF +10.0已扣）" in same and "⚠" not in same
+    assert "官方投信" not in nr._stock_line(dict(x, trust=20.4, pas=0.3))
+
+
 def test_report_bar_length():
     import non_active_report as nr
     assert nr._bar(0.4) == "█" and nr._bar(8) == "█" and nr._bar(30) == "█" * 4 and nr._bar(300) == "█" * 4

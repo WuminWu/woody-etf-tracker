@@ -195,6 +195,17 @@ def judged(x):
     return x["trust"] - x["pas"]
 
 
+def _official_line(x):
+    """大字是「投信扣掉被動 ETF」。被動佔的份量大時把官方投信數字寫在旁邊，方向相反標⚠：
+    被動 ETF 調倉期間官方可能是賣超、扣掉後卻是大買超，只看大字會以為和券商軟體對不上（2026-12-28 瑞昱）。"""
+    pas, t = x["pas"], x["trust"]
+    if abs(pas) < MIN_YI:
+        return ""
+    if round(t, 1) * judged(x) < 0:
+        return f"\n　⚠官方投信是{'買' if t > 0 else '賣'}超 {_f(t)}（被動ETF {_f(pas)}已扣）"
+    return f"\n　官方投信 {_f(t)}（被動ETF {_f(pas)}已扣）"
+
+
 def _stock_line(x, stop=None):
     j = judged(x)
     chg = x["chg"]
@@ -204,7 +215,7 @@ def _stock_line(x, stop=None):
         flag = "　⚡分歧" + ("（主動買、基金賣）" if x["act"] > 0 else "（主動賣、基金買）")
     tail = f"\n　✂停損? 買均{stop[0]:,.0f}（套{-stop[1]:.0%}）" if stop else ""
     return (f"{BUY if j > 0 else SELL} {x['name']} {x['code']}　{_f(j)}億 {_bar(j)}\n"
-            f"　主動{_f(x['act'])}　基金{_f(x['res'])}{px}{flag}{tail}")
+            f"　主動{_f(x['act'])}　基金{_f(x['res'])}{px}{flag}{_official_line(x)}{tail}")
 
 
 def _passive_line(x):
@@ -221,7 +232,7 @@ def build_message(r, waits=None, refreshed=False):
     verdict = "🟥偏多" if net >= NEUTRAL_YI else "🟩偏空" if net <= -NEUTRAL_YI else "⬜中性"
     up = sum(judged(x) for x in rows if judged(x) > 0)
     dn = sum(judged(x) for x in rows if judged(x) < 0)
-    L = [f"📊 {d.month}/{d.day}（{WEEKDAY[d.weekday()]}）投信買賣超｜多空一覽",
+    L = [f"📊 {d.month}/{d.day}（{WEEKDAY[d.weekday()]}）投信多空一覽（扣掉被動 ETF）",
          f"🧭 {verdict}：主動 ETF＋一般基金淨{'買' if net >= 0 else '賣'} {_f(net)} 億",
          f"　主動 ETF {_f(tot['act'])}｜一般基金 {_f(tot['res'])}"]
     late = [e for e in r.get("missing", []) if e not in r["stale"]]
@@ -233,7 +244,8 @@ def build_message(r, waits=None, refreshed=False):
         f"　買進 {_f(up)}（{sum(1 for x in rows if judged(x) > 0)}檔）／賣出 {_f(dn)}（{sum(1 for x in rows if judged(x) < 0)}檔）",
         f"　被動 ETF {_f(tot['pas'])} 是指數換股／申購，不算多空",
         f"　投信現貨合計 {r['official']:+.1f} 億",
-        "", f"🟥多＝淨買　🟩空＝淨賣　█≈{BAR_YI:g}億　基金＝一般基金等"]
+        "", f"🟥多＝淨買　🟩空＝淨賣　█≈{BAR_YI:g}億　基金＝一般基金等",
+        "個股大字＝投信−被動 ETF，不是官方投信買賣超"]
 
     L += ["", f"📈 偏多 前{min(TOP, len(buys))}／共{len(buys)}檔（淨買 ≥ {MIN_YI:g} 億）"]
     L += [_stock_line(x) for x in buys[:TOP]] or ["（無）"]
