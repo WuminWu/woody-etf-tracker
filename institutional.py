@@ -25,9 +25,12 @@ institutional.py — 每日三大法人買賣超（現貨：總金額＋個股�
 各部分分開抓：還沒公布的部分（期交所約 15:00、證交所個股約 16:30、融資融券較晚）留給下一輪（run_update.ps1 每 30 分鐘）補，
 預設檢查最近 5 個交易日，電腦沒開的日子會自動補上。
 
-★ 官方的三大法人數字盤後會更正（2026-12-22 18:17 抓的上市櫃總額與個股投信，隔天早上已不同）。
-所以「總額＋個股」抓到後還要回頭核對：最近 RECHECK_DAYS 個交易日，當天 22:00 後一次、之後每天一次，
-有差就覆蓋。上次核對時間記在 logs/institutional_checked.json（不進 git）。期貨、融資融券不重抓。
+★ 傍晚第一次抓到的三大法人是「初版」，之後官方會補（幾乎都是投信，買進、賣出金額只增不減）。
+推測原因：投信透過本國綜合交易帳戶下單，券商要到當天 18:00 才申報完分配，分配前認不出是投信。
+所以「總額＋個股」抓到後還要回頭核對：當天 REVISE_HOUR 起每一輪排程都核對、LATE_HOUR 後再一次，
+之後最近 RECHECK_DAYS 個交易日每天一次，有差就覆蓋。看到個股投信被更新的時間記在當天檔案的
+revised（{"twse": 時間, "tpex": 時間}；兩邊都有＝定版，non_active_report.py 等它才發）。
+上次核對時間記在 logs/institutional_checked.json（不進 git）。期貨、融資融券不重抓。
 
 用法：
     python institutional.py                 # 最近 5 個交易日缺的補齊＋核對更正
@@ -55,7 +58,9 @@ PARTS = ("twse_sum", "tpex_sum", "twse_stk", "tpex_stk", "futures", "closes", "t
 PAUSE = 2.5          # 證交所連續請求太快會被擋，每次請求間隔
 STATE = os.path.join(ROOT, "logs", "institutional_checked.json")   # {資料日: 上次抓／核對個股的時間}
 RECHECK_DAYS = 3     # 官方更正只回頭追最近幾個交易日
-LATE_HOUR = 22       # 當天這個時間後再核對一次（run_institutional.ps1 22:15 那輪）
+REVISE_HOUR = 18     # 當天這個時間起每輪都核對（綜合帳戶分配 18:00 截止，定版在這之後）
+LATE_HOUR = 22       # 當天這個時間後最後核對一次（run_institutional.ps1 22:15 那輪）
+MARKETS = ("twse", "tpex")   # 個股列的 mkt 欄 0／1
 UA = {"User-Agent": "Mozilla/5.0"}
 
 # 期貨「大台約當」：小台 1/4 口、微台 1/20 口
@@ -296,11 +301,14 @@ def mark_checked(ds, now=None):
 
 
 def recheck_due(ds, last, now):
-    """ds 這天該不該再跟官方核對：過去的日子每天一次；當天要等 LATE_HOUR 之後。last＝上次時間（沒有給空字串）。"""
+    """ds 這天該不該再跟官方核對。last＝上次時間（沒有給空字串）。
+    過去的日子每天一次；當天 REVISE_HOUR 起每次都核對，LATE_HOUR 之後只再一次。"""
     today = f"{now:%Y-%m-%d}"
     if ds < today:
         return last < today
-    return now.hour >= LATE_HOUR and last < f"{ds} {LATE_HOUR:02d}:00"
+    if now.hour >= LATE_HOUR:
+        return last < f"{ds} {LATE_HOUR:02d}:00"
+    return now.hour >= REVISE_HOUR
 
 
 def apply_revision(day, fetched, closes):
@@ -339,11 +347,16 @@ def recheck_day(d):
                 say(f"  {ds} 核對：{part} 官方查無，保留原值")
                 return None
             fetched[part] = v
+        before = {r[0]: r[5] for r in day["stocks"]["rows"]}
         changed = apply_revision(day, fetched, tw_prices.closes_for(ds))
     except Exception as e:
         say(f"  {ds} 核對失敗：{e}")
         return None
     if changed:
+        seen = f"{datetime.now():%Y-%m-%d %H:%M}"
+        for r in day["stocks"]["rows"]:
+            if before.get(r[0], 0) != r[5]:      # 投信欄變了：記下這個市場第一次看到官方更新的時間
+                day.setdefault("revised", {}).setdefault(MARKETS[r[2]], seen)
         _write_day(d, day)
     mark_checked(ds)
     return changed

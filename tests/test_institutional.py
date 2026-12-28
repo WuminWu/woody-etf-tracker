@@ -38,7 +38,8 @@ def _official(trust=-334700):
     ("2026-12-21", "", 18, True),                    # 過去的日子沒核對過
     ("2026-12-21", "2026-12-21 22:15", 18, True),    # 昨晚核對過，今天再一次
     ("2026-12-21", "2026-12-22 18:00", 21, False),   # 今天核對過就不重複
-    ("2026-12-22", "2026-12-22 18:17", 21, False),   # 當天 22:00 前不核對
+    ("2026-12-22", "2026-12-22 14:30", 17, False),   # 當天 18:00 前不核對
+    ("2026-12-22", "2026-12-22 18:17", 21, True),    # 18:00 起每輪核對，等官方定版
     ("2026-12-22", "2026-12-22 18:17", 22, True),
     ("2026-12-22", "2026-12-22 22:15", 23, False),
 ])
@@ -79,6 +80,7 @@ def test_recheck_day_writes_and_records(sandbox):
     assert I.recheck_day(D) == ["個股 1 檔"]
     assert I.load_day(D)["stocks"]["rows"][1][5] == -334700
     assert "2026-12-22" in I.load_checked()
+    assert list(I.load_day(D)["revised"]) == ["tpex"]      # 只有上櫃的個股投信被更新
 
 
 def test_recheck_day_keeps_old_when_source_missing(sandbox):

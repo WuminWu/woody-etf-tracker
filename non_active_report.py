@@ -11,7 +11,8 @@ run_institutional.ps1（22:15、22:45、23:15 的晚間補抓）都會呼叫；�
   1. 三大法人當日資料已完整（institutional/{日}.json 的 parts 含收盤價、上市櫃總額與個股）
   2. snapshots/{日}.json 已匯出，且台股型主動 ETF 都更新到當日
   3. passive_snapshots/{日}.json 已存滿 15 檔
-  22:00 之後（或補發前一天）條件 2、3 沒齊也照發，訊息裡註明缺哪幾檔。
+  4. 當天的投信已是定版（institutional/{日}.json 的 revised 上市、上櫃都有）：傍晚第一版少一部分投信成交
+  22:00 之後（或補發前一天）條件 2～4 沒齊也照發，訊息裡註明缺什麼。
 已發過的日子記在 logs/non_active_sent.json（在 .gitignore 的 logs/ 裡，不進 git，避免弄髒工作目錄讓 git pull 失敗）。
 
 晚到的主動 ETF：海外／混合型的持股隔一個交易日才公布，當天的報告只能把它們的台股買賣算在一般基金（訊息裡有 ⚠）。
@@ -66,6 +67,15 @@ def institutional_ready(d):
         parts = set(json.load(f).get("parts") or [])
     miss = REQUIRED_PARTS - parts
     return (not miss), (f"三大法人缺 {'、'.join(sorted(miss))}" if miss else "")
+
+
+def trust_final(d):
+    """投信是不是定版：institutional.py 看到上市、上櫃的個股投信都被官方盤後更新過。"""
+    try:
+        with open(os.path.join("institutional", f"{d}.json"), encoding="utf-8") as f:
+            return {"twse", "tpex"} <= set(json.load(f).get("revised") or {})
+    except Exception:
+        return False
 
 
 def other_waits(d):
@@ -325,6 +335,8 @@ def send_today(args, st, now):
 
     late = now.date() > date.fromisoformat(d) or now.hour >= LATE_HOUR
     waits = other_waits(d)
+    if d == now.date().isoformat() and not trust_final(d):
+        waits.insert(0, "投信還沒看到官方盤後更新（可能是初版）")
     if waits and not (late or args.force):
         print(f"[{d}] 還沒到發送時機：{'；'.join(waits)}")
         return 0
