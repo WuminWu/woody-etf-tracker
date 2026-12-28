@@ -1,0 +1,212 @@
+[
+    {
+        "code": "2330",
+        "name": "台積電",
+        "shares": 18000,
+        "weight": 8.1507
+    },
+    {
+        "code": "GOOGL US",
+        "name": "Alphabet 公司",
+        "shares": 3000,
+        "weight": 6.2058
+    },
+    {
+        "code": "CRWD US",
+        "name": "Crowdstrike控股公司",
+        "shares": 3000,
+        "weight": 5.5009
+    },
+    {
+        "code": "AMZN US",
+        "name": "AMAZON.COM INC(亞馬遜公司)",
+        "shares": 2800,
+        "weight": 5.4223
+    },
+    {
+        "code": "AVGO US",
+        "name": "博通公司",
+        "shares": 1800,
+        "weight": 5.0642
+    },
+    {
+        "code": "MSFT US",
+        "name": "微軟公司",
+        "shares": 1500,
+        "weight": 4.9432
+    },
+    {
+        "code": "AMD US",
+        "name": "超微半導體公司",
+        "shares": 1400,
+        "weight": 4.7567
+    },
+    {
+        "code": "LLY US",
+        "name": "禮來公司",
+        "shares": 450,
+        "weight": 4.2897
+    },
+    {
+        "code": "PLTR US",
+        "name": "帕蘭提爾科技公司",
+        "shares": 2300,
+        "weight": 3.3812
+    },
+    {
+        "code": "NET US",
+        "name": "Cloudflare公司",
+        "shares": 1200,
+        "weight": 3.3638
+    },
+    {
+        "code": "BE US",
+        "name": "布魯姆能源公司",
+        "shares": 2000,
+        "weight": 3.0003
+    },
+    {
+        "code": "META US",
+        "name": "Meta平台公司",
+        "shares": 550,
+        "weight": 2.8622
+    },
+    {
+        "code": "ETN US",
+        "name": "伊頓公開有限公司",
+        "shares": 1000,
+        "weight": 2.3678
+    },
+    {
+        "code": "SNOW US",
+        "name": "Snowflake公司",
+        "shares": 1100,
+        "weight": 2.3185
+    },
+    {
+        "code": "ANET US",
+        "name": "Arista網路公司",
+        "shares": 1350,
+        "weight": 2.2361
+    },
+    {
+        "code": "SPCX US",
+        "name": "太空探索科技公司",
+        "shares": 2000,
+        "weight": 2.1914
+    },
+    {
+        "code": "MU US",
+        "name": "美光科技公司",
+        "shares": 400,
+        "weight": 2.1475
+    },
+    {
+        "code": "AAPL US",
+        "name": "蘋果公司",
+        "shares": 800,
+        "weight": 1.953
+    },
+    {
+        "code": "ASML NA",
+        "name": "艾司摩爾控股公司",
+        "shares": 200,
+        "weight": 1.9196
+    },
+    {
+        "code": "LITE US",
+        "name": "魯門特姆控股公司",
+        "shares": 400,
+        "weight": 1.7863
+    },
+    {
+        "code": "JPM US",
+        "name": "摩根大通銀行",
+        "shares": 800,
+        "weight": 1.7599
+    },
+    {
+        "code": "MA US",
+        "name": "萬事達卡",
+        "shares": 350,
+        "weight": 1.6944
+    },
+    {
+        "code": "SU FP",
+        "name": "施奈德電機公司",
+        "shares": 900,
+        "weight": 1.6019
+    },
+    {
+        "code": "2454",
+        "name": "聯發科",
+        "shares": 2000,
+        "weight": 1.5016
+    },
+    {
+        "code": "RBRK US",
+        "name": "Rubrik公司",
+        "shares": 1400,
+        "weight": 1.4121
+    },
+    {
+        "code": "GEV US",
+        "name": "奇異維諾瓦公司",
+        "shares": 200,
+        "weight": 1.1494
+    },
+    {
+        "code": "TSLA US",
+        "name": "特斯拉公司",
+        "shares": 400,
+        "weight": 1.1116
+    },
+    {
+        "code": "ANT US",
+        "name": "ANTHROPIC PBC-CL A",
+        "shares": 1000,
+        "weight": 1.1091
+    },
+    {
+        "code": "SKHY US",
+        "name": "愛思開海力士公司",
+        "shares": 1200,
+        "weight": 1.0545
+    },
+    {
+        "code": "NTSK US",
+        "name": "NETSKOPE INC-CL A",
+        "shares": 2500,
+        "weight": 0.7064
+    },
+    {
+        "code": "P US",
+        "name": "愛惠浦公司",
+        "shares": 700,
+        "weight": 0.6955
+    },
+    {
+        "code": "COHR US",
+        "name": "連貫公司",
+        "shares": 322,
+        "weight": 0.5853
+    },
+    {
+        "code": "JAZZ US",
+        "name": "爵士製藥公眾有限公司",
+        "shares": 300,
+        "weight": 0.509
+    },
+    {
+        "code": "STX US",
+        "name": "希捷科技控股公開有限公司",
+        "shares": 113,
+        "weight": 0.4796
+    },
+    {
+        "code": "CRDO US",
+        "name": "CREDO TECHNOLOGY GROUP HOLDI",
+        "shares": 600,
+        "weight": 0.3989
+    }
+]
