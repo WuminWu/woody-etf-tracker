@@ -1,0 +1,34 @@
+{
+ "source": "ab",
+ "dataDate": "2026-12-24",
+ "netAsset": 332629108,
+ "stockPct": 89.07,
+ "cashPct": 6.37,
+ "cashAmount": 21193789,
+ "futuresMarginPct": 6.7,
+ "netReceivablePct": -3.02,
+ "futuresNotionalPct": 17.12,
+ "futures": [
+  {
+   "code": "MES",
+   "name": "S&P500 微型期貨",
+   "contracts": 46,
+   "weight": 17.12,
+   "month": "202703"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "name": "S&P500 迷你 27/01/15 750 買權",
+   "contracts": -25,
+   "weight": -0.13
+  },
+  {
+   "name": "S&P500 迷你 27/02/19 760 買權",
+   "contracts": -5,
+   "weight": -0.04
+  }
+ ],
+ "optionsPct": -0.17
+}

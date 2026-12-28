@@ -1,0 +1,248 @@
+[
+  {
+    "code": "META US",
+    "name": "Meta平台公司",
+    "shares": 21757,
+    "weight": 5.76
+  },
+  {
+    "code": "PANW US",
+    "name": "Palo Alto Networks Inc",
+    "shares": 28909,
+    "weight": 5.2
+  },
+  {
+    "code": "AAPL US",
+    "name": "蘋果公司",
+    "shares": 41772,
+    "weight": 5.19
+  },
+  {
+    "code": "PLTR US",
+    "name": "帕蘭提爾科技公司",
+    "shares": 69089,
+    "weight": 5.17
+  },
+  {
+    "code": "FTNT US",
+    "name": "防特網公司",
+    "shares": 64663,
+    "weight": 4.7
+  },
+  {
+    "code": "CRWD US",
+    "name": "Crowdstrike控股公司",
+    "shares": 45209,
+    "weight": 4.22
+  },
+  {
+    "code": "APP US",
+    "name": "AppLovin公司",
+    "shares": 20061,
+    "weight": 3.65
+  },
+  {
+    "code": "ANET US",
+    "name": "Arista網路公司",
+    "shares": 41873,
+    "weight": 3.53
+  },
+  {
+    "code": "WDC US",
+    "name": "WESTERN DIGITAL CORP",
+    "shares": 26746,
+    "weight": 3.46
+  },
+  {
+    "code": "MSFT US",
+    "name": "微軟公司",
+    "shares": 19946,
+    "weight": 3.34
+  },
+  {
+    "code": "2330",
+    "name": "台積電",
+    "shares": 132000,
+    "weight": 3.04
+  },
+  {
+    "code": "NVDA US",
+    "name": "輝達公司",
+    "shares": 58576,
+    "weight": 2.99
+  },
+  {
+    "code": "AVGO US",
+    "name": "博通公司",
+    "shares": 20468,
+    "weight": 2.93
+  },
+  {
+    "code": "GOOGL US",
+    "name": "ALPHABET INC-CL A",
+    "shares": 26903,
+    "weight": 2.83
+  },
+  {
+    "code": "CSCO US",
+    "name": "CISCO SYSTEMS INC",
+    "shares": 55328,
+    "weight": 2.65
+  },
+  {
+    "code": "STX US",
+    "name": "希捷科技控股公開有限公司",
+    "shares": 10105,
+    "weight": 2.18
+  },
+  {
+    "code": "SPCX US",
+    "name": "太空探索科技公司",
+    "shares": 38822,
+    "weight": 2.16
+  },
+  {
+    "code": "SN US",
+    "name": "SharkNinja公司",
+    "shares": 22618,
+    "weight": 2.0
+  },
+  {
+    "code": "NET US",
+    "name": "Cloudflare公司",
+    "shares": 14000,
+    "weight": 2.0
+  },
+  {
+    "code": "AMD US",
+    "name": "ADVANCED MICRO DEVICES",
+    "shares": 11102,
+    "weight": 1.92
+  },
+  {
+    "code": "MPWR US",
+    "name": "芯源系統有限公司",
+    "shares": 3666,
+    "weight": 1.89
+  },
+  {
+    "code": "TXN US",
+    "name": "德州儀器公司",
+    "shares": 17765,
+    "weight": 1.88
+  },
+  {
+    "code": "MU US",
+    "name": "美光科技公司",
+    "shares": 6522,
+    "weight": 1.78
+  },
+  {
+    "code": "CRL US",
+    "name": "查爾斯河實驗室國際公司",
+    "shares": 12230,
+    "weight": 1.58
+  },
+  {
+    "code": "APH US",
+    "name": "安費諾",
+    "shares": 52516,
+    "weight": 1.48
+  },
+  {
+    "code": "GE US",
+    "name": "奇異公司",
+    "shares": 10935,
+    "weight": 1.42
+  },
+  {
+    "code": "DELL US",
+    "name": "戴爾科技公司",
+    "shares": 9945,
+    "weight": 1.32
+  },
+  {
+    "code": "U US",
+    "name": "UNITY",
+    "shares": 66793,
+    "weight": 1.28
+  },
+  {
+    "code": "KLAC US",
+    "name": "KLA CORP",
+    "shares": 24570,
+    "weight": 1.22
+  },
+  {
+    "code": "PH US",
+    "name": "派克漢尼汾公司",
+    "shares": 3321,
+    "weight": 1.14
+  },
+  {
+    "code": "009150 KS",
+    "name": "三星電機",
+    "shares": 4500,
+    "weight": 1.14
+  },
+  {
+    "code": "JCI US",
+    "name": "江森自控國際公司",
+    "shares": 21950,
+    "weight": 1.12
+  },
+  {
+    "code": "FROG US",
+    "name": "JFrog有限公司",
+    "shares": 26000,
+    "weight": 1.1
+  },
+  {
+    "code": "SNDK US",
+    "name": "晟碟公司（德拉瓦州）",
+    "shares": 31945,
+    "weight": 1.0
+  },
+  {
+    "code": "ZETA US",
+    "name": "Zeta Global Holdings Corp",
+    "shares": 72413,
+    "weight": 0.97
+  },
+  {
+    "code": "VRT US",
+    "name": "維諦控股公司",
+    "shares": 12136,
+    "weight": 0.81
+  },
+  {
+    "code": "CDNS US",
+    "name": "Cadence設計系統公司",
+    "shares": 7874,
+    "weight": 0.79
+  },
+  {
+    "code": "SHOP US",
+    "name": "SHOPIFY INC - CLASS A",
+    "shares": 11000,
+    "weight": 0.71
+  },
+  {
+    "code": "MRVL US",
+    "name": "Marvell Technology Inc",
+    "shares": 10939,
+    "weight": 0.63
+  },
+  {
+    "code": "LRCX US",
+    "name": "科林研發股份有限公司",
+    "shares": 9719,
+    "weight": 0.63
+  },
+  {
+    "code": "QCOM US",
+    "name": "高通公司",
+    "shares": 8346,
+    "weight": 0.49
+  }
+]

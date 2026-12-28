@@ -1,0 +1,34 @@
+{
+ "source": "jpm",
+ "dataDate": "2026-12-24",
+ "netAsset": 326397691,
+ "stockPct": 93.74,
+ "cashPct": 6.57,
+ "cashAmount": 21441833,
+ "futuresNotionalPct": 4.91,
+ "futures": [
+  {
+   "code": "TMI",
+   "name": "迷你東證期貨",
+   "contracts": 20,
+   "weight": 4.91,
+   "month": "202703"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "name": "東證 27/01/08 3825 買權",
+   "contracts": -2,
+   "weight": -0.15,
+   "month": "202701"
+  },
+  {
+   "name": "東證 27/01/08 3950 買權",
+   "contracts": -8,
+   "weight": -0.21,
+   "month": "202701"
+  }
+ ],
+ "optionsPct": -0.36
+}

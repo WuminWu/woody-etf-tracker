@@ -1,0 +1,272 @@
+[
+    {
+        "code": "UCG IM",
+        "name": "裕信銀行",
+        "shares": 180000,
+        "weight": 7.986
+    },
+    {
+        "code": "NLY US",
+        "name": "安納利資本管理公司",
+        "shares": 520000,
+        "weight": 4.751
+    },
+    {
+        "code": "BAMI IM",
+        "name": "BPM銀行股份公司",
+        "shares": 600000,
+        "weight": 4.698
+    },
+    {
+        "code": "TPEIR GA",
+        "name": "Piraeus Bank SA",
+        "shares": 950000,
+        "weight": 4.645
+    },
+    {
+        "code": "AGS BB",
+        "name": "Ageas",
+        "shares": 90000,
+        "weight": 3.753
+    },
+    {
+        "code": "AV/ LN",
+        "name": "英傑華保險",
+        "shares": 730000,
+        "weight": 3.613
+    },
+    {
+        "code": "EUROB GA",
+        "name": "Eurobank SA",
+        "shares": 1400000,
+        "weight": 3.522
+    },
+    {
+        "code": "BOCHGR GA",
+        "name": "賽普勒斯銀行控股公開有限公司",
+        "shares": 610000,
+        "weight": 3.416
+    },
+    {
+        "code": "ADM LN",
+        "name": "Admiral集團公開有限公司",
+        "shares": 120000,
+        "weight": 3.247
+    },
+    {
+        "code": "RITM US",
+        "name": "Rithm資本公司",
+        "shares": 690000,
+        "weight": 3.017
+    },
+    {
+        "code": "HSX LN",
+        "name": "Hiscox有限公司",
+        "shares": 200000,
+        "weight": 2.689
+    },
+    {
+        "code": "AGN NA",
+        "name": "荷蘭保險公司",
+        "shares": 600000,
+        "weight": 2.619
+    },
+    {
+        "code": "ENX FP",
+        "name": "泛歐交易所",
+        "shares": 25000,
+        "weight": 2.442
+    },
+    {
+        "code": "JPM US",
+        "name": "摩根大通銀行",
+        "shares": 15000,
+        "weight": 2.354
+    },
+    {
+        "code": "BLK US",
+        "name": "貝萊德公司",
+        "shares": 4000,
+        "weight": 2.295
+    },
+    {
+        "code": "V US",
+        "name": "威士卡",
+        "shares": 10000,
+        "weight": 2.238
+    },
+    {
+        "code": "MS/PK PERP",
+        "name": "摩根士丹利",
+        "shares": 190000,
+        "weight": 1.992
+    },
+    {
+        "code": "LADR US",
+        "name": "階梯資本公司",
+        "shares": 420000,
+        "weight": 1.969
+    },
+    {
+        "code": "ARR US",
+        "name": "亞幕住宅不動產投資信託公司",
+        "shares": 270000,
+        "weight": 1.626
+    },
+    {
+        "code": "8725 JP",
+        "name": "MS&AD保險集團控股公司",
+        "shares": 100000,
+        "weight": 1.62
+    },
+    {
+        "code": "ICE US",
+        "name": "洲際交易所",
+        "shares": 17500,
+        "weight": 1.602
+    },
+    {
+        "code": "ISP IM",
+        "name": "聯合聖保羅銀行",
+        "shares": 500000,
+        "weight": 1.569
+    },
+    {
+        "code": "8766 JP",
+        "name": "東京海上控股",
+        "shares": 840000,
+        "weight": 1.528
+    },
+    {
+        "code": "EQH US",
+        "name": "公平控股公司",
+        "shares": 60000,
+        "weight": 1.511
+    },
+    {
+        "code": "TRV US",
+        "name": "旅行者保險公司",
+        "shares": 7600,
+        "weight": 1.479
+    },
+    {
+        "code": "ALV GY",
+        "name": "安聯集團",
+        "shares": 5400,
+        "weight": 1.414
+    },
+    {
+        "code": "VCTR US",
+        "name": "Victory Capital Holdings Inc",
+        "shares": 25000,
+        "weight": 1.368
+    },
+    {
+        "code": "AMUN FP",
+        "name": "東方匯理資產管理有限責任公司",
+        "shares": 25000,
+        "weight": 1.349
+    },
+    {
+        "code": "ASRNL NA",
+        "name": "ASR荷蘭公眾有限公司",
+        "shares": 30000,
+        "weight": 1.333
+    },
+    {
+        "code": "LRE LN",
+        "name": "Lancashire Holdings Ltd",
+        "shares": 300000,
+        "weight": 1.317
+    },
+    {
+        "code": "BXMT US",
+        "name": "百仕通抵押信託公司",
+        "shares": 220000,
+        "weight": 1.193
+    },
+    {
+        "code": "8411 JP",
+        "name": "瑞穗金融集團",
+        "shares": 50000,
+        "weight": 1.172
+    },
+    {
+        "code": "NDAQ US",
+        "name": "那斯達克有限公司",
+        "shares": 20000,
+        "weight": 1.16
+    },
+    {
+        "code": "8630 JP",
+        "name": "損保控股公司",
+        "shares": 52000,
+        "weight": 1.155
+    },
+    {
+        "code": "UNI IM",
+        "name": "Unipol保險股份公司",
+        "shares": 70160,
+        "weight": 1.11
+    },
+    {
+        "code": "BNY US",
+        "name": "紐約梅隆銀行",
+        "shares": 14000,
+        "weight": 1.004
+    },
+    {
+        "code": "CS FP",
+        "name": "安盛有限責任公司",
+        "shares": 38000,
+        "weight": 1.0
+    },
+    {
+        "code": "G IM",
+        "name": "忠意保險股份公司",
+        "shares": 40000,
+        "weight": 0.996
+    },
+    {
+        "code": "CBOE US",
+        "name": "芝加哥選擇權交易所全球市場公",
+        "shares": 5200,
+        "weight": 0.985
+    },
+    {
+        "code": "GLE FP",
+        "name": "法國興業銀行股份有限公司",
+        "shares": 26000,
+        "weight": 0.985
+    },
+    {
+        "code": "8750 JP",
+        "name": "第一生命集團公司",
+        "shares": 130000,
+        "weight": 0.721
+    },
+    {
+        "code": "8309 JP",
+        "name": "三井住友信託集團公司",
+        "shares": 140000,
+        "weight": 0.709
+    },
+    {
+        "code": "ETE GA",
+        "name": "希臘國家銀行",
+        "shares": 80000,
+        "weight": 0.668
+    },
+    {
+        "code": "CHYM US",
+        "name": "Chime Financial Inc",
+        "shares": 20000,
+        "weight": 0.345
+    },
+    {
+        "code": "REM US",
+        "name": "iShares安碩房地產抵押貸款上",
+        "shares": 190000,
+        "weight": 1.515
+    }
+]

@@ -1,0 +1,32 @@
+{
+ "source": "ab",
+ "dataDate": "2026-12-28",
+ "netAsset": 3458482648,
+ "stockPct": 90.18,
+ "futuresNotionalPct": 16.69,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "台指期貨",
+   "contracts": 76,
+   "weight": 16.69,
+   "month": "202701"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "name": "台指選擇權02/27 40600 買權",
+   "contracts": -22,
+   "weight": -0.03
+  },
+  {
+   "name": "台指選擇權01/27 39500 買權",
+   "contracts": -436,
+   "weight": -0.47
+  }
+ ],
+ "optionsPct": -0.5,
+ "cashPct": 9.82,
+ "cashEstimated": true
+}
