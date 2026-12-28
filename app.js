@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             tr.dataset.code = holding.code;
             tr.dataset.name = holding.name;
             tr.addEventListener('click', (e) => {
-                openHistoryModal(holding.code, holding.name);
+                openHistoryModal(holding.code, holding.name, holding.shares);
             });
             tr.classList.add('row-enter');   // 進場動畫（CSS 只在使用者未要求減少動態時播放）
             tr.style.setProperty('--enter-delay', `${Math.min(0.1 + index * 0.02, 1)}s`);
@@ -3313,7 +3313,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             .then(r => r.ok ? r.json() : {})
             .then(d => { splitActions = d.actions || {}; })
             .catch(() => {});
-        historyPromise = fetch('history.json')
+        historyPromise = fetch('history.json', { cache: 'no-cache' })
             .then(r => r.ok ? r.json() : {})
             .then(d => splitsReady.then(() => d))
             .then(d => { historyData = d; return d; })
@@ -3323,7 +3323,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const fmt = n => Number(Math.abs(n)).toLocaleString('zh-TW');
 
-    const openHistoryModal = (code, name) => {
+    const openHistoryModal = (code, name, shares) => {
         modalTitle.innerHTML = `<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ${code} ${name} <span style="color:var(--text-secondary);font-size:0.82em;font-weight:400;margin-left:0.4em;">@ ${currentEtfId}</span>`;
         modalBody.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:1rem;"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 載入中...</p>';
         openModal();
@@ -3367,10 +3367,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             const totalAmtColor = totalAmount >= 0 ? '#ff4d4d' : '#4ade80';
             const totalAmtSign = totalAmount >= 0 ? '+' : '-';
 
+            // 紀錄只有「變動」，開始記錄前就有的部位不在加總裡，所以淨加減可以是負的；用目前持股回推期初一起顯示
+            const startShares = Math.round(shares - totalShares);
+            const holdingHtml = startShares >= 0 ? `
+                    <span style="flex-basis:100%;color:var(--text-secondary);">持股 <strong style="color:var(--text-primary);">${fmt(startShares)}</strong> 股（${records[records.length - 1][0]} 之前）→ 目前 <strong style="color:var(--text-primary);">${fmt(shares)}</strong> 股</span>` : '';
+
             modalBody.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;padding:0.75rem 1rem;background:rgba(255,255,255,0.03);border-radius:0.5rem;font-size:0.85rem;">
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center;margin-bottom:0.75rem;padding:0.75rem 1rem;background:rgba(255,255,255,0.03);border-radius:0.5rem;font-size:0.85rem;">
                     <span style="color:var(--text-secondary);">共 <strong style="color:var(--text-primary);">${records.length}</strong> 筆變動</span>
-                    <span>累計 <span style="color:${totalSharesColor};font-weight:700;">${totalSharesSign}${fmt(totalShares)}</span> 股　/　<span style="color:${totalAmtColor};font-weight:700;">${totalAmtSign}$${fmt(Math.round(Math.abs(totalAmount)))}</span></span>
+                    <span>淨加減 <span style="color:${totalSharesColor};font-weight:700;">${totalSharesSign}${fmt(totalShares)}</span> 股　/　<span style="color:${totalAmtColor};font-weight:700;">${totalAmtSign}$${fmt(Math.round(Math.abs(totalAmount)))}</span></span>${holdingHtml}
                 </div>
                 <table class="history-table">
                     <thead>
@@ -3382,7 +3387,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </thead>
                     <tbody>${rowsHtml}</tbody>
                 </table>${applied.length ? `
-                <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.6rem;">※ ${applied.map(([day, k]) => `${day} 股數×${+k.toFixed(4)}（配股／分割／減資）`).join('、')}：累計股數已換算成之後的基準，各列是當時實際股數。</p>` : ''}`;
+                <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.6rem;">※ ${applied.map(([day, k]) => `${day} 股數×${+k.toFixed(4)}（配股／分割／減資）`).join('、')}：淨加減股數已換算成之後的基準，各列是當時實際股數。</p>` : ''}`;
         });
     };
 
