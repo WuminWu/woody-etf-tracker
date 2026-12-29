@@ -179,7 +179,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 詳見 `交接文件.md`「新增 ETF 步驟」。濃縮版：
 1. 找最像的 `check_and_update_*.py`（來源類型 A–Q 對照表在交接文件開頭）複製成 `check_and_update_<新代號>.py`，改常數與 `CFG = FundConfig(...)`。**一定要驗證官網的資料日期**：拿不到或不是預期持股日就不寫入、發「⏳ 尚未更新」，**絕不拿今天或前一交易日頂替**。
 2. `etfs.json` 加一筆（`code/name/fullName/shortName/group/t1/ipo/dist/risk/riskVerified`，海外型 `group="overseas"`，持股日晚一天的 `t1=true`）。
-3. `index.html` 的 `app.js?v=N` +1（破快取）。
+3. 前端資源由 Cloudflare Pages 執行 `python3 build_site.py` 自動注入 content-hash，不需手動改 `?v=`。
 4. 掛牌當天要看到持股：先存好 `holdings/<代號>_holdings_<基準日>.json`，再 `python onboard_etf.py <代號> <基準日> --aum <淨資產元> --units <單位數> --dry-run`，確認後去掉 `--dry-run`。接的是早就掛牌的 ETF，另跑 `python scale_history.py --backfill <代號>` 補走勢圖的歷史。
 5. 跑 `python -m pytest -q tests`（`test_registry.py` 會檢查 etfs.json 與爬蟲檔一致），commit + push。
 - `dist.freq` 決定網頁推估的下次除息日（`performance.guess_next`：上一次除息日＋頻率；沒配過才看 `months`／`day`），別留「待確認」。資產配置要在 `alloc_sources.REGISTRY` 登記，沒登記就不顯示。
@@ -193,10 +193,10 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 4. 清算分配金額公告後，填進 `liquidations.json`：`{"00405A": 7.8}`（**每單位**實拿，分次分配填合計），commit + push。下市那年的最後一筆價格會改用它，網頁標「含清算」，下次排程生效。`scale_history/<代號>.json` 要留著（最後收盤價從那裡讀）。
 
 ### 5.2 改前端
-- 原生 ES Modules（`js/main.js`、`js/core/*`、`js/modals/*`、`js/tabs/*`），零建置步驟；`build_site.py` 建置 `dist/` 時會自動注入 content-hash 破快取（若 Cloudflare 尚未切到 `build_site.py`，改了仍請把 `index.html` 裡 `?v=` 加 1）。
+- 原生 ES Modules（`js/main.js`、`js/core/*`、`js/modals/*`、`js/tabs/*`），零建置步驟；Cloudflare Pages 已切為 `python3 build_site.py` → `dist`（已設 `SKIP_DEPENDENCY_INSTALL=true` 跳過 `pip install`，每次部署 ~16 秒），建置時會自動對 `style.css` 與 `js/main.js` 注入 content-hash 破快取。
 - 清單裡的股票代號一律用 `stockBtn(code)` 輸出，點了就會開個股頁（不必自己綁事件）。
 - 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
-- 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。
+- 驗證：起 `python -m http.server 8760`，桌面與 375px 手機都看過，檢查 console 無錯誤。
 - 網址 hash 狀態例：`#tab=digest&dtype=etf_daily&detf=00981A&ddate=2026-12-18`。分頁 id（`data-tab`）：`holdings`（持股）、`cross`（交叉比對）、`search`（股票搜尋，`q=2383` 直接查，下方是投信買賣狀況）、`screen`（選股，`sc=bb,etf:3` 帶條件與門檻）、任何分頁加 `stock=2383` 會開個股頁、`common`（共同加減碼）、`digest`（每日分析）、`inst`（三大法人）、`trust`（投信持股）、`buyback`（庫藏股）、`insider`（大股東申報）、`bigholder`（大量持股申報）、`mainforce`（主力買賣超占比）、`chips`（籌碼）、`bias`（乖離）；YTD 排名在首頁。
 
 ### 5.3 改共用邏輯（`etf_core.py`、`sanity.py` 等）
@@ -256,7 +256,6 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 ## 9. 待辦／現況備忘（會過期，以 `更新紀錄.md` 為準）
 
-- **人工待辦**：Cloudflare Pages 建置設定改為 Build command `python3 build_site.py`、output directory `dist`（改之前網站仍部署整個 repo 根目錄，功能正常，只是多公開了 .py 與文件）。
 - 尚未追蹤：債券型主動式 ETF（上市 00982D／00983D／00984D，上櫃 00980D／00981D／00985D／00986D／00987D）。
 - 被動 ETF 持股存檔目前 15 檔（規模 >= 500 億）；`passive_aum_watch.py` 會在新的 ETF 突破門檻時通知。
 - 修改完成的標準收尾：跑測試 → 前端有改就實際開網頁驗證 → 在 `更新紀錄.md` 最上方加一則（日期、做了什麼、為什麼、怎麼驗證）→ 重大規格變動同步更新 `交接文件.md` → 中文 commit message → push。
