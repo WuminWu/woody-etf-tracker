@@ -60,20 +60,36 @@ def load_inst(codes):
 
 
 # ---------------- 主動 ETF ----------------
-def active_history(code, snaps, close):
-    """snaps: [(日期, snapshot)] 由舊到新。
-    回傳 (daily {日期: {etf: Δ股}}, state {etf: {trades: [(日, Δ, 價, 成本, 是否含推定成本)], meta: {日: (單位, 檔數, 股, 成本)}}})"""
-    daily, state = {}, {}
+def index_snaps(snaps):
+    """snaps: [(日期, snapshot)] 由舊到新 → (rows {etf: [(日, 單位, 檔數, {代號: 持股列})]}, 出現過的代號 {etf: set})。
+    一次要拆很多檔股票時（stock_pages.py）只需要整理一次。"""
+    rows, seen = {}, {}
     for d, snap in snaps:
         for etf, v in snap.items():
             hs = v.get("holdings")
             if not hs:
                 continue
-            h = next((x for x in hs if x["code"] == code), None)
+            held = {}
+            for x in hs:
+                held.setdefault(x["code"], x)
+            rows.setdefault(etf, []).append((d, v.get("meta", {}).get("totalShares"), len(hs), held))
+            seen.setdefault(etf, set()).update(held)
+    return rows, seen
+
+
+def active_from_index(code, index, close):
+    """回傳 (daily {日期: {etf: Δ股}}, state {etf: {trades: [(日, Δ, 價, 成本, 是否含推定成本)], meta: {日: (單位, 檔數, 股, 成本)}}})"""
+    daily, state = {}, {}
+    rows, seen = index
+    for etf, snaps in rows.items():
+        if code not in seen[etf]:                        # 從來沒買過的 ETF 沒有東西可算
+            continue
+        st = None
+        for d, units, nhold, held in snaps:
+            h = held.get(code)
             f = ss.factor(code, d)                       # close 已在 load_inst 換算過
             n = h["shares"] * f if h else 0
             px = close.get(d) or ((h or {}).get("price") or 0) / f
-            st = state.get(etf)
             if st is None:
                 was = (h.get("prevShares") or 0) * f if h else 0
                 st = state[etf] = dict(sh=was, cost=px if was else 0, seeded=bool(was), trades=[], meta={})
@@ -88,8 +104,13 @@ def active_history(code, snaps, close):
                 st["sh"] = n
                 if not n:
                     st["cost"], st["seeded"] = 0, False
-            st["meta"][d] = (v.get("meta", {}).get("totalShares"), len(hs), n, st["cost"])
+            st["meta"][d] = (units, nhold, n, st["cost"])
     return daily, state
+
+
+def active_history(code, snaps, close):
+    """單一股票版（命令列用）。"""
+    return active_from_index(code, index_snaps(snaps), close)
 
 
 def tags(s):
@@ -147,36 +168,54 @@ def summarize(st, since, until):
 
 
 # ---------------- 被動 ETF ----------------
-def passive_history(code, files, prev, inkind):
+def index_passive(files, prev, inkind):
     """files: {日期: passive_snapshots 內容}；prev: {日期: 前一交易日}。
-    回傳 (daily {日: {etf: Δ股}}, covered {日: 可比對的 etf}, holders {etf: 最新股數}, 被視為實物申購的 [(日, etf, Δ)])"""
-    daily, covered, holders, skipped = {}, {}, {}, []
+    → [(日, etf, 今天持股, 前一日持股或 None, 視為實物申購的代號)]，股數已換算配股／分割。"""
+    out = []
     for d in sorted(files):
         old_etfs = (files.get(prev.get(d)) or {}).get("etfs") or {}
         for etf, v in files[d]["etfs"].items():
             now = {h["code"]: h["shares"] * ss.factor(h["code"], d) for h in v["holdings"]}
-            holders[etf] = now.get(code, 0)
             if etf not in old_etfs:
+                out.append((d, etf, now, None, set()))
                 continue
-            covered.setdefault(d, set()).add(etf)
             was = {h["code"]: h["shares"] * ss.factor(h["code"], prev[d]) for h in old_etfs[etf]["holdings"]}
-            delta = now.get(code, 0) - was.get(code, 0)
-            if not delta or ss.is_dust(code, delta, now.get(code, 0)):
-                continue
             u, u0 = ph.basket_units(v), ph.basket_units(old_etfs[etf])
-            if etf in inkind and code in ph.inkind_codes(now, was, u, u0):
-                skipped.append((d, etf, delta))
-                continue
-            daily.setdefault(d, {})[etf] = delta
+            out.append((d, etf, now, was, ph.inkind_codes(now, was, u, u0) if etf in inkind else set()))
+    return out
+
+
+def passive_from_index(code, index):
+    """回傳 (daily {日: {etf: Δ股}}, covered {日: 可比對的 etf}, holders {etf: 最新股數}, 被視為實物申購的 [(日, etf, Δ)])"""
+    daily, covered, holders, skipped = {}, {}, {}, []
+    for d, etf, now, was, inkind_set in index:
+        holders[etf] = now.get(code, 0)
+        if was is None:
+            continue
+        covered.setdefault(d, set()).add(etf)
+        delta = now.get(code, 0) - was.get(code, 0)
+        if not delta or ss.is_dust(code, delta, now.get(code, 0)):
+            continue
+        if code in inkind_set:
+            skipped.append((d, etf, delta))
+            continue
+        daily.setdefault(d, {})[etf] = delta
     return daily, covered, holders, skipped
 
 
-def rebalance_notes(code, since):
-    """passive_rebalances.json 裡提到這檔的官方公告與持股偵測。"""
+def passive_history(code, files, prev, inkind):
+    """單一股票版（命令列用）。"""
+    return passive_from_index(code, index_passive(files, prev, inkind))
+
+
+def rebalance_doc():
     path = os.path.join(ROOT, "passive_rebalances.json")
-    if not os.path.exists(path):
-        return []
-    doc = jload(path)
+    return jload(path) if os.path.exists(path) else {}
+
+
+def rebalance_notes(code, since, doc=None):
+    """passive_rebalances.json 裡提到這檔的官方公告與持股偵測。一次查很多檔時把 doc 傳進來，免得重讀。"""
+    doc = rebalance_doc() if doc is None else doc
     floor = (date.fromisoformat(since) - timedelta(days=30)).isoformat()
 
     def has(lst):
@@ -193,6 +232,15 @@ def rebalance_notes(code, since):
         kind = "新納入" if has(r.get("added")) else "出清" if has(r.get("removed")) else None
         if kind and r.get("date", "") >= since:
             out.append(f"持股偵測 {r['date']} {r['etf']} {kind}（{r.get('kind')}）")
+    return out
+
+
+# ---------------- 每日拆解 ----------------
+def closes(rows):
+    """{日: 收盤}。沒有成交的日子沿用前一天。"""
+    out, last = {}, 0
+    for d in sorted(rows):
+        out[d] = last = float(rows[d]["close"] or 0) or last
     return out
 
 
@@ -214,9 +262,7 @@ def report(code, rows, snaps, pfiles, prev, names, since, until, daily_table, in
         say(f"\n===== {code}：institutional/ 在 {since}~{until} 沒有這檔的資料 =====")
         return
     days = sorted(rows)
-    close, last = {}, 0
-    for d in days:
-        close[d] = last = float(rows[d]["close"] or 0) or last
+    close = closes(rows)
     act, state = active_history(code, snaps, close)
     pas, covered, holders, skipped = passive_history(code, pfiles, prev, inkind)
     relevant = {e for e, sh in holders.items() if sh} | {e for v in pas.values() for e in v}

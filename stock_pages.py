@@ -23,6 +23,7 @@ import buyback as bb
 import etf_registry
 import screener
 import stock_splits as ss
+import trust_view
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "stock")
@@ -140,6 +141,7 @@ def build(x, feats):
             if v.get(c):
                 s[k] = v[c]
         out[c] = s
+    trust_view.attach(out, days)                                      # 股票搜尋分頁的「投信買賣狀況」
     shared = {"date": x.last, "days": days, "weeks": weeks, "conds": [[c.id, screener.text(c, screener.level(c))] for c in screener.CONDS]}
     return out, shared
 

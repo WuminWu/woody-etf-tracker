@@ -1154,18 +1154,18 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) table { display: table; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) thead { display: table-header-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) tbody { display: table-row-group; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) thead tr { position: static; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) td:before { content: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table) .inst-table .align-right { text-align: right !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .inst-table th.inst-group { text-align: center !important; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .table-container { overflow-x: auto; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .inst-hide-sm { display: none; }
-    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal) .card { padding: 1rem 0.6rem; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) table { display: table; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) thead { display: table-header-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) tbody { display: table-row-group; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) thead tr { position: static; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) th, :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) td { display: table-cell; min-height: 0; text-align: left !important; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) td:before { content: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) .inst-table .align-right { text-align: right !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #flow-card) .inst-table th.inst-group { text-align: center !important; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #flow-card) .table-container { overflow-x: auto; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #flow-card) .inst-hide-sm { display: none; }
+    :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #flow-card) .card { padding: 1rem 0.6rem; }
     .inst-table th, .inst-table td { padding: 0.45rem 0.4rem; font-size: 0.82rem; }
     .inst-search { min-width: 0; flex: 1 1 100%; }
 }
@@ -1227,12 +1227,12 @@ th:has(> .th-sort-btn) { padding: 0; }
 .bb-summary:empty { margin: 0; }
 #bb-history-card { scroll-margin-top: 1rem; }
 @media (max-width: 768px) {
-    :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table th, :is(#tab-buyback, #tab-screen) :is(#bb-table, #sc-table) .th-sort-btn { white-space: normal; font-size: 0.74rem; }
+    :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table th, :is(#tab-buyback, #tab-screen) :is(#bb-table, #sc-table) .th-sort-btn { white-space: normal; font-size: 0.74rem; }
     :is(#tab-buyback, #tab-screen) :is(#bb-table, #sc-table) .th-sort-btn { padding: 0.45rem 0.12rem; }
     :is(#tab-buyback, #tab-screen) .card { padding: 1rem 0.4rem; }
-    :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table th:not([data-sort]), :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table td { padding: 0.4rem 0.12rem; font-size: 0.78rem; }
-    :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table small, :is(#tab-buyback, #tab-screen) .bb-price em { font-size: 0.66rem; }
-    :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table .bb-wrap { white-space: normal; min-width: 5.5rem; }
+    :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table th:not([data-sort]), :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table td { padding: 0.4rem 0.12rem; font-size: 0.78rem; }
+    :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table small, :is(#tab-buyback, #tab-screen) .bb-price em { font-size: 0.66rem; }
+    :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table .bb-wrap { white-space: normal; min-width: 5.5rem; }
     .bb-price em { display: block; margin: 0; }
     .bb-table .bb-name { white-space: normal; }
     :is(#tab-buyback, #tab-screen) .badge { white-space: nowrap; }
@@ -1247,7 +1247,7 @@ th:has(> .th-sort-btn) { padding: 0; }
     #tab-screen .sc-record { padding: 0.2rem 0.4rem 0.6rem; }
     #tab-screen .sc-sweep td:last-child, #tab-screen .sc-sweep th { white-space: normal; }
     #tab-screen .sc-sweep td:last-child { min-width: 3.2rem; }
-    :is(#tab-buyback, #tab-screen, #stock-modal) .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
+    :is(#tab-buyback, #tab-screen, #stock-modal, #flow-card) .bb-table td:last-child { padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
     .bb-table .trust-code, .bb-table .inst-code, .bb-table .bb-name { display: block; text-align: left; }
     .bb-table .inst-tag { margin-left: 0; margin-right: 0.15rem; padding: 0.05rem 0.25rem; font-size: 0.64rem; }
     .bb-range { width: 56px; }
@@ -1405,4 +1405,23 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
 }
 .dg-ctl label {
     white-space: nowrap;
+}
+
+/* 股票搜尋分頁的「投信買賣狀況」 */
+.flow-card { margin-top: 1.5rem; }
+.flow-card .inst-table small { display: block; color: var(--text-secondary); font-size: 0.72rem; }
+.flow-card .inst-table small.inst-pos { color: #ff6b6b; }
+.flow-card .inst-table small.inst-neg { color: #4ade80; }
+.flow-card .bb-name { margin-left: 0.2rem; }
+.flow-summary { line-height: 1.8; padding: 0 0.25rem; margin: 0 0 0.8rem; }
+.flow-daily summary { cursor: pointer; color: var(--text-secondary); font-size: 0.85rem; margin: 0.7rem 0.25rem; }
+.flow-alert { border: 1px solid rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.08); border-radius: 0.6rem; padding: 0.7rem 0.9rem; font-size: 0.9rem; line-height: 1.7; }
+.flow-notes { margin: 0.6rem 0 0; padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.82rem; line-height: 1.7; }
+@media (max-width: 768px) {
+    #flow-card { padding: 1rem 0.5rem; }
+    #flow-card h2 { font-size: 1.02rem; }
+    #flow-card .inst-table th, #flow-card .inst-table td { padding: 0.4rem 0.14rem; font-size: 0.74rem; }
+    #flow-card .inst-table th { white-space: normal; font-size: 0.7rem; }
+    #flow-card .bb-name { display: block; margin-left: 0; white-space: normal; color: var(--text-secondary); font-size: 0.68rem; }
+    #flow-card .inst-tag { margin-left: 0; margin-right: 0.15rem; padding: 0.05rem 0.25rem; font-size: 0.62rem; }
 }

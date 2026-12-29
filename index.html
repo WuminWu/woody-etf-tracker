@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=36">
+    <link rel="stylesheet" href="style.css?v=37">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -212,7 +212,7 @@
                         <!-- Default empty state -->
                         <div class="empty-state" id="search-empty-state">
                             <i class="fa-solid fa-magnifying-glass-chart" style="font-size:3rem;color:rgba(255,255,255,0.1);margin-bottom:1rem;display:block;"></i>
-                            左側輸入股票資訊，在此查看持有該股的 ETF 列表。
+                            左側輸入股票資訊，在此查看持有該股的 ETF 列表；下方是投信買賣狀況。
                         </div>
                         <table id="search-table" style="display:none;">
                             <thead>
@@ -226,6 +226,19 @@
                         </table>
                     </div>
                 </div>
+            </div>
+
+            <!-- 投信買賣狀況（資料在 stock/<末兩碼>.json 的 fl，trust_view.py 產生） -->
+            <div class="card glass-panel flow-card" id="flow-card" hidden>
+                <div class="card-header inst-toolbar">
+                    <h2><i class="fa-solid fa-building-columns"></i> 投信買賣狀況 <span id="flow-title"></span></h2>
+                    <div class="inst-seg" id="flow-period" role="group" aria-label="期間">
+                        <button type="button" data-n="10">2 週</button>
+                        <button type="button" data-n="20" class="active">1 個月</button>
+                        <button type="button" data-n="40">2 個月</button>
+                    </div>
+                </div>
+                <div id="flow-body"></div>
             </div>
         </section>
 
@@ -969,6 +982,6 @@
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=95"></script>
+    <script src="app.js?v=96"></script>
 </body>
 </html>
