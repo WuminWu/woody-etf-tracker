@@ -1425,3 +1425,11 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
     #flow-card .bb-name { display: block; margin-left: 0; white-space: normal; color: var(--text-secondary); font-size: 0.68rem; }
     #flow-card .inst-tag { margin-left: 0; margin-right: 0.15rem; padding: 0.05rem 0.25rem; font-size: 0.62rem; }
 }
+.fl-spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.fl-approx { color: var(--text-secondary); font-size: 0.72rem; }
+.fl-now small { display: block; color: var(--text-secondary); font-size: 0.72rem; }
+.flow-card .inst-h3 small { margin-left: 0.5rem; color: var(--text-secondary); font-size: 0.76rem; font-weight: 400; }
+@media (max-width: 768px) {
+    .fl-now .fl-approx { display: none; }
+    #stock-modal .fl-now th, #stock-modal .fl-now td { padding: 0.35rem 0.14rem; font-size: 0.74rem; }
+}

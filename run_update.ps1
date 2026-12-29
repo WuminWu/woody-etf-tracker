@@ -216,6 +216,7 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "trust_holding.json") { git add trust_holding.json 2>&1 | Out-Null }   # 網頁「投信持股」；晚間那輪產生，這裡也列，避免沒提交成功時工作目錄一直是髒的
     if (Test-Path "buyback.json") { git add buyback.json buyback_history.json 2>&1 | Out-Null }   # 網頁「庫藏股」（buyback.py；晚間那輪也會寫）
     if (Test-Path "screener.json") { git add screener.json screener_history.json 2>&1 | Out-Null }   # 網頁「選股」（screener.py；晚間那輪也會寫）
+    if (Test-Path "sitca_funds.json") { git add sitca_funds.json 2>&1 | Out-Null }   # 公會基金月持股（sitca_funds.py，一個月才變一次）
     if (Test-Path "stock") { git add stock/ 2>&1 | Out-Null }   # 網頁「個股頁」（stock_pages.py；晚間那輪也會寫）
     if (Test-Path "bigholder.json") { git add bigholder.json 2>&1 | Out-Null }   # 網頁「大量持股申報」（bigholder_export.py；晚間那輪也會寫）
     if (Test-Path "chip.json") { git add chip.json 2>&1 | Out-Null }   # 網頁「主力買賣超占比」（chip_export.py；晚間那輪也會寫）
@@ -301,6 +302,7 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "weekly_digest.py",
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
     "buyback.py",        # 庫藏股：公開資訊觀測站的今年＋去年案件 → 歷史資料庫與「正在實施」清單（現價讀 institutional/，要排在它後面）
+    "sitca_funds.py",    # 一般基金每月前十大持股（公會）→ sitca_funds.json；有新月份才抓，給 stock_pages.py 用
     "screener.py",       # 選股：全市場每檔股票符合哪些條件（讀三大法人、快照、庫藏股，排在它們後面；股價用昨晚的快取接上今天官方收盤）
     "stock_pages.py",    # 個股頁：每檔股票的 ETF、法人、大戶、庫藏股、申報（和 screener.py 共用算法，排在它後面）
     "bigholder_export.py",   # 網頁「大量持股申報」：讀本機 top10_shareholders 專案的資料庫轉成 bigholder.json（不連網；讀不到就保留舊檔；收盤價讀 institutional/，要排在它後面）

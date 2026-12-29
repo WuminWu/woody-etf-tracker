@@ -10,6 +10,7 @@ sys.path.insert(0, ROOT)
 
 import trust_flow as tf      # noqa: E402
 import trust_view as tv      # noqa: E402
+import sitca_funds as sf     # noqa: E402
 
 
 def read(name):
@@ -59,7 +60,7 @@ def test_batch_index_matches_single_stock():
 def test_page_reads_only_fields_that_exist():
     """app.js 讀的 fl.x 都要是 trust_view 會寫的欄位。"""
     js = read("app.js")
-    part = js[js.index("const renderFlow"):js.index("document.getElementById('flow-period')")]
+    part = js[js.index("const flStatusHtml"):js.index("document.getElementById('flow-period')")]
     written = set(re.findall(r'out\["(\w+)"\]', read("trust_view.py"))) | {"a", "pa"}
     assert set(re.findall(r"\bfl\.(\w+)", part)) <= written
 
@@ -79,3 +80,48 @@ def test_pages_add_up():
             # 不到 0.5 張的 ETF 不列在明細、期間第一天才出現的 ETF 期初即持有，容許小差
             assert abs(net - daily) <= len(rows) + 30, (code, net, daily)
     assert seen > 100
+
+
+def test_status_labels():
+    flat = [0] * 40
+    assert tv.status(flat, 0) == ["沒有持股", 0]
+    assert tv.status(flat, 5000) == ["沒有明顯動作", 0]
+    assert tv.status(flat[:-3] + [-100, -200, -300], 5000) == ["減碼中", -3]
+    assert tv.status(flat[:-12] + [900] + [0] * 8 + [-100, -100, -100], 5000) == ["轉為減碼", -3]
+    assert tv.status(flat[:-12] + [-900] + [0] * 10 + [400], 5000) == ["轉為加碼", 1]
+    assert tv.status(flat[:-12] + [900] + [0] * 11, 5000) == ["加碼後停手", 0]
+    assert tv.status(flat[:-1] + [20], 100_000) == ["沒有明顯動作", 1]            # 占持股太小不算有方向
+
+
+def test_sitca_parsing_and_totals():
+    row = ["安聯台灣科技基金(本基金之配息來源可能為本金)", "1", "國內上市", "6223", "旺矽", "6,000,000", "", "", "0", "9.29"]
+    assert sf.parse_row(row) == ("安聯台灣科技基金", "6223", 6_000_000)
+    assert sf.parse_row(["基金名稱", "名次", "標的種類"]) is None
+    rows = [sf.parse_row(row), ("乙基金", "6223", 3_000_000), ("乙基金", "NVDA US", 9_000_000)]
+    got = sf.summarize(rows, "2026-11-30", {"6223": 3000.0})
+    assert got == {"6223": {"安聯台灣科技基金": 2.0, "乙基金": 1.0}}
+    built = sf.build({"202610": ("2026-10-30", {"6223": {"乙基金": 4.0}}), "202611": ("2026-11-30", got)})
+    assert built["stocks"]["6223"] == {"202610": [4, 1], "202611": [3, 2]}
+    assert built["top"]["6223"] == [["安聯台灣科技基金", 2, None], ["乙基金", 1, 4]]
+    info = tv.fund_info("6223", built)
+    assert (info["m"], info["end"], info["lots"], info["n"], info["prev"]) == ("202611", "2026-11-30", 3, 2, 4)
+    assert tv.fund_info("9999", built) is None
+
+
+def test_scheduler_runs_and_commits_fund_data():
+    daily = read("run_update.ps1")
+    assert daily.index('"sitca_funds.py"') < daily.index('"stock_pages.py"')
+    assert "git add sitca_funds.json" in daily
+
+
+def test_streak_text_flags_opposite_direction():
+    assert tv.streak_text("減碼中", -3) == "連 3 天賣"
+    assert tv.streak_text("轉為加碼", -3) == "但近 3 天在賣"
+    assert tv.streak_text("減碼後停手", 2) == "近 2 天小買"
+
+
+def test_general_holding_takes_the_higher_estimate():
+    assert tv.general_holding(23_000, 8_000, 12_000, -1_500) == (15_000, 15_000, 10_500)     # 券商口徑含前十大以外
+    assert tv.general_holding(600_000, 640_000, 3_000, 500) == (3_500, None, 3_500)          # 權值股：總持股比 ETF 還少
+    assert tv.general_holding(5_000, 1_600, 3_300, -3_800) == (3_400, 3_400, None)           # 月底後賣超超過前十大合計
+    assert tv.general_holding(None, 0, None, 0) == (None, None, None)

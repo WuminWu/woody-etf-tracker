@@ -3094,7 +3094,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('stock-title').innerHTML = `${stCode} ${instEsc(s.n)} <span class="inst-tag">${s.m ? '上櫃' : '上市'}</span>`
             + (price ? ` <span class="st-price">${price.toLocaleString('zh-TW')} <b class="${instCls(chg)}">${chg == null ? '' : instSign(chg, chg.toFixed(2)) + '%'}</b></span>` : '');
         stockTop.innerHTML = `
-            <p class="st-conds"><button type="button" class="inst-tag" data-goflow="${stCode}">看投信買賣狀況 →</button></p>
+            <h2 class="inst-h3">投信目前持股與加減碼（張）</h2>
+            ${flStatusHtml(s)}
+            <p class="st-conds"><button type="button" class="inst-tag" data-goflow="${stCode}">看期間明細與是哪些 ETF →</button></p>
             <dl class="sc-stats st-tiles">
                 ${tile('主動 ETF 持有', `${held.length} 檔`, e20 ? `20 日 ${stSigned(e20)} 張` : '20 日沒有增減', instCls(e20))}
                 ${tile('投信持股', s.tp == null ? '—' : `${s.tp.toFixed(1)}%`, `20 日 ${scPct(pct(t20))}`, instCls(t20))}
@@ -3309,6 +3311,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 看的順序：結論 → 主動／被動／一般基金／外資 → 加碼與減碼 → 指數換股 → 還壓在上面的量
     const flowCard = document.getElementById('flow-card');
     const flowBody = document.getElementById('flow-body');
+    const flowNow = document.getElementById('flow-now');
     let flCode = null, flData = null, flDays = 20;
 
     const showFlow = code => {
@@ -3318,6 +3321,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         flData = null;
         flowCard.hidden = false;
         document.getElementById('flow-title').textContent = code;
+        flowNow.innerHTML = '';
         flowBody.innerHTML = '<p class="scale-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 載入中...</p>';
         stockPack(code).then(d => {
             if (flCode !== code) return;
@@ -3325,6 +3329,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!s) { flowBody.innerHTML = `<p class="scale-empty">沒有 ${code} 的資料，這裡只收上市櫃普通股。</p>`; return; }
             flData = { s, date: d.date, days: d.days };
             document.getElementById('flow-title').textContent = `${code} ${s.n}`;
+            flowNow.innerHTML = `<h3 class="inst-h3">目前持股與加減碼（張）<small>資料到 ${stMd(d.date)}</small></h3>${flStatusHtml(s)}`;
             renderFlow();
         }).catch(() => { if (flCode === code) flowBody.innerHTML = '<p class="scale-empty">載入失敗，請稍後再試。</p>'; });
     };
@@ -3334,6 +3339,49 @@ document.addEventListener('DOMContentLoaded', async () => {
     const flNum = v => `<td class="align-right ${instCls(v)}">${flSigned(v)}</td>`;
     const flTable = (heads, rows) => `<div class="table-container"><table class="inst-table"><thead><tr>${heads.map((h, i) => `<th scope="col" class="${i ? 'align-right' : ''}${h === '收盤' ? ' inst-hide-sm' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
     const flEtf = c => `<button type="button" class="trust-code" data-goetf="${c}" title="看這檔 ETF 的持股">${c}</button><span class="bb-name">${instEsc(ETF_REGISTRY.find(e => e.code === c)?.shortName ?? '')}</span>`;
+    // 目前持股與加減碼（搜尋分頁、個股頁共用）。持有張數是現在的值，走勢用每天的買賣超往回推
+    const flSpark = (now, flows) => {
+        const hist = [now];
+        for (let i = flows.length - 1; i > 0; i--) hist.unshift(hist[0] - flows[i]);
+        const top = Math.max(...hist), bottom = Math.min(...hist), w = 90, h = 22;
+        const range = Math.max(top - bottom, Math.abs(now) * .05, 1), mid = (top + bottom) / 2;      // 變動不到持股 5% 看起來就該是平的
+        const points = hist.map((v, i) => `${(i / (hist.length - 1) * (w - 2) + 1).toFixed(1)},${(h / 2 - (v - mid) / range * (h - 4)).toFixed(1)}`).join(' ');
+        return `<svg class="fl-spark ${instCls(hist.at(-1) - hist[0])}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${points}"/></svg>`;
+    };
+    // 「連 3 天賣」；和狀況的方向相反寫「但近 3 天在賣」，停手／沒動作寫「近 3 天小賣」（同 trust_view.streak_text）
+    const flStreak = (label, tone, streak) => {
+        const n = Math.abs(streak), word = streak > 0 ? '買' : '賣';
+        if (/停手|沒有/.test(label)) return `近 ${n} 天小${word}`;
+        return tone === (streak > 0 ? 'inst-neg' : 'inst-pos') ? `但近 ${n} 天在${word}` : `連 ${n} 天${word}`;
+    };
+    const flStatusHtml = s => {
+        const fl = s.fl;
+        if (!fl?.st) return '<p class="inst-note">沒有投信持股或買賣紀錄。</p>';
+        const zero = Array(40).fill(0);
+        const a = fl.a || zero, pa = fl.pa || zero, t = s.t.slice(-40).map(v => v || 0);
+        const flows = { a, p: pa, g: t.map((v, i) => v - a[i] - pa[i]), t };
+        const [aNow, pNow, gNow] = fl.now;
+        const held = { a: aNow, p: pNow, g: gNow, t: gNow == null ? null : aNow + pNow + gNow };
+        const rows = [['a', '主動 ETF'], ['p', '被動 ETF'], ['g', '一般基金'], ['t', '投信合計']].map(([key, name]) => {
+            const x = flows[key], now = held[key], [label, streak] = fl.st[key];
+            const tone = /^(加碼中|轉為加碼|開始加碼)$/.test(label) ? 'inst-pos' : /^(減碼中|轉為減碼|開始減碼)$/.test(label) ? 'inst-neg' : '';
+            const approx = key === 'g' || key === 't' ? '<span class="fl-approx">約</span> ' : '';
+            return `<tr${key === 't' ? ' class="inst-total-row"' : ''}><td>${name}</td>
+                <td class="align-right">${now == null ? '—' : approx + instNum(now)}</td>
+                ${flNum(x.at(-1))}${flNum(flSum(x.slice(-5)))}${flNum(flSum(x.slice(-20)))}
+                <td class="align-right inst-hide-sm">${now == null ? '' : flSpark(now, x)}</td>
+                <td class="align-right"><b class="${tone}">${label}</b>${Math.abs(streak) > 1 ? `<small>${flStreak(label, tone, streak)}</small>` : ''}</td></tr>`;
+        });
+        const fund = fl.fund, [byBroker, byFund] = fl.gx || [];
+        const how = [byBroker == null ? '' : `券商的投信總持股扣掉 ETF（${instNum(byBroker)}）`,
+            byFund == null ? '' : `公會月底前十大合計加上之後的買賣超（${instNum(byFund)}）`].filter(Boolean);
+        const note = `一般基金沒有每日持股${how.length ? `，持有是推估值：${how.join('、')}${how.length > 1 ? '，取高的' : ''}，都偏低` : '，這檔兩種推估都算不出來，只看得到買賣超'}。`
+            + (fund ? `公會 ${+fund.m.slice(4)} 月底有 ${fund.n} 檔基金把它列進前十大，合計 ${instNum(fund.lots)} 張${fund.prev == null ? '' : `（前一個月 ${instNum(fund.prev)}）`}，主要是 ${fund.top.map(([name, n]) => `${instEsc(name)} ${instNum(n)}`).join('、')}。` : '公會月報沒有基金把它列進前十大。');
+        return `<div class="table-container"><table class="inst-table fl-now"><thead><tr><th scope="col">族群</th>${['持有', '今日', '5 日', '20 日', '2 個月走勢', '狀況']
+            .map((h, i) => `<th scope="col" class="align-right${i === 4 ? ' inst-hide-sm' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
+            <p class="inst-note">${note}</p>`;
+    };
+
     const FL_HEADS = ['期間', '收盤', '漲跌', '投信', '主動 ETF', '被動 ETF', '一般基金等', '外資'];
 
     const renderFlow = () => {
@@ -3394,8 +3442,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 還壓在上面的量
         const last = p.at(-1), held = fl.hold || [], weight = Object.fromEntries((s.etf || []).map(e => [e[0], e[2]]));
-        const activeLots = flSum(held.map(e => e[1])), passiveLots = flSum((fl.ph || []).map(e => e[1]));
-        const holding = s.tp == null ? null : s.tp / 100 * s.sh / 1000;
         const topRows = held.slice(0, 8).map(([c, lots, cost, seeded]) =>
             `<tr><td>${flEtf(c)}</td><td class="align-right">${instNum(lots)}</td><td class="align-right">${weight[c] ? weight[c].toFixed(2) + '%' : '—'}</td>
                 <td class="align-right">${cost ? cost.toLocaleString('zh-TW') + (seeded ? '~' : '') : '—'}</td>${pctCell(pct(last, cost))}</tr>`);
@@ -3421,13 +3467,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <p class="inst-note">${fl.ph ? `目前持有：${fl.ph.map(([c, lots]) => `${c} ${instNum(lots)} 張`).join('、')}` : '收錄的被動 ETF 目前沒有持有。'}</p>
                     ${fl.pn ? `<ul class="flow-notes">${fl.pn.map(x => `<li>${instEsc(x)}</li>`).join('')}</ul>` : ''}
                 </section>
-                <section class="st-sec"><h3 class="inst-h3">還壓在上面的量</h3>
-                    ${holding ? `<p class="inst-note">投信估計持有 ${instNum(holding)} 張（股本 ${s.tp.toFixed(1)}%，券商估計值）：主動 ETF ${instNum(activeLots)}、被動 ETF ${instNum(passiveLots)}、一般基金等約 ${instNum(Math.max(holding - activeLots - passiveLots, 0))}。</p>` : ''}
+                <section class="st-sec"><h3 class="inst-h3">主動 ETF 主要持有者</h3>
                     ${topRows.length ? flTable(['持有最多的主動 ETF', '張', '權重', '估計成本', '帳面'], topRows) : '<p class="inst-note">沒有主動 ETF 持有。</p>'}
                 </section>
             </div>
             ${notes.length ? `<ul class="flow-notes">${notes.map(x => `<li>${instEsc(x)}</li>`).join('')}</ul>` : ''}
-            <p class="inst-note">資料日期 ${stYmd(date)}。「一般基金等」＝投信買賣超 − 主動 ETF − 被動 ETF（收錄規模 500 億以上的 15 檔），包含共同基金、全權委託與沒收錄的小型被動 ETF。被動 ETF 因申購造成的整份清單縮放不算買賣。「停損?」「換股?」「贖回?」是照規則推測，不是事實；均價與成本用收盤價推算，「~」表示追蹤前就持有、用首日收盤代替。</p>`;
+            <p class="inst-note">資料日期 ${stYmd(date)}。「一般基金等」＝投信買賣超 − 主動 ETF − 被動 ETF（收錄規模 500 億以上的 15 檔），主要是共同基金，也含沒收錄的小型被動 ETF。被動 ETF 因申購造成的整份清單縮放不算買賣。「停損?」「換股?」「贖回?」是照規則推測，不是事實；均價與成本用收盤價推算，「~」表示追蹤前就持有、用首日收盤代替。</p>`;
     };
 
     document.getElementById('flow-period').addEventListener('click', e => {
