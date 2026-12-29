@@ -7,7 +7,8 @@ sitca_funds.py — 一般共同基金（不含 ETF）每月持有每檔台股多
 沒列進前十大的部位看不到，所以是**下限**；月底之後的變化由 trust_view.py 用「投信扣 ETF」的買賣超接上。
 
     python sitca_funds.py              # 排程用：有新月份才抓（平常只查一次月份清單）
-    python sitca_funds.py --stock 6223 # 印某檔歷月張數與主要持有基金
+    python sitca_funds.py --stock 6223 # 印某檔歷月張數、主要持有基金與上月變動
+    python sitca_funds.py --refresh    # 重抓最新兩個月
 
 張數＝持股金額 ÷ 月底收盤（institutional/），換算配股／分割。抓不到或筆數異常就保留舊檔。
 """
@@ -32,6 +33,7 @@ FORM = "ctl00$ContentPlaceHolder1$"
 CLASSES = ("AA1", "AA2", "AB1", "AB2", "AI1", "AJ1", "AJ2")
 KEEP = 12           # 保留幾個月
 TOP = 5             # 最新月份每檔股票列幾檔主要持有基金
+MOVES = 6           # 最新月份每檔股票列幾檔「比前月變動最多」的基金
 MIN_FUNDS = 150     # 一個月抓到的基金少於這個數＝網站改版或回傳不完整，不採用
 
 
@@ -151,6 +153,13 @@ def summarize(rows, day, closes):
     return out
 
 
+def fund_moves(now, before):
+    """兩個月的 {基金: 張} → 變動最多的 [[基金, 前月或 None, 本月或 None]]。None＝那個月沒列進前十大（不等於沒持有）。"""
+    diff = {f: now.get(f, 0) - before.get(f, 0) for f in {*now, *before}}
+    return [[f, round(before[f]) if f in before else None, round(now[f]) if f in now else None]
+            for f in sorted(diff, key=lambda f: (-abs(diff[f]), f))[:MOVES] if round(diff[f])]
+
+
 def build(by_month):
     """{月: (月底日, {代號: {基金: 張}})} → 存檔格式。"""
     months = sorted(by_month)
@@ -163,13 +172,16 @@ def build(by_month):
         before = prev.get(code, {})
         top[code] = [[f, round(n), round(before[f]) if f in before else None]
                      for f, n in sorted(funds.items(), key=lambda kv: -kv[1])[:TOP]]
-    return {"ends": {ym: by_month[ym][0] for ym in months}, "stocks": stocks, "top": top}
+    now = by_month[latest][1]
+    moves = {code: m for code in {*now, *prev} if (m := fund_moves(now.get(code, {}), prev.get(code, {})))} if prev else {}
+    return {"ends": {ym: by_month[ym][0] for ym in months}, "stocks": stocks, "top": top, "moves": moves}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="公會基金月持股前十大 → sitca_funds.json")
     ap.add_argument("--months", type=int, default=KEEP, help="第一次建檔往回抓幾個月")
     ap.add_argument("--stock", help="只印某檔（不連網）")
+    ap.add_argument("--refresh", action="store_true", help="重抓最新兩個月")
     a = ap.parse_args(argv)
     old = jload(OUT) if os.path.exists(OUT) else None
     if a.stock:
@@ -177,11 +189,16 @@ def main(argv=None):
             say(f"{ym}　{lots:,} 張　{n} 檔基金")
         for fund, lots, before in (old or {}).get("top", {}).get(a.stock, []):
             say(f"  {fund}　{lots:,}（前月 {'—' if before is None else format(before, ',')}）")
+        say("最新月份比前月變動最多：")
+        for fund, before, now in (old or {}).get("moves", {}).get(a.stock, []):
+            say(f"  {fund}　{'未進前十大' if before is None else format(before, ',')} → {'掉出前十大' if now is None else format(now, ',')}")
         return 0
 
     session = requests.Session()
     session.headers["User-Agent"] = "Mozilla/5.0"
     have = set((old or {}).get("ends", {}))
+    if a.refresh and have:
+        have.discard(max(have))
     avail, _ = month_list(session)
     want = [ym for ym in avail[-a.months:] if ym not in have and month_close(ym)]
     if not want:
@@ -194,15 +211,16 @@ def main(argv=None):
         before = [ym for ym in avail if ym < latest]
         if before and before[-1] not in want and month_close(before[-1]):
             want.append(before[-1])
-    got = {}
+    got, counts = {}, dict((old or {}).get("funds", {}))
     for ym in sorted(want):
         rows = fetch_month(session, ym)
         funds = {f for f, _, _ in rows}
-        if len(funds) < MIN_FUNDS:
-            say(f"公會 {ym} 只抓到 {len(funds)} 檔基金，不採用")
+        need = max([MIN_FUNDS] + [round(n * .9) for m, n in sorted(counts.items()) if m < ym][-1:])   # 剛公布時可能還沒傳齊
+        if len(funds) < need:
+            say(f"公會 {ym} 只抓到 {len(funds)} 檔基金（應有 {need} 以上），不採用")
             continue
         day, closes = month_close(ym)
-        got[ym] = (day, summarize(rows, day, closes))
+        got[ym], counts[ym] = (day, summarize(rows, day, closes)), len(funds)
         say(f"公會 {ym}：{len(funds)} 檔基金、{len(got[ym][1])} 檔股票")
     if not got:
         return 1
@@ -216,7 +234,8 @@ def main(argv=None):
                 stocks.setdefault(code, {}).update(m)
         new = {"ends": {k: ends[k] for k in keep},
                "stocks": {c: {k: m[k] for k in keep if k in m} for c, m in stocks.items() if any(k in m for k in keep)},
-               "top": new["top"] if max(got) == keep[-1] else old["top"]}
+               **{k: new[k] if max(got) == keep[-1] else old.get(k, {}) for k in ("top", "moves")}}
+    new["funds"] = {ym: n for ym, n in counts.items() if ym in new["ends"]}
     body = json.dumps(new, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:

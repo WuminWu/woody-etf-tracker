@@ -3376,10 +3376,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         const how = [byBroker == null ? '' : `券商的投信總持股扣掉 ETF（${instNum(byBroker)}）`,
             byFund == null ? '' : `公會月底前十大合計加上之後的買賣超（${instNum(byFund)}）`].filter(Boolean);
         const note = `一般基金沒有每日持股${how.length ? `，持有是推估值：${how.join('、')}${how.length > 1 ? '，取高的' : ''}，都偏低` : '，這檔兩種推估都算不出來，只看得到買賣超'}。`
-            + (fund ? `公會 ${+fund.m.slice(4)} 月底有 ${fund.n} 檔基金把它列進前十大，合計 ${instNum(fund.lots)} 張${fund.prev == null ? '' : `（前一個月 ${instNum(fund.prev)}）`}，主要是 ${fund.top.map(([name, n]) => `${instEsc(name)} ${instNum(n)}`).join('、')}。` : '公會月報沒有基金把它列進前十大。');
+            + (fund?.lots ? `公會 ${+fund.m.slice(4)} 月底有 ${fund.n} 檔基金把它列進前十大，合計 ${instNum(fund.lots)} 張，主要是 ${fund.top.map(([name, n]) => `${instEsc(name)} ${instNum(n)}`).join('、')}。` : '最新的公會月報沒有基金把它列進前十大。');
         return `<div class="table-container"><table class="inst-table fl-now"><thead><tr><th scope="col">族群</th>${['持有', '今日', '5 日', '20 日', '2 個月走勢', '狀況']
             .map((h, i) => `<th scope="col" class="align-right${i === 4 ? ' inst-hide-sm' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
-            <p class="inst-note">${note}</p>`;
+            <p class="inst-note">${note}</p>
+            ${fund ? flFundHtml(fund) : ''}`;
+    };
+
+    // 一般基金每月變化（公會前十大）：歷月合計＋最新月份變動最多的基金
+    const flFundHtml = fund => {
+        const month = m => `${m.slice(0, 4)}/${+m.slice(4)}`;
+        const hist = fund.hist.slice(-12);
+        const rows = hist.map(([m, lots, n], i) => `<tr><td>${month(m)}</td><td class="align-right">${instNum(lots)}</td>
+            ${i ? flNum(lots - hist[i - 1][1]) : '<td class="align-right">—</td>'}<td class="align-right">${n}</td></tr>`).reverse();
+        const cell = (v, none) => `<td class="align-right">${v == null ? `<span class="inst-zero">${none}</span>` : instNum(v)}</td>`;
+        const moves = fund.moves.map(([name, before, now]) => `<tr><td class="fl-fund">${instEsc(name)}</td>${cell(before, '未進榜')}${cell(now, '掉出')}${flNum((now || 0) - (before || 0))}</tr>`);
+        const head = cols => `<div class="table-container"><table class="inst-table"><thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="align-right"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>`;
+        const prev = hist.at(-2);
+        return `<details class="flow-daily"><summary>一般基金每月變化：${hist.slice(-3).map(([m, lots]) => `${+m.slice(4)} 月 ${instNum(lots)}`).join(' → ')} 張</summary>
+            <div class="st-grid">
+                <section class="st-sec">${head(['月份', '前十大合計(張)', '增減', '基金數'])}${rows.join('')}</tbody></table></div></section>
+                ${moves.length && prev ? `<section class="st-sec">${head([`${+fund.m.slice(4)} 月變動最多的基金`, `${+prev[0].slice(4)} 月`, `${+fund.m.slice(4)} 月`, '增減'])}${moves.join('')}</tbody></table></div></section>` : ''}
+            </div>
+            <p class="inst-note">只算基金「前十大持股」：掉出前十大不等於賣光（也可能只是跌價），實際持有會比表上多。每月第 10 個營業日左右更新。</p></details>`;
     };
 
     const FL_HEADS = ['期間', '收盤', '漲跌', '投信', '主動 ETF', '被動 ETF', '一般基金等', '外資'];

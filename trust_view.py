@@ -24,7 +24,8 @@ stock_pages.py 把結果放在 stock/<末兩碼>.json 每檔的 "fl"；每日的
     now  [主動持有, 被動持有, 一般基金推估或 null]
     gx   [券商口徑, 公會口徑]（一般基金的兩種推估，算不出來是 null）
     st   {"a"|"p"|"g"|"t": [加減碼狀況, 連續天數（正＝連買、負＝連賣）]}   （主動／被動／一般基金／投信合計）
-    fund {m: 公會月份, end: 月底日, lots: 前十大合計, n: 基金數, prev: 前月合計或 null, top: [[基金, 張, 前月或 null]]}
+    fund {m: 公會最新月份, end: 月底日, lots: 前十大合計, n: 基金數, top: [[基金, 張, 前月或 null]],
+          hist: [[月, 張, 基金數]]（舊到新）, moves: [[基金, 前月或 null, 本月或 null]]（null＝沒進前十大）}
 """
 import os
 import sys
@@ -110,16 +111,16 @@ def general_holding(broker, etf, fund_lots, since_end):
 
 
 def fund_info(code, funds):
-    """公會最新月份這檔股票的前十大合計；沒有任何基金列進前十大回 None。"""
+    """這檔股票在公會基金前十大的歷月合計與最新月份的變動；任何月份都沒有基金列進前十大回 None。"""
     months = sorted(funds.get("ends", {}))
     by = funds.get("stocks", {}).get(code) or {}
-    if not months or months[-1] not in by:
+    if not months or not any(m in by for m in months):
         return None
     ym = months[-1]
-    lots_now, n = by[ym]
-    prev = by.get(months[-2]) if len(months) > 1 else None
+    lots_now, n = by.get(ym, (0, 0))
     return {"m": ym, "end": funds["ends"][ym], "lots": lots_now, "n": n,
-            "prev": prev[0] if prev else None, "top": funds.get("top", {}).get(code, [])}
+            "hist": [[m, *by.get(m, (0, 0))] for m in months],
+            "top": funds.get("top", {}).get(code, []), "moves": funds.get("moves", {}).get(code, [])}
 
 
 def etf_rows(state, since, until):
@@ -200,7 +201,7 @@ def view(code, src, days, page):
                              for d in rows if fund["end"] < d <= end))
         out["fund"] = fund
     broker = None if page.get("tp") is None else page["tp"] / 100 * page["sh"] / 1000
-    g_now, g_broker, g_fund = general_holding(broker, a_now + p_now, fund["lots"] if fund else None, since_end)
+    g_now, g_broker, g_fund = general_holding(broker, a_now + p_now, fund["lots"] or None if fund else None, since_end)
     zero = [0] * len(span)
     a, pa = out.get("a", zero), out.get("pa", zero)
     trust = [(n or 0) for n in page["t"][-len(span):]]
@@ -252,9 +253,12 @@ def report(code):
     say("一般基金兩種推估：券商口徑 " + " ／ 公會口徑 ".join("—" if v is None else f"{v:,}" for v in fl["gx"]))
     fund = fl.get("fund")
     if fund:
-        prev = "" if fund["prev"] is None else f"（前月 {fund['prev']:,}）"
-        say(f"公會 {fund['m']}：{fund['n']} 檔基金前十大合計 {fund['lots']:,} 張{prev}；"
+        say(f"公會 {fund['m']}：{fund['n']} 檔基金前十大合計 {fund['lots']:,} 張；"
             + "、".join(f"{f} {n:,}" for f, n, _ in fund["top"]))
+        say("歷月：" + " → ".join(f"{int(m[4:])}月 {n:,}" for m, n, _ in fund["hist"][-6:]))
+        if fund["moves"]:
+            say("上月變動最多：" + "、".join(f"{f} {'新進' if b is None else format(b, ',')}→{'掉出' if n is None else format(n, ',')}"
+                                          for f, b, n in fund["moves"]))
 
 
 if __name__ == "__main__":

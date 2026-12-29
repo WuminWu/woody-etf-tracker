@@ -1433,3 +1433,4 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
     .fl-now .fl-approx { display: none; }
     #stock-modal .fl-now th, #stock-modal .fl-now td { padding: 0.35rem 0.14rem; font-size: 0.74rem; }
 }
+.inst-table td.fl-fund { white-space: normal; }

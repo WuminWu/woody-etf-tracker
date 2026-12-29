@@ -103,8 +103,10 @@ def test_sitca_parsing_and_totals():
     built = sf.build({"202610": ("2026-10-30", {"6223": {"乙基金": 4.0}}), "202611": ("2026-11-30", got)})
     assert built["stocks"]["6223"] == {"202610": [4, 1], "202611": [3, 2]}
     assert built["top"]["6223"] == [["安聯台灣科技基金", 2, None], ["乙基金", 1, 4]]
+    assert built["moves"]["6223"] == [["乙基金", 4, 1], ["安聯台灣科技基金", None, 2]]
     info = tv.fund_info("6223", built)
-    assert (info["m"], info["end"], info["lots"], info["n"], info["prev"]) == ("202611", "2026-11-30", 3, 2, 4)
+    assert (info["m"], info["end"], info["lots"], info["n"]) == ("202611", "2026-11-30", 3, 2)
+    assert info["hist"] == [["202610", 4, 1], ["202611", 3, 2]] and info["moves"] == built["moves"]["6223"]
     assert tv.fund_info("9999", built) is None
 
 
@@ -125,3 +127,10 @@ def test_general_holding_takes_the_higher_estimate():
     assert tv.general_holding(600_000, 640_000, 3_000, 500) == (3_500, None, 3_500)          # 權值股：總持股比 ETF 還少
     assert tv.general_holding(5_000, 1_600, 3_300, -3_800) == (3_400, 3_400, None)           # 月底後賣超超過前十大合計
     assert tv.general_holding(None, 0, None, 0) == (None, None, None)
+
+
+def test_fund_dropped_out_of_top_ten_keeps_history():
+    built = sf.build({"202610": ("2026-10-30", {"1111": {"甲": 500.0}}), "202611": ("2026-11-30", {})})
+    assert built["moves"]["1111"] == [["甲", 500, None]]
+    info = tv.fund_info("1111", built)
+    assert info["lots"] == 0 and info["hist"] == [["202610", 500, 1], ["202611", 0, 0]]
