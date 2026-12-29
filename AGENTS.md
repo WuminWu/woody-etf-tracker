@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-29（`python -m pytest -q tests` → 323 passed；追蹤 43 檔，台股 27、海外／混合 16）。
+> 最後驗證：2026-12-29（`python -m pytest -q tests` → 327 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -72,6 +72,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `stock_pages.py` | 網頁「個股頁」的資料（`stock/`，100 包＋`index.json`）；`python stock_pages.py 2383` 印某檔。特徵和 `screener.Data` 共用 |
 | `trust_view.py` | 每檔股票的投信現況與期間拆解（`stock/*.json` 的 `fl`，`stock_pages.py` 呼叫）：主動／被動／一般基金的目前持有與加減碼狀況，股票搜尋分頁和個股頁顯示；`python trust_view.py 6223` 印某檔。停損週定義與比例也在這裡 |
 | `sitca_funds.py` | 公會基金每月持股前十大（一般基金，不含 ETF）→ `sitca_funds.json`；排程每天跑、有新月份才抓 |
+| `sitca_digest.py` | 公會有新月份時發一則 Telegram（一般基金加減碼最多的股票）；已發月份在 `last_sitca_digest.txt`，`--preview` 只印不發 |
 | `stop_study.py` | 停損週之後還會賣多少的比例怎麼來的（`trust_view.STOP_BUCKETS`）；手動跑，不在排程 |
 | `screener_alert.py` | 使用者存的選股條件有新股票符合就發 Telegram（晚間那輪呼叫）。條件在本機的 `screener_watch.json`，**私人設定，不可提交，也不要寫進文件或 commit** |
 | `buyback_study.py` | 庫藏股當選股條件的檢驗，結果寫進 `buyback.json` 的 `study`；手動跑，不在排程（重抓股價要加 `--refresh`，約 4 分鐘） |
@@ -90,7 +91,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（323 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（327 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -151,7 +152,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 
 | 工作排程名稱 | 時間 | 內容 |
 |---|---|---|
-| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 公會基金持股 → 選股 → 個股頁 → 大量持股申報 → 主力買賣超占比 → 被動 ETF → 殘留日報 → sanitize → commit → push |
+| `ETF_Tracker_Daily_Update` | 週一～五 18:00–21:00，每 30 分鐘 | `run_update.ps1`：全部爬蟲 → 成本價 → 匯出 → 單檔日報 → **先推一次網站** → 單檔通知 → 日週報 → 三大法人 → 庫藏股 → 公會基金持股 → 選股 → 個股頁 → 公會月報摘要 → 大量持股申報 → 主力買賣超占比 → 被動 ETF → 殘留日報 → sanitize → commit → push |
 | `ETF_Tracker_Institutional_Late` | 週一～五 22:15／22:45／23:15 | `run_institutional.ps1`：補抓融資融券（證交所約 22:00 才公布）與傍晚後才公告的庫藏股、大量持股申報、主力買賣超占比＋更新投信持股排行（`trust_holding_rank.py --daily`）與選股條件、發選股通知（`screener_alert.py`） |
 | `ETF_Tracker_Freshness_Watchdog` | 每天 22:30 | `run_watchdog.ps1`：資料落後就發 Telegram |
 
