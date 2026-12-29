@@ -135,6 +135,44 @@ QUEUE_ENV = "ETF_QUEUE_NOTIFY"
 QUEUE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "notify_queue.json")
 
 
+def _queue_lock(timeout=15.0):
+    """跨進程檔案鎖，確保多支爬蟲並行寫入 notify_queue.json 時不會互相覆寫。"""
+    from contextlib import contextmanager
+
+    @contextmanager
+    def _cm():
+        os.makedirs(os.path.dirname(QUEUE_FILE), exist_ok=True)
+        lock = QUEUE_FILE + ".lock"
+        deadline = _time.monotonic() + timeout
+        fd = None
+        while _time.monotonic() < deadline:
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                break
+            except FileExistsError:
+                try:
+                    if _time.time() - os.path.getmtime(lock) > 30:
+                        os.remove(lock)
+                        continue
+                except OSError:
+                    pass
+                _time.sleep(0.05)
+        try:
+            yield
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+                try:
+                    os.remove(lock)
+                except OSError:
+                    pass
+    return _cm()
+
+
 def load_queue():
     try:
         with open(QUEUE_FILE, encoding="utf-8") as f:
@@ -148,7 +186,7 @@ def load_queue():
 
 def save_queue(entries):
     os.makedirs(os.path.dirname(QUEUE_FILE), exist_ok=True)
-    tmp = QUEUE_FILE + ".tmp"
+    tmp = f"{QUEUE_FILE}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(entries, f, ensure_ascii=False, indent=1)
     os.replace(tmp, QUEUE_FILE)
@@ -158,13 +196,14 @@ def send_update_notification(code, message, market_cap=0):
     """發送（或排程時暫存）單檔持股更新通知。market_cap＝基金規模（億），用於排序。"""
     if os.environ.get(QUEUE_ENV) != "1":
         return send_telegram(message, silent=True)
-    q = load_queue()
-    q.append({
-        "code": code,
-        "market_cap": float(market_cap or 0),
-        "queued_at": _time.strftime("%Y-%m-%d %H:%M:%S"),
-        "message": message,
-    })
-    save_queue(q)
+    with _queue_lock():
+        q = load_queue()
+        q.append({
+            "code": code,
+            "market_cap": float(market_cap or 0),
+            "queued_at": _time.strftime("%Y-%m-%d %H:%M:%S"),
+            "message": message,
+        })
+        save_queue(q)
     log.info(f"{code} 持股更新通知已暫存（規模 {market_cap} 億），整輪結束後依規模排序發送")
     return True

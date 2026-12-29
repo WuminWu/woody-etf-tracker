@@ -97,13 +97,22 @@ def main():
 
     stuck = stuck_run_note()
 
-    if not tw_stale and not ov_stale and not gaps_text and not stuck and not force:
-        print(f"[freshness] OK — 台股皆已更新至最後交易日 {ltd_s}；最近 30 天試算表無缺漏")
+    # 全站其他分頁與跨專案新鮮度（三大法人、投信持股、庫藏股、選股、bigholder、mainforce、insider、chips、bias）
+    cross_stale = []
+    try:
+        import health
+        cross_stale = health.stale_non_etf_lines()
+    except Exception as e:
+        print(f"[freshness] 跨專案健康檢查略過：{e}")
+
+    if not tw_stale and not ov_stale and not gaps_text and not stuck and not cross_stale and not force:
+        print(f"[freshness] OK — 台股皆已更新至最後交易日 {ltd_s}；最近 30 天試算表與跨專案資料皆正常")
         return 0
 
     lines = [
         "⚠️ ETF 追蹤資料過期警報" if (tw_stale or ov_stale)
         else "⏱️ ETF 排程有一輪沒有跑完" if stuck
+        else "⚠️ 跨專案／輔助分頁資料落後" if (cross_stale and not gaps_text)
         else "📅 ETF 休市日表提醒" if cal_only else "🧾 ETF 試算表對帳發現缺漏",
         f"📅 最後交易日應為：{ltd_s}",
         "",
@@ -118,6 +127,9 @@ def main():
         lines.append(f"\n🟠 海外 {len(ov_stale)}/{len(OVERSEAS_ETFS)} 檔落後逾 T+1：")
         for code, name, dd in ov_stale:
             lines.append(f"  • {code} {name}　目前：{dd}")
+    if cross_stale:
+        lines.append("\n🟡 其他分頁／跨專案資料落後：")
+        lines.extend(cross_stale)
     if gaps_text:
         lines += ["", gaps_text]
     lines += [

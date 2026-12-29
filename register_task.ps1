@@ -45,7 +45,7 @@ $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
-    -ExecutionTimeLimit (New-TimeSpan -Minutes 20) `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 28) `
     -MultipleInstances IgnoreNew
 
 # 以目前使用者身分執行，但採 S4U：「不論使用者是否登入都執行」。

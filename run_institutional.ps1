@@ -11,6 +11,10 @@ $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 if (-not $env:PYTHONIOENCODING) { $env:PYTHONIOENCODING = ":replace" }
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+$env:PYTHONUTF8 = "1"
+$env:ETF_IF_CHANGED = "1"
 
 $logDir = Join-Path $root "logs"
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out-Null }
@@ -98,7 +102,7 @@ Write-Out (& python $step --timeout 60 bigholder_export.py 2>&1)
 Write-Out (& python $step --timeout 120 chip_export.py 2>&1)
 
 # digests_nonactive.json：晚間才補發的非主動 ETF 日報會改到它，不一起提交的話工作目錄變髒，下一輪 git pull --rebase 會失敗
-$paths = @("institutional/") + @("digests_nonactive.json", "buyback.json", "buyback_history.json", "bigholder.json", "chip.json" | Where-Object { Test-Path $_ })
+$paths = @("institutional/") + @("digests_nonactive.json", "buyback.json", "buyback_history.json", "bigholder.json", "bigholder_recent.json", "bigholder_archive.json", "chip.json" | Where-Object { Test-Path $_ })
 git add $paths 2>&1 | Out-Null
 git diff --staged --quiet -- $paths
 if ($LASTEXITCODE -ne 0) {
@@ -118,8 +122,10 @@ Write-Out (& python $step --timeout 660 trust_holding_rank.py --daily --budget 4
 Write-Out (& python $step --timeout 180 screener.py 2>&1)
 # 網頁「個股頁」：同一批資料，每檔股票一份（依代號末兩碼分成 100 包）
 Write-Out (& python $step --timeout 180 stock_pages.py 2>&1)
+# 更新全站與跨專案新鮮度總線
+Write-Out (& python $step --timeout 60 health.py 2>&1)
 
-$paths = @("trust_holding.json", "screener.json", "screener_history.json", "stock/" | Where-Object { Test-Path $_ })
+$paths = @("trust_holding.json", "screener.json", "screener_history.json", "health.json", "stock/" | Where-Object { Test-Path $_ })
 if ($paths.Count -gt 0) {
     git add $paths 2>&1 | Out-Null
     git diff --staged --quiet -- $paths

@@ -92,7 +92,7 @@ def test_history_round_trip_and_committed_files(tmp_path):
 
 
 def test_page_reads_only_columns_that_exist():
-    js = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
+    js = open(os.path.join(ROOT, "js", "tabs", "buyback.js"), encoding="utf-8").read()
     part = js[js.index("const bbRowEl"):js.index("const bbRender = ")]
     used = set(re.findall(r"\br\.(\w+)", part))
     assert used <= set(bb.ACTIVE_COLS) | {"pos", "left", "wait", "bought"}, used      # 後四個是前端算的

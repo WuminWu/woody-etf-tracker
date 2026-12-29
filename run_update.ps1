@@ -55,6 +55,11 @@ if ($dow -eq "Saturday" -or $dow -eq "Sunday") {
 # Python 在 cp950 主控台印出 emoji 會丟 UnicodeEncodeError 當掉（run_summary、看門狗都是先印再發，
 # 警報就會在 print 那一步中斷）。:replace 只改「印不出來的字元換成 ?」，編碼維持不變、日誌中文照舊。
 if (-not $env:PYTHONIOENCODING) { $env:PYTHONIOENCODING = ":replace" }
+# 統一 UTF-8 管線，避免 chip_export.py 等 UTF-8 輸出在 cp950 主控台變亂碼
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+$env:PYTHONUTF8 = "1"
+$env:ETF_IF_CHANGED = "1"
 
 $TW_HOLIDAYS = @{}
 try {
@@ -220,6 +225,9 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "sitca_funds.json") { git add sitca_funds.json 2>&1 | Out-Null }   # 公會基金月持股（sitca_funds.py，一個月才變一次）
     if (Test-Path "stock") { git add stock/ 2>&1 | Out-Null }   # 網頁「個股頁」（stock_pages.py；晚間那輪也會寫）
     if (Test-Path "bigholder.json") { git add bigholder.json 2>&1 | Out-Null }   # 網頁「大量持股申報」（bigholder_export.py；晚間那輪也會寫）
+    if (Test-Path "bigholder_recent.json") { git add bigholder_recent.json bigholder_archive.json 2>&1 | Out-Null }
+    if (Test-Path "latest_bundle.json") { git add latest_bundle.json 2>&1 | Out-Null }   # 全 ETF 最新持股聚合包（export_latest_bundle.py）
+    if (Test-Path "health.json") { git add health.json 2>&1 | Out-Null }                 # 全站與跨專案新鮮度總線（health.py）
     if (Test-Path "chip.json") { git add chip.json 2>&1 | Out-Null }   # 網頁「主力買賣超占比」（chip_export.py；晚間那輪也會寫）
     if (Test-Path "passive_rebalances.json") { git add passive_rebalances.json 2>&1 | Out-Null }   # 被動 ETF 換股紀錄（官方公告＋偵測）
     if (Test-Path "passive_watch.json") { git add passive_watch.json 2>&1 | Out-Null }     # 規模門檻檢查：已通知過哪些、上次規模
@@ -292,6 +300,7 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "record_common_actions.py",
     "export_history.py",
     "export_snapshots.py",
+    "export_latest_bundle.py",  # 43 檔最新持股聚合單檔（消滅網頁 43 支 fetch 風暴；須在發通知前推上網站）
     "etf_reports.py",     # 網頁「每日分析」的個別 ETF 日報／週報（由 snapshots 重算，存 etf_reports/；沒變的檔不改寫）
     "scale_history.py",   # 網頁點「基金規模」的近一年走勢圖資料：官方收盤價＋snapshots 的規模 → scale_history/（沒變的檔不改寫）
     "performance.py",     # 首頁績效排名：各期間含息報酬（讀剛更新的 scale_history/ 收盤價）＋除息紀錄與預告 → performance.json
@@ -313,6 +322,7 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "passive_rebalance.py",  # 被動 ETF 換股紀錄：官方公告（臺灣指數公司、臺灣證交所×富時）＋從每日持股偵測實際換股，存 passive_rebalances.json；有新公告發 Telegram
     "passive_aum_watch.py",  # 每天檢查有沒有新的被動 ETF 規模突破 500 億（一天只真的檢查一次；新的才發 Telegram）
     "non_active_report.py",  # 投信買賣超扣掉主動／被動 ETF 的殘留 → Telegram（資料齊了才發、一天一次；未齊 22:00 後照發；晚間補抓那輪也會呼叫）
+    "health.py",         # 全站與跨專案資料新鮮度摘要 → health.json（不連網）
     "sanitize_data.py",  # 最後一道防線：清除 data_*.json 內的 NaN/Inf（非法 JSON 會讓前端整頁掛掉）
     "cleanup_logs.py"    # 刪除 logs/ 裡超過 60 天的每日日誌（爬蟲日誌由 log_setup.py 自己輪替）
 )
@@ -337,9 +347,26 @@ function Test-NotifyQueue {
 }
 $env:ETF_QUEUE_NOTIFY = "1"
 $skipped = @()
+$scrapersRan = $false
+$scraperResultsFile = Join-Path $logDir "scrapers_results.json"
 foreach ($s in $scripts) {
-    if ($scraperSet.ContainsKey($s) -and ((Get-Date) - $runStart).TotalMinutes -gt $scraperBudgetMin) {
-        $skipped += $s
+    if ($scraperSet.ContainsKey($s)) {
+        if (-not $scrapersRan) {
+            $scrapersRan = $true
+            Write-Log "--- 並行執行全部 $($etfScripts.Count) 支 ETF 爬蟲（run_scrapers.py，同投信串行、跨投信 5 組並行）---"
+            if (Test-Path $scraperResultsFile) { Remove-Item $scraperResultsFile -Force -ErrorAction SilentlyContinue }
+            $sr = Invoke-Step @("run_scrapers.py", "--workers", "5", "--timeout", "$defaultTimeout", "--budget", "$scraperBudgetMin", "--results-out", $scraperResultsFile) (($scraperBudgetMin + 2) * 60) "run_scrapers.py"
+            if (Test-Path $scraperResultsFile) {
+                try {
+                    $parsed = @(Get-Content $scraperResultsFile -Raw -Encoding UTF8 | ConvertFrom-Json)
+                    $results += $parsed
+                } catch {
+                    $results += $sr
+                }
+            } else {
+                $results += $sr
+            }
+        }
         continue
     }
     if ($s -eq $publishBefore -and (Test-NotifyQueue)) {

@@ -87,16 +87,20 @@ def test_pages_agree_with_the_screener(pages):
 
 
 def test_page_reads_only_fields_that_exist(pages):
-    js = read("app.js")
-    part = js[js.index("const renderStockTop"):js.index("const openStock")]
+    js = read(os.path.join("js", "modals", "stock-modal.js"))
+    part = js[js.index("const renderStockTop"):js.index("export const openStock")]
     used = set(re.findall(r"\bs\.(\w+)", part))
     assert used <= {k for s in pages[0].values() for k in s}, used
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="沒有 node")
 def test_codes_in_digest_text_become_links():
-    js = read("app.js")
-    code = re.search(r"const stockBtn = .*?;\n", js, re.S).group(0) + re.search(r"const linkStocks = .*?\(\?:\\s\|\$\)\)/gmu.*?;\n", js, re.S).group(0)
+    js = read(os.path.join("js", "core", "fmt.js"))
+    code = (
+        "const hasWatch = () => false;\n"
+        + re.search(r"export (const stockBtn = .*?;\n)", js, re.S).group(1)
+        + re.search(r"export (const linkStocks = .*?\(\?:\\s\|\$\)\)/gmu.*?;\n)", js, re.S).group(1)
+    )
     lines = {
         "1. 鴻海精密工業 2317（00406A 加碼）淨 +9.0億，1/1 家提高權重": ["2317"],
         "🟥多 緯穎 6669　+9.0億 █": ["6669"],
@@ -114,8 +118,8 @@ def test_codes_in_digest_text_become_links():
 
 def test_every_tab_uses_the_same_link():
     """新的清單要用 stockBtn 顯示代號，點了才會開個股頁。"""
-    js = read("app.js")
-    assert not re.findall(r'class="(?:stock-id|inst-code)">\$\{(?:instEsc\()?(?:r|row|holding)\.code', js)
+    js = "\n".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "js", "**", "*.js"), recursive=True))
+    assert js and not re.findall(r'class="(?:stock-id|inst-code)">\$\{(?:instEsc\()?(?:r|row|holding)\.code', js)
 
 
 def test_schedulers_run_and_commit_it():

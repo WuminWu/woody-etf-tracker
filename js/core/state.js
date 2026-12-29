@@ -1,0 +1,31 @@
+// js/core/state.js — 跨模組共用狀態與回呼註冊（避免 ES Modules 循環相依）
+export const app = {
+    registry: [],
+    etfList: [],
+    activeTab: 'holdings',
+    currentEtfId: null,
+    stCode: null,
+    globalStockMap: new Map(),
+
+    // 由各模組初始化後掛載
+    parseRoute: () => ({}),
+    writeRoute: () => {},
+    selectTab: () => {},
+    selectEtf: () => {},
+    openModal: () => {},
+    openHistoryModal: () => {},
+    openAmountEtfsModal: () => {},
+    openScaleModal: () => {},
+    openStock: () => {},
+    openQuickSearch: () => {},
+    openWatchModal: () => {},
+    showFlow: () => {},
+    applyScreenRoute: () => {},
+    getScreenToken: () => '',
+    getDigestState: () => ({ type: 'tw_daily', etf: '', date: null }),
+    applyDigestRoute: () => {},
+    jumpBuybackHist: () => {},
+    jumpSearchStock: () => {},
+    handleSearch: () => {},
+    loadCrossData: () => Promise.resolve(),
+};

@@ -58,9 +58,10 @@ def test_batch_index_matches_single_stock():
 
 
 def test_page_reads_only_fields_that_exist():
-    """app.js 讀的 fl.x 都要是 trust_view 會寫的欄位。"""
-    js = read("app.js")
-    part = js[js.index("const flStatusHtml"):js.index("document.getElementById('flow-period')")]
+    """前端讀的 fl.x 都要是 trust_view 會寫的欄位。"""
+    fmt_js = read(os.path.join("js", "core", "fmt.js"))
+    search_js = read(os.path.join("js", "tabs", "search.js"))
+    part = fmt_js[fmt_js.index("export const flStatusHtml"):] + "\n" + search_js[search_js.index("const renderFlow ="):search_js.index("export const showFlow")]
     written = set(re.findall(r'out\["(\w+)"\]', read("trust_view.py"))) | {"a", "pa"}
     assert set(re.findall(r"\bfl\.(\w+)", part)) <= written
 

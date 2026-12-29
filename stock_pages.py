@@ -27,6 +27,7 @@ import trust_view
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "stock")
+FP_FILE = os.path.join(screener.CACHE, "stock_pages_fp.json")
 DAYS = 120                       # 走勢圖的交易日數（約半年）
 KEEP = 12                        # 申報類最多留幾筆
 BB_COLS = ["board", "purpose", "start", "end", "shares", "lo", "hi", "done", "bought", "avg", "pctCap"]
@@ -159,22 +160,54 @@ def write(stocks, shared):
     return changed
 
 
+def _page_fingerprint():
+    """個股頁額外依賴的檔案指紋（含 screener 本身的上游指紋）。"""
+    import glob
+    extra = [
+        os.path.join(ROOT, "bigholder.json"),
+        os.path.join(ROOT, "buyback.json"),
+        os.path.join(ROOT, "sitca_funds.json"),
+        os.path.join(ROOT, "cost_basis.json"),
+        os.path.join(ROOT, "passive_rebalances.json"),
+    ] + sorted(glob.glob(os.path.join(ROOT, "data_00*A.json")))
+    passive = sorted(glob.glob(os.path.join(ROOT, "passive_snapshots", "20*.json")))[-2:]
+    return screener.input_fingerprint(extra + passive)
+
+
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if_changed = ("--if-changed" in argv) or os.environ.get("ETF_IF_CHANGED") == "1"
+    if if_changed:
+        argv = [a for a in argv if a != "--if-changed"]
     warnings.filterwarnings("ignore", category=RuntimeWarning)
+    page_fp = _page_fingerprint()
+    if if_changed and not argv and os.path.exists(os.path.join(FOLDER, "index.json")) and os.path.exists(os.path.join(FOLDER, "99.json")):
+        if (bb._jload(FP_FILE) or {}).get("fp") == page_fp:
+            print("個股頁：上游資料無變動，略過重算")
+            return 0
     try:
-        x = screener.Data()
+        base_fp = screener.input_fingerprint()
+        cached = screener.load_session_cache(base_fp)
+        if cached:
+            x, feats = cached
+        else:
+            x = screener.Data()
+            feats = screener.features(x)
+            screener.save_session_cache(base_fp, x, feats)
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"個股頁資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
-    stocks, shared = build(x, screener.features(x))
+    stocks, shared = build(x, feats)
     if argv:
         print(json.dumps(stocks.get(argv[0]), ensure_ascii=False, indent=1) if argv[0] in stocks else f"沒有 {argv[0]}")
         return 0
     if len(stocks) < 1500:
         print(f"個股頁只有 {len(stocks)} 檔，資料不完整，不更新")
         return 1
-    print(f"個股頁：{shared['date']}，{len(stocks)} 檔，{write(stocks, shared)} 包有變動")
+    changed = write(stocks, shared)
+    os.makedirs(screener.CACHE, exist_ok=True)
+    bb._write(FP_FILE, json.dumps({"fp": page_fp, "date": shared["date"]}))
+    print(f"個股頁：{shared['date']}，{len(stocks)} 檔，{changed} 包有變動")
     return 0
 
 

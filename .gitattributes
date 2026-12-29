@@ -1,3 +1,9 @@
 # cmd.exe 讀 LF 換行的批次檔會錯亂（指令被截斷、靜默失敗），批次檔一律 CRLF
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# JSON／程式碼統一 LF，避免 Python newline="\n" 寫檔時 Git 持續跳出 LF/CRLF 警告
+*.json text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf

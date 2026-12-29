@@ -29,6 +29,7 @@ import buyback
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "bigholder.json")
+RECENT_DAYS = 365
 SOURCE = os.environ.get("BIGHOLDER_DB") or os.path.join(
     os.path.dirname(ROOT), "top10_shareholders", "data", "bigholder.json")
 SECOND = os.environ.get("INSIDER_DIR") or os.path.join(os.path.dirname(ROOT), "大股東申報交易")
@@ -347,11 +348,27 @@ def build(db, names, closes, fix=None):
             "rows": list(rows.values())[::-1]}              # 新的在前；同一天內，後發生的在前
 
 
-def dump(data):
+def dump(data, extra=None):
     """一列一行，git 每天只存有變的那幾行。"""
     text = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
-    return (f'{{"date":{text(data["date"])},"cols":{text(data["cols"])},"rows":[\n'
+    meta = ""
+    if extra:
+        meta = "".join(f",{text(k)}:{text(v)}" for k, v in extra.items())
+    return (f'{{"date":{text(data["date"])},"cols":{text(data["cols"])}{meta},"rows":[\n'
             + ",\n".join(map(text, data["rows"])) + "\n]}\n")
+
+
+def split_recent(data, days=RECENT_DAYS):
+    """將完整申報拆成近 N 天（網頁首載 ~180 KB）與更早歷史（按需懶載）。"""
+    ref = date.fromisoformat(data["date"])
+    cutoff = (ref - timedelta(days=days)).isoformat()
+    recent = [r for r in data["rows"] if r[0] >= cutoff]
+    archive = [r for r in data["rows"] if r[0] < cutoff]
+    return (
+        {"date": data["date"], "cols": data["cols"], "rows": recent},
+        {"cutoff": cutoff, "totalCount": len(data["rows"]), "hasArchive": bool(archive)},
+        {"date": data["date"], "cols": data["cols"], "rows": archive},
+    )
 
 
 def market_info(codes):
@@ -395,7 +412,11 @@ def main(argv=None):
         print(f"⚠️ 大量持股申報：來源只剩 {len(data['rows'])} 筆（現有 {len(old)} 筆），疑似來源檔損壞，不更新")
         return 1
     changed = buyback._write(OUT, dump(data))
-    print(f"大量持股申報：{len(data['rows'])} 筆，來源查到 {data['date']}，"
+    out_dir = os.path.dirname(os.path.abspath(OUT))
+    recent_data, recent_meta, archive_data = split_recent(data)
+    buyback._write(os.path.join(out_dir, "bigholder_recent.json"), dump(recent_data, extra=recent_meta))
+    buyback._write(os.path.join(out_dir, "bigholder_archive.json"), dump(archive_data))
+    print(f"大量持股申報：{len(data['rows'])} 筆（近一年 {len(recent_data['rows'])} 筆），來源查到 {data['date']}，"
           f"無法解析 {sum(r[COLS.index('kind')] == 'raw' for r in data['rows'])} 筆" + ("" if changed else "，沒有變動"))
     return 0
 

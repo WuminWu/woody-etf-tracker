@@ -107,8 +107,10 @@ def closes_for(date_str):
         prices.update({k: v for k, v in part.items() if v})
     if complete:
         os.makedirs(CACHE_DIR, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False)
+        os.replace(tmp, path)
         log.info(f"官方收盤價 {date_str}：{len(prices)} 檔（已快取）")
     else:
         log.info(f"官方收盤價 {date_str} 尚未齊全（{len(prices)} 檔），缺的改用 yfinance")

@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-29（`python -m pytest -q tests` → 327 passed；追蹤 43 檔，台股 27、海外／混合 16）。
+> 最後驗證：2026-12-29（`python -m pytest -q tests` → 334 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -12,7 +12,7 @@
 追蹤台灣**主動式 ETF**（代號 `00xxxA`）每日持股變化的系統：
 每個交易日傍晚爬各投信官網的持股 → 算加減碼、成本價、規模／申贖 → 寫 JSON → 推上 GitHub → Cloudflare Pages 自動部署靜態網頁，同時發 Telegram 日報／週報／警示。
 
-- 網站：https://woody-etf-tracker.pages.dev （純靜態：`index.html` + `app.js` + `style.css`，沒有後端）
+- 網站：https://woody-etf-tracker.pages.dev （純靜態：`index.html` + 原生 ES Modules `js/` + `style.css`，無框架無建置）
 - Repo：https://github.com/WuminWu/woody-etf-tracker （公開 repo；本機目錄 `D:\Self_Tools\ETF_Tracker`）
 - 語言：Python 3.11+（爬蟲／分析）、PowerShell（排程）、原生 JS（前端，無框架無建置）
 - 使用者習慣：**全程繁體中文**；完成任務就 commit + push，commit message 用中文寫詳細（做了什麼、為什麼、怎麼驗證）；不 force push。
@@ -88,10 +88,13 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `onboard_etf.py` | 新 ETF 上線：用基準日持股一次建好 `data_*.json` 與成本價 |
 | `run_update.ps1` | ★本機每日主排程腳本（正式生效） |
 | `run_institutional.ps1` / `run_watchdog.ps1` / `register_task.ps1` / `setup_new_machine.ps1` / `run_hidden.vbs` | 晚間補抓、新鮮度看門狗、註冊排程、換機重建、隱藏啟動器 |
+| `run_scrapers.py` | 依投信來源分組並行跑全部爬蟲（先預熱 `tw_prices`、同投信串行防 WAF、跨投信 5 組並行） |
+| `export_latest_bundle.py` | 將 43 檔 `data_00*A.json` 聚合為單檔 `latest_bundle.json`（消滅前端 43 支 fetch） |
+| `health.py` | 全站與跨專案新鮮度總線 → `health.json`（看門狗 `check_data_freshness.py` 與前端異常點共用） |
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
-| `build_site.py` | 網站發布白名單 → `dist/`（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
-| `index.html` `app.js` `style.css` | 前端；`app.js` 約 2,000 行單檔 |
-| `tests/` | pytest（327 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `build_site.py` | 網站發布白名單 → `dist/`，並自動對 `style.css` 與 `js/main.js` 注入 content-hash 破快取（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
+| `index.html` `js/` `style.css` | 前端（原生 ES Modules：`js/main.js`、`js/core/*`、`js/modals/*`、`js/tabs/*`，非首頁分頁按需動態 `import()`） |
+| `tests/` | pytest（334 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -118,8 +121,8 @@ python -m pytest -q tests
 python tests/golden_master.py --mode wired --out $env:TEMP\now.json --sandbox $env:TEMP\sb
 python tests/cmp_snapshots.py tests/reference_snapshot.json $env:TEMP\now.json
 
-# 本機看網頁（launch.json 已設好 etf-tracker，port 8765）
-python -m http.server 8765 --directory D:\Self_Tools\ETF_Tracker
+# 本機看網頁（launch.json 已設好 etf-tracker，port 8760；避開 insider 8765／chips 8766／bias 8780）
+python -m http.server 8760 --directory D:\Self_Tools\ETF_Tracker
 # 模擬 Cloudflare 的發布內容
 python build_site.py; python -m http.server 8767 --directory dist
 
@@ -190,7 +193,7 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 4. 清算分配金額公告後，填進 `liquidations.json`：`{"00405A": 7.8}`（**每單位**實拿，分次分配填合計），commit + push。下市那年的最後一筆價格會改用它，網頁標「含清算」，下次排程生效。`scale_history/<代號>.json` 要留著（最後收盤價從那裡讀）。
 
 ### 5.2 改前端
-- 單檔 `app.js`，沒有建置步驟。**改了就要把 `index.html` 裡 `app.js?v=` 或 `style.css?v=` 加 1**，否則使用者瀏覽器吃舊快取。
+- 原生 ES Modules（`js/main.js`、`js/core/*`、`js/modals/*`、`js/tabs/*`），零建置步驟；`build_site.py` 建置 `dist/` 時會自動注入 content-hash 破快取（若 Cloudflare 尚未切到 `build_site.py`，改了仍請把 `index.html` 裡 `?v=` 加 1）。
 - 清單裡的股票代號一律用 `stockBtn(code)` 輸出，點了就會開個股頁（不必自己綁事件）。
 - 網頁 fetch 新檔案 → 同步加進 `build_site.py`（`tests/test_build_site.py` 會檢查）。
 - 驗證：起 `python -m http.server 8765`，桌面與 375px 手機都看過，檢查 console 無錯誤。

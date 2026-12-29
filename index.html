@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="style.css?v=39">
+    <link rel="stylesheet" href="style.css?v=40">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
 </head>
@@ -56,51 +56,70 @@
             <div id="ytd-status" class="visually-hidden" role="status"></div>
         </div>
 
-        <!-- Page Tabs -->
-        <div class="page-tabs fade-in-up" role="tablist" aria-label="功能分頁" focusgroup="tablist nomemory">
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-holdings" data-tab="holdings" aria-selected="true" focusgroupstart>
-                <i class="fa-solid fa-layer-group" aria-hidden="true"></i> 持股清單
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-cross" data-tab="cross" aria-selected="false">
-                <i class="fa-solid fa-code-compare" aria-hidden="true"></i> ETF持股交叉比對
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-search" data-tab="search" aria-selected="false">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 股票搜尋
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-screen" data-tab="screen" aria-selected="false">
-                <i class="fa-solid fa-filter" aria-hidden="true"></i> 選股
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-common" data-tab="common" aria-selected="false">
-                <i class="fa-solid fa-people-arrows" aria-hidden="true"></i> 共同加碼/減碼
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-digest" data-tab="digest" aria-selected="false">
-                <i class="fa-solid fa-newspaper" aria-hidden="true"></i> 每日分析
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-inst" data-tab="inst" aria-selected="false">
-                <i class="fa-solid fa-building-columns" aria-hidden="true"></i> 三大法人買賣超
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-trust" data-tab="trust" aria-selected="false">
-                <i class="fa-solid fa-percent" aria-hidden="true"></i> 投信持股
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-buyback" data-tab="buyback" aria-selected="false">
-                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 庫藏股
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-insider" data-tab="insider" aria-selected="false">
-                <i class="fa-solid fa-user-tie" aria-hidden="true"></i> 大股東申報
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-bigholder" data-tab="bigholder" aria-selected="false">
-                <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> 大量持股申報
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-mainforce" data-tab="mainforce" aria-selected="false">
-                <i class="fa-solid fa-magnet" aria-hidden="true"></i> 主力買賣超占比
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-chips" data-tab="chips" aria-selected="false">
-                <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 大戶籌碼
-            </button>
-            <button type="button" class="tab-btn" role="tab" id="tabbtn-bias" data-tab="bias" aria-selected="false">
-                <i class="fa-solid fa-chart-line" aria-hidden="true"></i> 乖離率與恐慌指數
-            </button>
-        </div>
+        <!-- Navigation: 4 大分類群組 + 全域快查／自選股 + 單行分頁列 -->
+        <nav class="nav-shell fade-in-up" aria-label="主導覽">
+            <div class="nav-top-row">
+                <div class="tab-groups" role="group" aria-label="功能分類">
+                    <button type="button" class="tab-group-btn active" data-group="etf" aria-pressed="true"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> 主動 ETF</button>
+                    <button type="button" class="tab-group-btn" data-group="research" aria-pressed="false"><i class="fa-solid fa-filter" aria-hidden="true"></i> 選股與個股</button>
+                    <button type="button" class="tab-group-btn" data-group="chips" aria-pressed="false"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> 籌碼與法人</button>
+                    <button type="button" class="tab-group-btn" data-group="events" aria-pressed="false"><i class="fa-solid fa-bolt" aria-hidden="true"></i> 事件與大盤</button>
+                    <button type="button" class="tab-group-all" id="tab-group-all" aria-pressed="false" title="展開顯示全部 14 個分頁">全部</button>
+                </div>
+                <div class="nav-tools">
+                    <button type="button" class="nav-tool-btn" id="open-quick-search" title="快速查個股或 ETF（快捷鍵 Ctrl+K 或 /）">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span>查個股</span> <kbd>Ctrl+K</kbd>
+                    </button>
+                    <button type="button" class="nav-tool-btn" id="open-watch-modal" title="管理本機自選股（僅存瀏覽器）">
+                        <i class="fa-solid fa-star" aria-hidden="true"></i> <span>自選</span><span id="watch-count"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="page-tabs" role="tablist" aria-label="功能分頁" focusgroup="tablist nomemory">
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-holdings" data-tab="holdings" aria-selected="true" focusgroupstart>
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i> 持股清單
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-cross" data-tab="cross" aria-selected="false">
+                    <i class="fa-solid fa-code-compare" aria-hidden="true"></i> ETF持股交叉比對
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-common" data-tab="common" aria-selected="false">
+                    <i class="fa-solid fa-people-arrows" aria-hidden="true"></i> 共同加碼/減碼
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-digest" data-tab="digest" aria-selected="false">
+                    <i class="fa-solid fa-newspaper" aria-hidden="true"></i> 每日分析
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-screen" data-tab="screen" aria-selected="false" hidden>
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i> 選股
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-search" data-tab="search" aria-selected="false" hidden>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 股票搜尋
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-inst" data-tab="inst" aria-selected="false" hidden>
+                    <i class="fa-solid fa-building-columns" aria-hidden="true"></i> 三大法人買賣超
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-trust" data-tab="trust" aria-selected="false" hidden>
+                    <i class="fa-solid fa-percent" aria-hidden="true"></i> 投信持股
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-mainforce" data-tab="mainforce" aria-selected="false" hidden>
+                    <i class="fa-solid fa-magnet" aria-hidden="true"></i> 主力買賣超占比
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-chips" data-tab="chips" aria-selected="false" hidden>
+                    <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 大戶籌碼
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-buyback" data-tab="buyback" aria-selected="false" hidden>
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 庫藏股
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-insider" data-tab="insider" aria-selected="false" hidden>
+                    <i class="fa-solid fa-user-tie" aria-hidden="true"></i> 大股東申報
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-bigholder" data-tab="bigholder" aria-selected="false" hidden>
+                    <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> 大量持股申報
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tabbtn-bias" data-tab="bias" aria-selected="false" hidden>
+                    <i class="fa-solid fa-chart-line" aria-hidden="true"></i> 乖離率與恐慌指數
+                </button>
+            </div>
+        </nav>
 
         <!-- Tab: Holdings -->
         <section class="dashboard-content fade-in-up delay-1" id="tab-holdings" role="tabpanel" aria-labelledby="tabbtn-holdings">
@@ -983,9 +1002,43 @@
         <img id="lightbox-img" src="manager_00981A.jpg" alt="00981A 經理人卡" loading="lazy">
     </dialog>
 
+    <!-- 全域快查個股／ETF（Ctrl+K 或 / 開啟） -->
+    <dialog id="quick-search-modal" class="modal-box quick-search-modal" aria-labelledby="qs-title" closedby="any">
+        <div class="modal-header">
+            <h1 id="qs-title"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 快速查個股 / ETF</h1>
+            <form method="dialog">
+                <button class="modal-close" aria-label="關閉"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        <div class="modal-body">
+            <input type="search" id="qs-input" class="qs-input" placeholder="輸入 4 碼股票代號、名稱或 ETF 代號（如 2330、台積電、00981A）…" autocomplete="off" autofocus>
+            <ul id="qs-list" class="qs-list" role="listbox" aria-label="快查結果"></ul>
+            <p class="inst-note" style="margin-top:0.6rem;">方向鍵選擇、Enter 開啟個股頁或 ETF 持股，Esc 關閉。</p>
+        </div>
+    </dialog>
+
+    <!-- 本機自選股管理（僅存瀏覽器 localStorage，不進公開 repo） -->
+    <dialog id="watch-modal" class="modal-box watch-modal" aria-labelledby="watch-title" closedby="any">
+        <div class="modal-header">
+            <h1 id="watch-title"><i class="fa-solid fa-star" style="color:#facc15;" aria-hidden="true"></i> 我的自選股</h1>
+            <form method="dialog">
+                <button class="modal-close" aria-label="關閉"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        <div class="modal-body">
+            <form id="watch-add-form" class="watch-add-form">
+                <input type="text" id="watch-add-input" class="inst-search" placeholder="輸入或貼上 4 碼代號（如 2330 2383 6669）…" autofocus>
+                <button type="submit" class="nav-tool-btn">加入</button>
+                <button type="button" class="nav-tool-btn" id="watch-clear-btn">清空</button>
+            </form>
+            <div id="watch-list-body"></div>
+            <p class="inst-note" style="margin-top:0.8rem;">自選清單只儲存在你的這台裝置瀏覽器內，全站任何分頁看到自選股代號時會以金色 ★ 標記。</p>
+        </div>
+    </dialog>
+
     <!-- 排序結果朗讀（螢幕閱讀器用，畫面上不顯示） -->
     <div id="sort-status" class="visually-hidden" role="status"></div>
 
-    <script src="app.js?v=98"></script>
+    <script type="module" src="js/main.js?v=1"></script>
 </body>
 </html>

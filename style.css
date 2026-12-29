@@ -1434,3 +1434,224 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
     #stock-modal .fl-now th, #stock-modal .fl-now td { padding: 0.35rem 0.14rem; font-size: 0.74rem; }
 }
 .inst-table td.fl-fund { white-space: normal; }
+
+/* ── Modern Web Guidance: 防止 modal 捲動穿透背景 ── */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* ── 4 大分類導覽列 + 全域查股／自選股工具列 ── */
+.nav-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1.4rem;
+}
+.nav-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+.tab-groups {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.tab-group-btn, .tab-group-all, .nav-tool-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.tab-group-btn:hover, .tab-group-all:hover, .nav-tool-btn:hover {
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.tab-group-btn.active, .tab-group-all.active {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: var(--text-primary);
+}
+.tab-group-all {
+    font-weight: 500;
+    font-size: 0.78rem;
+    padding: 0.36rem 0.7rem;
+    border-style: dashed;
+}
+.nav-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.nav-tool-btn kbd {
+    font-family: inherit;
+    font-size: 0.7rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 0.3rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--glass-border);
+    color: var(--text-secondary);
+}
+.nav-shell .page-tabs {
+    margin-bottom: 0;
+}
+.tab-btn[hidden] { display: none; }
+
+/* 跨專案／分頁資料落後橘點（由 health.json 驅動，正常時不顯示） */
+.is-stale::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 0 2px rgba(11, 15, 25, 0.9);
+}
+
+/* 自選股金色星標高亮 */
+button[data-stock].is-watched::before {
+    content: "★";
+    color: #facc15;
+    margin-right: 2px;
+    font-size: 0.9em;
+}
+.watch-toggle {
+    margin-left: 0.45rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    vertical-align: middle;
+}
+.watch-toggle:hover { color: var(--text-primary); border-color: rgba(250, 204, 21, 0.45); }
+.watch-toggle.active {
+    background: rgba(250, 204, 21, 0.16);
+    border-color: rgba(250, 204, 21, 0.6);
+    color: #fde047;
+}
+
+/* 全域快查與自選股 dialog */
+dialog.quick-search-modal, dialog.watch-modal {
+    width: min(560px, 100% - 2rem);
+}
+.qs-input {
+    width: 100%;
+    padding: 0.7rem 0.95rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.95rem;
+    outline: none;
+}
+.qs-input:focus { border-color: #60a5fa; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+.qs-list {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.qs-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.qs-item.active .qs-btn, .qs-btn:hover { background: rgba(59, 130, 246, 0.2); }
+.qs-code { font-weight: 700; color: #60a5fa; min-width: 4.2rem; font-variant-numeric: tabular-nums; }
+.qs-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-empty { padding: 1.5rem; text-align: center; color: var(--text-secondary); }
+
+.watch-add-form {
+    display: flex;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+}
+.watch-add-form .inst-search { flex: 1; min-width: 0; }
+.watch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+.watch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.1);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    font-size: 0.85rem;
+}
+.watch-del {
+    background: none;
+    border: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 0.15rem;
+}
+.watch-del:hover { color: #ef4444; }
+
+@media (max-width: 768px) {
+    .nav-shell {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        margin: 0 -1rem 1rem;
+        padding: 0.45rem 0.85rem;
+        background: rgba(11, 15, 25, 0.94);
+        backdrop-filter: blur(8px);
+        gap: 0.4rem;
+    }
+    .nav-shell .page-tabs {
+        position: static;
+        margin: 0;
+        padding: 0;
+        background: none;
+        backdrop-filter: none;
+    }
+    .tab-groups {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        max-width: 100%;
+    }
+    .tab-groups::-webkit-scrollbar { display: none; }
+    .nav-tool-btn kbd { display: none; }
+    .tab-group-btn, .tab-group-all, .nav-tool-btn { padding: 0.35rem 0.65rem; font-size: 0.78rem; }
+}

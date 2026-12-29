@@ -85,8 +85,8 @@ def test_score_by_hand():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="沒有 node")
 def test_page_score_matches_python():
-    js = read("app.js")
-    fn = re.search(r"    const scScore = .*?\n    };\n", js, re.S).group(0)
+    js = read(os.path.join("js", "tabs", "screen.js"))
+    fn = re.search(r"const scScore = .*?\n};\n", js, re.S).group(0)
     rows = fake_rows()
     picks = [[("bb", 0)], [("tr5", 4), ("bb", 0)], [("high", 2)], [("notCrowded", 3), ("liquid", 1), ("calm", 5)]]        # 三種比法都要有
     cases = [([(cond(i)[0], j) for i, j in p], first, h) for p in picks for first in ("", "2026-03-01") for h in (0, 1, 2)]
@@ -179,8 +179,8 @@ def test_committed_files_agree_with_the_code():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="沒有 node")
 def test_page_reads_new_and_old_links():
-    js = read("app.js")
-    block = js[js.index("    const scCond = id =>"):js.index("    // 一句話判讀")] + js[js.index("    const scParse = v =>"):js.index("    const scApplyRoute = v =>")]
+    js = read(os.path.join("js", "tabs", "screen.js"))
+    block = js[js.index("const scCond = id =>"):js.index("// 一句話判讀")] + js[js.index("const scParse = v =>"):js.index("export const scApplyRoute = v =>")]
     meta = json.loads(read("screener.json"))["conds"]
     links = {"bb.etf": "bb,etf", "bb.etf3": "bb,etf:3", "bb,etf:3": "bb,etf:3", "trUp:0.5": "trUp", "trUp:0.75,bb": "trUp:0.75,bb",
              "etf:1": "etf", "etf:99,bb": "bb", "xyz,<b>": "", "": ""}
@@ -192,7 +192,7 @@ def test_page_reads_new_and_old_links():
 
 
 def test_page_reads_only_columns_that_exist():
-    js = read("app.js")
+    js = read(os.path.join("js", "tabs", "screen.js"))
     part = js[js.index("const scRowEl"):js.index("const scRenderEach")]
     used = set(re.findall(r"\br\.(\w+)", part))
     assert used <= set(sc.ROW_COLS) | {"el", "bbLeft"}, used

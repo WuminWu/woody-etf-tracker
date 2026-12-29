@@ -20,11 +20,14 @@ def published():
 
 
 def page_references():
-    """app.js 的 fetch(...) 與 index.html 的 src/href（本站檔案）。動態路徑取目錄或前綴。"""
-    js = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
+    """js/**/*.js 的 fetch(...) 與 index.html 的 src/href（本站檔案）。動態路徑取目錄或前綴。"""
+    import glob
+    js_files = sorted(glob.glob(os.path.join(ROOT, "js", "**", "*.js"), recursive=True))
+    assert js_files, "找不到 js/**/*.js"
+    js = "\n".join(open(p, encoding="utf-8").read() for p in js_files)
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     refs = set()
-    for m in re.finditer(r"fetch\(\s*[`'\"]([^`'\"?$]*)", js):
+    for m in re.finditer(r"(?:fetch|fetchJson)\(\s*[`'\"]([^`'\"?$]*)", js):
         refs.add(m.group(1))
     digest = re.search(r"DIGEST_FILES\s*=\s*\{(.*?)\}", js, re.S).group(1)
     refs |= set(re.findall(r"'([\w.]+\.json)'", digest))

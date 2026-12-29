@@ -54,6 +54,12 @@ HISTORY = os.path.join(ROOT, "screener_history.json")
 CACHE = os.path.join(ROOT, "price_cache", "screener")
 CHIPS = "https://tw-big-holder-chips.pages.dev/data.js"
 INSIDER = "https://tw-insider-transfer.pages.dev/data.js"
+CHIPS_LOCAL = os.environ.get("CHIPS_LOCAL_JS") or os.path.join(
+    os.path.dirname(ROOT), "400張以上大戶籌碼觀察表", "site", "data.js")
+INSIDER_LOCAL = os.environ.get("INSIDER_LOCAL_JS") or os.path.join(
+    os.path.dirname(ROOT), "大股東申報交易", "ui", "data.js")
+SESSION_CACHE = os.path.join(CACHE, "session_data.pkl")
+FP_FILE = os.path.join(CACHE, "screener_fp.json")
 TWSE_INFO = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
 TPEX_INFO = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
 MIN_VALUE = 1e7                 # 近 20 日平均成交值（元）
@@ -130,22 +136,113 @@ def decode(t):
 
 
 # ── 讀資料 ──────────────────────────────────────────────────
-def remote(url, name):
-    """另外兩個專案的 data.js；抓不到就用上一份快取，都沒有回 None（對應條件就不列出）。"""
+def _parse_data_js(text):
+    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+
+
+def remote(url, name, local_path=None):
+    """另外兩個專案的 data.js：本機存在就優先讀本機檔（零外網流量、即時同步），
+    找不到（例如雲端備援機器）才走 HTTPS + ETag 條件請求，失敗沿用上一份快取。"""
     path = os.path.join(CACHE, name)
+    if local_path and os.path.exists(local_path):
+        try:
+            with open(local_path, encoding="utf-8") as f:
+                return _parse_data_js(f.read())
+        except (OSError, ValueError) as e:
+            print(f"  {name} 本機檔讀取失敗（{type(e).__name__}），改查遠端")
+    etag_path = path + ".etag"
+    headers = {}
+    if os.path.exists(etag_path) and os.path.exists(path):
+        try:
+            et = open(etag_path, encoding="utf-8").read().strip()
+            if et:
+                headers["If-None-Match"] = et
+        except OSError:
+            pass
     try:
-        r = requests.get(url, timeout=60)
+        r = requests.get(url, headers=headers, timeout=60)
+        if r.status_code == 304 and os.path.exists(path):
+            return bb._jload(path)
         r.raise_for_status()
         r.encoding = "utf-8"
-        t = r.text
-        d = json.loads(t[t.index("{"):t.rindex("}") + 1])
+        d = _parse_data_js(r.text)
         os.makedirs(CACHE, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False)
+        if r.headers.get("ETag"):
+            with open(etag_path, "w", encoding="utf-8") as f:
+                f.write(r.headers["ETag"])
         return d
     except (requests.RequestException, ValueError) as e:
         print(f"  {name} 抓取失敗（{type(e).__name__}），用上一份")
         return bb._jload(path)
+
+
+def _stat_sig(paths):
+    """將一組檔案路徑轉為穩定的 (rel, size, mtime_ns) 雜湊清單，用於跳過無變動重算。"""
+    items = []
+    for p in paths:
+        try:
+            st = os.stat(p)
+            items.append((os.path.relpath(p, ROOT).replace("\\", "/"), st.st_size, st.st_mtime_ns))
+        except OSError:
+            items.append((str(p), -1, -1))
+    return items
+
+
+def input_fingerprint(extra_paths=()):
+    """計算選股／個股頁所有上游輸入的指紋（不含網路呼叫，約 10ms）。"""
+    inst_files = sorted(glob.glob(os.path.join(ROOT, "institutional", "20*.json")))[-3:]
+    snap_files = sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json")))[-3:]
+    px_files = sorted(glob.glob(os.path.join(th.CACHE, "px_*.pkl")))[-1:]
+    rev_files = sorted(glob.glob(os.path.join(ROOT, "price_cache", "revenue", "*.json")))[-2:]
+    scan_dirs = sorted(glob.glob(os.path.join(th.CACHE, "scan_*")))[-1:]
+    core = [
+        os.path.join(ROOT, "buyback_history.json"),
+        os.path.join(ROOT, "trust_holding.json"),
+        os.path.join(ROOT, "stock_splits.json"),
+        os.path.join(ROOT, "etfs.json"),
+        os.path.join(ROOT, "screener_longtest.json"),
+        os.path.join(ROOT, "price_cache", "disposal.json"),
+        CHIPS_LOCAL,
+        INSIDER_LOCAL,
+    ]
+    payload = {
+        "ver": VER,
+        "core": _stat_sig(core + inst_files + snap_files + px_files + rev_files + scan_dirs + list(extra_paths)),
+        "inst_n": len(glob.glob(os.path.join(ROOT, "institutional", "20*.json"))),
+        "snap_n": len(glob.glob(os.path.join(ROOT, "snapshots", "20*.json"))),
+    }
+    raw = json.dumps(payload, sort_keys=True).encode("utf-8")
+    return f"{zlib.crc32(raw):08x}:{len(raw)}"
+
+
+def save_session_cache(fp, x, feats):
+    """將本次算好的 Data 與 features 暫存給緊接著跑的 stock_pages.py 共用，避免重算兩次。"""
+    try:
+        import pickle
+        os.makedirs(CACHE, exist_ok=True)
+        tmp = SESSION_CACHE + ".tmp"
+        with open(tmp, "wb") as f:
+            pickle.dump({"fp": fp, "x": x, "feats": feats}, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, SESSION_CACHE)
+    except Exception:
+        pass
+
+
+def load_session_cache(fp):
+    """若同指紋的 session 快取存在，直接取回 (x, feats)；否則回 None。"""
+    if not os.path.exists(SESSION_CACHE):
+        return None
+    try:
+        import pickle
+        with open(SESSION_CACHE, "rb") as f:
+            d = pickle.load(f)
+        if d.get("fp") == fp:
+            return d["x"], d["feats"]
+    except Exception:
+        pass
+    return None
 
 
 def load_inst():
@@ -341,7 +438,7 @@ class Data:
         self.buyback = {k: pd.DataFrame(t, index=self.days, columns=self.codes) for k, t in table.items()}
 
     def load_chips(self):
-        d = self.chips_raw = remote(CHIPS, "chips.json")
+        d = self.chips_raw = remote(CHIPS, "chips.json", CHIPS_LOCAL)
         self.chips = self.chips_chg = None
         if not d:
             return
@@ -355,7 +452,7 @@ class Data:
         self.chips, self.chips_chg = take(w), take(w - w.shift(4))
 
     def load_insider(self):
-        d = self.insider_raw = remote(INSIDER, "insider.json")
+        d = self.insider_raw = remote(INSIDER, "insider.json", INSIDER_LOCAL)
         self.insider = None
         if not d:
             return
@@ -521,16 +618,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="選股條件")
     ap.add_argument("--history", action="store_true", help="強制重算歷史樣本")
     ap.add_argument("--report", action="store_true", help="印每個條件單獨的歷史成績")
+    ap.add_argument("--if-changed", action="store_true", help="上游輸入無變動時直接略過（排程用）")
     a = ap.parse_args(argv)
     warnings.filterwarnings("ignore", category=RuntimeWarning)       # 全空的列取平均
     try:
         revenue.refresh()
         disposal.refresh()
+        fp = input_fingerprint()
+        if_changed = a.if_changed or os.environ.get("ETF_IF_CHANGED") == "1"
+        if if_changed and not a.history and not a.report and os.path.exists(OUT) and os.path.exists(HISTORY):
+            prev_fp = (bb._jload(FP_FILE) or {}).get("fp")
+            if prev_fp == fp:
+                print("選股：上游資料無變動，略過重算")
+                return 0
         x = Data()
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"選股資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
     feats = features(x)
+    save_session_cache(fp, x, feats)
     old = bb._jload(HISTORY) or {}
     need = [d for d in sample_days(x.days) if x.days.index(d) + 1 + HORIZONS[0] < len(x.days)]
     stale = old.get("ver") != VER or not old.get("rows") or old["rows"][-1][0] < need[-1]
@@ -548,6 +654,8 @@ def main(argv=None):
     if x.revenue and x.disposal is not None:                         # 「長期驗證過的組合」上線後的成績；資料不齊就不列，網頁只顯示回測
         out["live"] = screener_live.build(x, feats, sets, matcher, disposal.load()["rows"])
     changed = bb._write(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+    os.makedirs(CACHE, exist_ok=True)
+    bb._write(FP_FILE, json.dumps({"fp": fp, "date": x.last}))
     print(f"選股：{x.last}，{len(out['rows'])} 檔，{sum(c['from'] is not None for c in meta)} 個條件"
           f"（{'已更新' if changed else '無變動'}）；歷史樣本 {len(rows)} 週，到 {rows[-1][0]}{'，已重算' if stale or a.history else ''}")
     if a.report:
