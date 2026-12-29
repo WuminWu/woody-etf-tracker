@@ -1,0 +1,40 @@
+{
+ "source": "jpm",
+ "dataDate": "2026-12-29",
+ "netAsset": 4314968058,
+ "stockPct": 92.73,
+ "cashPct": 8.14,
+ "cashAmount": 351184857,
+ "futuresNotionalPct": 7.06,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "台指期貨",
+   "contracts": 39,
+   "weight": 7.06,
+   "month": "202701"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "name": "台指 27/01/20 39000 買權",
+   "contracts": -10,
+   "weight": -0.02,
+   "month": "202701"
+  },
+  {
+   "name": "台指 27/01/20 37000 買權",
+   "contracts": -20,
+   "weight": -0.06,
+   "month": "202701"
+  },
+  {
+   "name": "台指 27/01/20 38100 買權",
+   "contracts": -480,
+   "weight": -1.1,
+   "month": "202701"
+  }
+ ],
+ "optionsPct": -1.18
+}
