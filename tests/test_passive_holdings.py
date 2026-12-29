@@ -4,7 +4,6 @@ import json
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
-from types import SimpleNamespace
 
 import pytest
 
@@ -198,24 +197,6 @@ def test_report_institutional_ready(tmp_path, monkeypatch):
     assert not ok and "tpex_stk" in why
     p.write_text(json.dumps({"parts": sorted(nr.REQUIRED_PARTS)}), encoding="utf-8")
     assert nr.institutional_ready("2026-12-17")[0]
-
-
-def test_report_waits_for_final_trust(tmp_path, monkeypatch, capsys):
-    """當天投信還是初版就不發（2026-12-28 瑞昱：初版 -373 張、定版 -173 張）。"""
-    import non_active_report as nr
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(nr, "other_waits", lambda d: [])
-    (tmp_path / "institutional").mkdir()
-    p = tmp_path / "institutional" / "2026-12-28.json"
-    day = {"parts": sorted(nr.REQUIRED_PARTS), "revised": {"twse": "2026-12-28 19:31"}}   # 只有上市定版
-    p.write_text(json.dumps(day), encoding="utf-8")
-    assert not nr.trust_final("2026-12-28")
-    args = SimpleNamespace(date=None, force=False, dry_run=False, web_only=False)
-    assert nr.send_today(args, {"sent": {}}, datetime(2026, 12, 28, 19, 0, tzinfo=nr.TPE)) == 0
-    assert "初版" in capsys.readouterr().out and not os.path.exists(nr.WEB_FILE)
-    day["revised"]["tpex"] = "2026-12-28 19:31"
-    p.write_text(json.dumps(day), encoding="utf-8")
-    assert nr.trust_final("2026-12-28")
 
 
 def test_report_save_web_merges_and_sorts(tmp_path):

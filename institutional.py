@@ -25,16 +25,16 @@ institutional.py — 每日三大法人買賣超（現貨：總金額＋個股�
 各部分分開抓：還沒公布的部分（期交所約 15:00、證交所個股約 16:30、融資融券較晚）留給下一輪（run_update.ps1 每 30 分鐘）補，
 預設檢查最近 5 個交易日，電腦沒開的日子會自動補上。
 
-★ 傍晚第一次抓到的三大法人是「初版」，之後官方會補（幾乎都是投信，買進、賣出金額只增不減）。
+★ 傍晚的三大法人是「初版」，之後官方會補（幾乎都是投信，買進、賣出金額只增不減）。
 推測原因：投信透過本國綜合交易帳戶下單，券商要到當天 18:00 才申報完分配，分配前認不出是投信。
-所以「總額＋個股」抓到後還要回頭核對：當天 REVISE_HOUR 起每一輪排程都核對、LATE_HOUR 後再一次，
-之後最近 RECHECK_DAYS 個交易日每天一次，有差就覆蓋。看到個股投信被更新的時間記在當天檔案的
-revised（{"twse": 時間, "tpex": 時間}；兩邊都有＝定版，non_active_report.py 等它才發）。
+所以當天 FETCH_HOUR（21:00）前整天都不抓（不建當天檔案，讀的人自然沿用前一天）。
+抓到後仍要回頭核對：當天 LATE_HOUR 後一次、之後最近 RECHECK_DAYS 個交易日每天一次，有差就覆蓋。
+個股投信在抓到後又被更新的話，時間記在當天檔案的 revised（代表那天抓的時間還不夠晚）。
 上次核對時間記在 logs/institutional_checked.json（不進 git）。期貨、融資融券不重抓。
 
 用法：
     python institutional.py                 # 最近 5 個交易日缺的補齊＋核對更正
-    python institutional.py --date 2026-11-13
+    python institutional.py --date 2026-11-13   # 指定日期不受 FETCH_HOUR 限制
     python institutional.py --backfill 30   # 回補最近 30 個交易日
     python institutional.py --since 2026-12-01 --recheck   # 這段期間全部重新核對官方現值
 """
@@ -58,8 +58,8 @@ PARTS = ("twse_sum", "tpex_sum", "twse_stk", "tpex_stk", "futures", "closes", "t
 PAUSE = 2.5          # 證交所連續請求太快會被擋，每次請求間隔
 STATE = os.path.join(ROOT, "logs", "institutional_checked.json")   # {資料日: 上次抓／核對個股的時間}
 RECHECK_DAYS = 3     # 官方更正只回頭追最近幾個交易日
-REVISE_HOUR = 18     # 當天這個時間起每輪都核對（綜合帳戶分配 18:00 截止，定版在這之後）
-LATE_HOUR = 22       # 當天這個時間後最後核對一次（run_institutional.ps1 22:15 那輪）
+FETCH_HOUR = 21      # 當天這個時間後才抓（傍晚的投信是初版；run_update.ps1 21:00 那輪）
+LATE_HOUR = 22       # 當天這個時間後再核對一次（run_institutional.ps1 22:15 那輪）
 MARKETS = ("twse", "tpex")   # 個股列的 mkt 欄 0／1
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -301,14 +301,11 @@ def mark_checked(ds, now=None):
 
 
 def recheck_due(ds, last, now):
-    """ds 這天該不該再跟官方核對。last＝上次時間（沒有給空字串）。
-    過去的日子每天一次；當天 REVISE_HOUR 起每次都核對，LATE_HOUR 之後只再一次。"""
+    """ds 這天該不該再跟官方核對：過去的日子每天一次；當天要等 LATE_HOUR 之後。last＝上次時間（沒有給空字串）。"""
     today = f"{now:%Y-%m-%d}"
     if ds < today:
         return last < today
-    if now.hour >= LATE_HOUR:
-        return last < f"{ds} {LATE_HOUR:02d}:00"
-    return now.hour >= REVISE_HOUR
+    return now.hour >= LATE_HOUR and last < f"{ds} {LATE_HOUR:02d}:00"
 
 
 def apply_revision(day, fetched, closes):
@@ -495,10 +492,11 @@ def rebuild_index():
     return len(items)
 
 
-def recent_trading_days(n, today=None):
-    d = today or date.today()
-    if d == date.today() and datetime.now().hour < 14:
-        d -= timedelta(days=1)     # 收盤前今天不會有資料
+def recent_trading_days(n, now=None):
+    now = now or datetime.now()
+    d = now.date()
+    if now.hour < FETCH_HOUR:
+        d -= timedelta(days=1)     # 這個時間前今天的數字還沒定版，不抓
     days = []
     while len(days) < n:
         if tw_calendar.is_trading_day(d):

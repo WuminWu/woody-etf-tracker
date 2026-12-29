@@ -38,13 +38,21 @@ def _official(trust=-334700):
     ("2026-12-21", "", 18, True),                    # 過去的日子沒核對過
     ("2026-12-21", "2026-12-21 22:15", 18, True),    # 昨晚核對過，今天再一次
     ("2026-12-21", "2026-12-22 18:00", 21, False),   # 今天核對過就不重複
-    ("2026-12-22", "2026-12-22 14:30", 17, False),   # 當天 18:00 前不核對
-    ("2026-12-22", "2026-12-22 18:17", 21, True),    # 18:00 起每輪核對，等官方定版
+    ("2026-12-22", "2026-12-22 21:01", 21, False),   # 當天 22:00 前不核對
     ("2026-12-22", "2026-12-22 18:17", 22, True),
     ("2026-12-22", "2026-12-22 22:15", 23, False),
 ])
 def test_recheck_due(ds, last, hour, due):
     assert I.recheck_due(ds, last, datetime(2026, 12, 22, hour, 30)) is due
+
+
+@pytest.mark.parametrize("hour, newest", [
+    (18, date(2026, 12, 21)),     # 傍晚的投信是初版：當天不抓
+    (20, date(2026, 12, 21)),
+    (21, date(2026, 12, 22)),     # 21:00 那輪起才抓當天
+])
+def test_today_only_after_fetch_hour(hour, newest):
+    assert I.recent_trading_days(2, datetime(2026, 12, 22, hour, 1))[0] == newest
 
 
 def test_apply_revision_overwrites_changed_values():
