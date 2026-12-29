@@ -56,5 +56,6 @@ def test_failed_send_is_retried_and_preview_never_sends(tmp_path, monkeypatch):
 
 def test_scheduler_runs_it_after_stock_pages_and_keeps_the_marker():
     daily = open(os.path.join(ROOT, "run_update.ps1"), encoding="utf-8-sig").read()
-    assert daily.index('"sitca_funds.py"') < daily.index('"stock_pages.py"') < daily.index('"sitca_digest.py"')
+    assert daily.index('"sitca_funds.py"') < daily.index('"screener.py"') < daily.index('"sitca_digest.py"')
+    assert "--with-stock-pages" in daily
     assert "git add last_sitca_digest.txt" in daily

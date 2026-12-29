@@ -124,7 +124,9 @@ def test_every_tab_uses_the_same_link():
 
 def test_schedulers_run_and_commit_it():
     daily, late = read("run_update.ps1"), read("run_institutional.ps1")
-    assert daily.index('"screener.py"') < daily.index('"stock_pages.py"')
-    assert late.index("screener.py 2>&1") < late.index("stock_pages.py 2>&1") < late.index("screener_alert.py 2>&1")
+    assert '"screener.py"' in daily and "--with-stock-pages" in daily
+    assert daily.index('"bigholder_export.py"') < daily.index('"screener.py"')
+    assert daily.index('"chip_export.py"') < daily.index('"screener.py"')
+    assert late.index("screener.py --with-stock-pages") < late.index("screener_alert.py 2>&1")
     assert "git add stock/" in daily and '"stock/"' in late
     assert len(glob.glob(os.path.join(ROOT, "stock", "*.json"))) == 101

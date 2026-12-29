@@ -194,18 +194,35 @@ def main(argv):
         start = date.fromisoformat(base) - timedelta(days=LOOKBACK)
     known = {(c, d) for c, v in actions.items() for d in v}          # 有明細要抓的來源，抓過的不重抓
 
-    sources = [("上市除權", lambda: twse_rights(start, today, known)), ("上櫃除權", lambda: tpex_rights(start, today)),
-               ("上市面額", lambda: twse_par(start, today)), ("上櫃面額", lambda: tpex_par(start, today)),
-               ("上市減資", lambda: twse_reduction(start, today, known)),
-               ("上櫃減資", lambda: tpex_reduction(start, today)), ("海外分割", lambda: overseas(start, today)),
-               ("ETF 除息", lambda: performance.refresh_div(today) or [])]          # 只更新 performance.json，不進倍數表
+    from concurrent.futures import ThreadPoolExecutor
+
+    # 依網域分組並行：證交所串行一組（保留 DELAY 防封）、櫃買一組、海外 yfinance 一組、除息一組
+    groups = [
+        [("上市除權", lambda: twse_rights(start, today, known)),
+         ("上市面額", lambda: twse_par(start, today)),
+         ("上市減資", lambda: twse_reduction(start, today, known))],
+        [("上櫃除權", lambda: tpex_rights(start, today)),
+         ("上櫃面額", lambda: tpex_par(start, today)),
+         ("上櫃減資", lambda: tpex_reduction(start, today))],
+        [("海外分割", lambda: overseas(start, today))],
+        [("ETF 除息", lambda: performance.refresh_div(today) or [])],
+    ]
+
+    def _run_group(items):
+        g_found, g_failed = [], []
+        for name, fetch in items:
+            try:
+                g_found.extend(fetch() or [])
+            except Exception as e:                  # 一個來源掛掉不影響其他；下一輪重試
+                print(f"{name} 抓取失敗：{type(e).__name__}: {e}")
+                g_failed.append(name)
+        return g_found, g_failed
+
     failed, changed = [], []
-    for name, fetch in sources:
-        try:
-            changed += merge(actions, fetch(), today.isoformat())
-        except Exception as e:                      # 一個來源掛掉不影響其他；下一輪重試
-            print(f"{name} 抓取失敗：{type(e).__name__}: {e}")
-            failed.append(name)
+    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+        for g_found, g_failed in pool.map(_run_group, groups):
+            changed += merge(actions, g_found, today.isoformat())
+            failed += g_failed
 
     if changed:
         save(actions)

@@ -1,5 +1,6 @@
 // js/tabs/inst.js — 三大法人買賣超、大盤融資融券與期貨留倉（institutional/*.json）
 import { instAmt, instCell, instEsc, instNum, instYi, stockBtn } from '../core/fmt.js';
+import { hasWatch, onWatchChange, syncDom } from '../core/watchlist.js';
 
 const INST_PARTIES = [['foreign', '外資'], ['trust', '投信'], ['dealer', '自營商']];
 const INST_MAIN_FUT = ['臺股期貨', '小型臺指期貨', '微型臺指期貨'];
@@ -150,11 +151,13 @@ const instRenderStocks = day => {
         return;
     }
     const noEtf = document.getElementById('inst-no-etf').checked;
+    const watchOnly = document.getElementById('inst-watch')?.checked || false;
     const q = document.getElementById('inst-stock-search').value.trim().toLowerCase();
     const rows = [];
     st.rows.forEach(([code, name, mkt, close, f, t, d]) => {
         if (instMkt !== 'all' && String(mkt) !== instMkt) return;
         if (noEtf && code.startsWith('00')) return;
+        if (watchOnly && !hasWatch(code)) return;
         if (q && !code.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) return;
         const sh = instParty === 'total' ? f + t + d : instParty === 'foreign' ? f : instParty === 'trust' ? t : d;
         if (!sh) return;
@@ -179,6 +182,7 @@ const instRenderStocks = day => {
     sellBody.innerHTML = sells.slice(0, instLimit).map(tr).join('') || empty;
     if (badge) badge.textContent = `買超 ${buys.length} 檔／賣超 ${sells.length} 檔`;
     more.style.display = (buys.length > instLimit || sells.length > instLimit) ? '' : 'none';
+    syncDom();
 };
 
 const instRenderTrend = () => {
@@ -263,7 +267,9 @@ export function initInst() {
     instSeg('inst-mkt-seg', 'mkt', v => { instMkt = v; });
     const instRerenderStocks = () => { if (instDate) instLoadDay(instDate).then(instRenderStocks); };
     document.getElementById('inst-no-etf')?.addEventListener('change', () => { instLimit = 30; instRerenderStocks(); });
+    document.getElementById('inst-watch')?.addEventListener('change', () => { instLimit = 30; instRerenderStocks(); });
     document.getElementById('inst-stock-search')?.addEventListener('input', () => { instLimit = 30; instRerenderStocks(); });
+    onWatchChange(() => { if (instDate) instRerenderStocks(); });
     document.getElementById('inst-more')?.addEventListener('click', () => { instLimit += 30; instRerenderStocks(); });
     document.getElementById('inst-fut-all')?.addEventListener('change', instRenderDay);
     document.getElementById('inst-trend-more')?.addEventListener('click', () => { instTrendLimit += 60; instRenderTrend(); });

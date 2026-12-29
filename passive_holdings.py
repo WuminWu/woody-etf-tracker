@@ -117,7 +117,7 @@ def _is_stock(code):
 
 
 def _http(url, headers=None, data=None, timeout=30, retries=2):
-    """GET／POST，暫時性錯誤（逾時、5xx、斷線）重試；其餘錯誤直接丟。"""
+    """GET／POST，暫時性錯誤（逾時、5xx、斷線）重試；遇 SSL 憑證鏈異常時改用 requests+certifi 驗證重試。"""
     h = {"User-Agent": UA}
     h.update(headers or {})
     last = None
@@ -132,6 +132,18 @@ def _http(url, headers=None, data=None, timeout=30, retries=2):
             last = e
         except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
             last = e
+            # Windows OpenSSL 遇投信（如復華）中繼憑證鏈異常時，嘗試以 requests + certifi 完整驗證重試
+            if "CERTIFICATE_VERIFY_FAILED" in str(e):
+                try:
+                    import certifi
+                    import requests
+                    resp = (requests.post(url, data=data, headers=h, timeout=timeout, verify=certifi.where())
+                            if data is not None
+                            else requests.get(url, headers=h, timeout=timeout, verify=certifi.where()))
+                    resp.raise_for_status()
+                    return resp.content
+                except Exception as re_err:
+                    last = re_err
         if i < retries:
             time.sleep(3 * (i + 1))
     raise last

@@ -25,7 +25,16 @@ _last_send_ts = 0.0
 # ETF_NO_TELEGRAM=1 → 一律不發、只印出（backup_dry_run.py 試跑用）。
 # 光拿掉 TELEGRAM_* 環境變數不夠：爬蟲一開頭就 load_dotenv(.env)，本機試跑會把 token 讀回來、真的發出去。
 NO_TELEGRAM_ENV = "ETF_NO_TELEGRAM"
-_MIN_SEND_GAP = 4.0   # 每則至少間隔（秒）＝15 則/分，安全低於 Telegram 約 20 則/分上限
+_MIN_SEND_GAP = 4.0       # 舊常數（供測試覆寫；未覆寫時改依私聊／群組動態決定）
+_PRIVATE_SEND_GAP = 1.2   # 私聊安全間隔（秒）；43 檔單檔通知由 ~180s 降至 ~55s，429 照舊退避重試
+_GROUP_SEND_GAP = 3.5     # 群組／頻道安全間隔（秒）≈17 則/分，低於 20 則/分上限
+
+
+def _send_gap(chat):
+    """依聊天室類型選最小發送間隔；測試若明確改寫 _MIN_SEND_GAP 則優先沿用。"""
+    if _MIN_SEND_GAP != 4.0:
+        return _MIN_SEND_GAP
+    return _GROUP_SEND_GAP if str(chat).strip().startswith("-") else _PRIVATE_SEND_GAP
 
 
 def _split_message(message, limit=3900):
@@ -86,7 +95,7 @@ def _send_one(message, silent=False):
     payload = urllib.parse.urlencode(fields).encode()
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     for attempt in range(4):
-        gap = _MIN_SEND_GAP - (_time.time() - _last_send_ts)
+        gap = _send_gap(chat) - (_time.time() - _last_send_ts)
         if gap > 0:
             _time.sleep(gap)
         try:

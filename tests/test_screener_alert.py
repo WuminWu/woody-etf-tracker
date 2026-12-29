@@ -164,4 +164,5 @@ def test_watch_list_stays_private():
         text = open(os.path.join(ROOT, f), encoding="utf-8-sig").read()
         assert not [x for x in text.splitlines() if name in x and not x.lstrip().startswith("#")], f
     late = open(os.path.join(ROOT, "run_institutional.ps1"), encoding="utf-8-sig").read()
-    assert late.index("screener.py 2>&1") < late.index("git add $paths 2>&1", late.index("screener.py 2>&1")) < late.index("screener_alert.py 2>&1")
+    sc_pos = late.index("screener.py --with-stock-pages")
+    assert sc_pos < late.index("git add $paths 2>&1", sc_pos) < late.index("screener_alert.py 2>&1")

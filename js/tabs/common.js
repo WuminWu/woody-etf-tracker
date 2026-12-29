@@ -2,10 +2,12 @@
 import { loadLatestBundle, loadManifest } from '../core/api.js';
 import { fmt, stockBtn } from '../core/fmt.js';
 import { app } from '../core/state.js';
+import { hasWatch, onWatchChange, syncDom } from '../core/watchlist.js';
 
 let initialized = false;
 let commonLoaded = false;
 let commonCurrentDate = 'latest';
+let lastCommonData = null;
 
 const classifyAction = (curr, prev) => {
     prev = prev ?? 0;
@@ -124,6 +126,23 @@ const refreshCommonDatePicker = () => {
     });
 };
 
+const renderCommonAll = () => {
+    if (!lastCommonData) return;
+    const watchOnly = document.getElementById('common-watch')?.checked || false;
+    const keep = r => !watchOnly || hasWatch(r.code);
+    const addRows = lastCommonData.addRows.filter(keep);
+    const reduceRows = lastCommonData.reduceRows.filter(keep);
+    const addAmountRows = lastCommonData.addAmountRows.filter(keep);
+    const reduceAmountRows = lastCommonData.reduceAmountRows.filter(keep);
+    renderCommonRows(addRows, 'common-add-body', 'linear-gradient(135deg,#ef4444,#b91c1c)');
+    renderCommonRows(reduceRows, 'common-reduce-body', 'linear-gradient(135deg,#22c55e,#15803d)');
+    renderAmountTable(addAmountRows, 'common-amount-add-body', 'add');
+    renderAmountTable(reduceAmountRows, 'common-amount-reduce-body', 'reduce');
+    const badge = document.getElementById('common-badge');
+    if (badge) badge.textContent = `加碼 ${addRows.length} 檔 / 減碼 ${reduceRows.length} 檔`;
+    syncDom();
+};
+
 export function initCommon() {
     if (initialized) return;
     initialized = true;
@@ -132,6 +151,8 @@ export function initCommon() {
         commonCurrentDate = e.target.value;
         loadCommonActions(true);
     });
+    document.getElementById('common-watch')?.addEventListener('change', renderCommonAll);
+    onWatchChange(renderCommonAll);
     refreshCommonDatePicker();
 }
 
@@ -195,20 +216,12 @@ export function loadCommonActions(force = false) {
         const reduceRows = Array.from(reduceMap.values())
             .filter(s => s.etfs.length >= 2)
             .sort((a, b) => b.etfs.length - a.etfs.length || a.code.localeCompare(b.code));
-
-        renderCommonRows(addRows, 'common-add-body', 'linear-gradient(135deg,#ef4444,#b91c1c)');
-        renderCommonRows(reduceRows, 'common-reduce-body', 'linear-gradient(135deg,#22c55e,#15803d)');
-
         const addAmountRows = Array.from(amountMap.values())
             .filter(r => r.addAmount > 0).sort((a, b) => b.addAmount - a.addAmount);
-        renderAmountTable(addAmountRows, 'common-amount-add-body', 'add');
-
         const reduceAmountRows = Array.from(amountMap.values())
             .filter(r => r.reduceAmount < 0).sort((a, b) => a.reduceAmount - b.reduceAmount);
-        renderAmountTable(reduceAmountRows, 'common-amount-reduce-body', 'reduce');
-
-        const badge = document.getElementById('common-badge');
-        if (badge) badge.textContent = `加碼 ${addRows.length} 檔 / 減碼 ${reduceRows.length} 檔`;
+        lastCommonData = { addRows, reduceRows, addAmountRows, reduceAmountRows };
+        renderCommonAll();
         const elUpd = document.getElementById('common-update-time');
         if (elUpd) {
             if (commonCurrentDate === 'latest') {

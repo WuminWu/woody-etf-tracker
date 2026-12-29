@@ -5,7 +5,7 @@ import {
 import { app } from '../core/state.js';
 
 let initialized = false;
-let scData = null, scHist = null, scSort = 'value', scDir = -1, scLimit = 30, scH = 1, scMkt = 'all';
+let scData = null, scHist = null, scHistPromise = null, scSort = 'value', scDir = -1, scLimit = 30, scH = 1, scMkt = 'all';
 let scSel = new Set();
 const scThr = {};
 let scRoute = null;
@@ -159,12 +159,39 @@ const scRenderLong = () => {
         </details>`;
 };
 
+const ensureScreenHistory = () => {
+    if (scHist || !scData) return Promise.resolve(scHist);
+    if (scHistPromise) return scHistPromise;
+    const json = r => (r.ok ? r.json() : Promise.reject(new Error(r.status)));
+    scHistPromise = fetch('screener_history.json', { cache: 'no-cache' }).then(json)
+        .then(h => {
+            if (h.ver !== scData.ver) throw new Error('ver');
+            scHist = h;
+            scRenderEach();
+            return scHist;
+        }).catch(() => {
+            scHist = false;
+            scHistPromise = null;
+            const el = document.getElementById('sc-each');
+            if (el) el.innerHTML = '<p class="inst-note">歷史樣本載入失敗，請稍後再試。</p>';
+            return false;
+        }).finally(() => {
+            scRenderRecord();
+        });
+    return scHistPromise;
+};
+
 const scRenderRecord = () => {
     const box = document.getElementById('sc-stats'), text = document.getElementById('sc-verdict');
     text.className = 'bb-lead';
     box.hidden = true;
     if (!scSel.size) { text.textContent = '勾選上面的條件，這裡會算出「過去一年每週都照這組條件選，之後表現如何」。'; return; }
-    if (!scHist) { text.textContent = scHist === false ? '歷史樣本載入失敗，請稍後再試。' : '歷史樣本載入中...'; return; }
+    if (!scHist) {
+        if (scHist === false) { text.textContent = '歷史樣本載入失敗，請稍後再試。'; return; }
+        text.textContent = '歷史樣本載入中...';
+        ensureScreenHistory();
+        return;
+    }
     const days = scHist.horizons[scH];
     const { s, kind, line } = scJudge([...scSel].map(id => [scCond(id), scThr[id]]));
     scTried.add([...scSel].sort().map(id => `${id}:${scThr[id]}`).join());
@@ -351,6 +378,9 @@ export function initScreen() {
         const b = e.target.closest('button');
         if (b?.dataset.bb) app.jumpBuybackHist(b.dataset.bb);
     });
+    document.getElementById('sc-each-details')?.addEventListener('toggle', e => {
+        if (e.target.open) ensureScreenHistory();
+    });
 
     app.applyScreenRoute = scApplyRoute;
     app.getScreenToken = getScreenToken;
@@ -378,14 +408,8 @@ export function loadScreen() {
         if (scLong) scRenderLong();
         else fetch('screener_longtest.json', { cache: 'no-cache' }).then(json).then(l => { scLong = l; scRenderLong(); }).catch(() => {});
         app.writeRoute();
-        if (scHist) return;
-        fetch('screener_history.json', { cache: 'no-cache' }).then(json)
-            .then(h => {
-                if (h.ver !== scData.ver) throw new Error('ver');
-                scHist = h;
-                scRenderEach();
-            }).catch(() => { scHist = false; document.getElementById('sc-each').innerHTML = '<p class="inst-note">歷史樣本載入失敗，請稍後再試。</p>'; })
-            .finally(scRenderRecord);
+        // 按需懶載：僅在已勾選條件（含 #tab=screen&sc=... 帶條件進入）或已展開「單獨成績」時才抓 2.2 MB 歷史樣本
+        if (scSel.size || document.getElementById('sc-each-details')?.open) ensureScreenHistory();
     }).catch(() => {
         document.getElementById('sc-badge').textContent = '無資料';
         document.getElementById('sc-update-time').textContent = '載入失敗，請稍後再試。';

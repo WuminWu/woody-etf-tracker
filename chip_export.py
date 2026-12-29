@@ -19,6 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "chip.json")
+MARKET_OUT = os.path.join(ROOT, "price_cache", "chip_market.json")
 SOURCE = os.environ.get("CHIP_DIR") or os.path.join(os.path.dirname(ROOT), "主力買賣超流通股占比")
 
 
@@ -32,6 +33,38 @@ def check(data):
     return data
 
 
+def _write_if_changed(path, text):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            if fh.read() == text:
+                return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+    return True
+
+
+def _export_market(script):
+    """額外匯出全市場 ~1,900 檔主力吃貨%（不進 git，只存本機 price_cache 供個股頁讀取）。"""
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", script, "--market"],
+                           capture_output=True, encoding="utf-8", timeout=90)
+        if r.returncode:
+            return
+        data = json.loads(r.stdout)
+        if not (data.get("date") and isinstance(data.get("stocks"), dict) and len(data["stocks"]) >= 500):
+            return
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        if _write_if_changed(MARKET_OUT, text):
+            print(f"  主力買賣超全市場快取：已更新 {len(data['stocks'])} 檔（{data['date']}）")
+    except Exception as e:
+        print(f"  主力買賣超全市場快取：略過（{type(e).__name__}: {e}）")
+
+
 def main():
     script = os.path.join(SOURCE, "web_export.py")
     if not os.path.exists(script):
@@ -42,21 +75,14 @@ def main():
     if r.returncode:
         print(f"  主力買賣超占比：來源匯出失敗，保留現有的 chip.json\n{r.stderr[-1000:]}")
         return 1
-    text = json.dumps(check(json.loads(r.stdout)), ensure_ascii=False, separators=(",", ":"))
-
-    try:
-        with open(OUT, encoding="utf-8") as fh:
-            old = fh.read()
-    except OSError:
-        old = None
-    if text == old:
+    parsed = check(json.loads(r.stdout))
+    text = json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
+    changed = _write_if_changed(OUT, text)
+    if changed:
+        print(f"  主力買賣超占比：已更新到 {parsed['date']}")
+    else:
         print("  主力買賣超占比：沒有變化")
-        return 0
-    tmp = OUT + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
-    os.replace(tmp, OUT)
-    print(f"  主力買賣超占比：已更新到 {json.loads(text)['date']}")
+    _export_market(script)
     return 0
 
 

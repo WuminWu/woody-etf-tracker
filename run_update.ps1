@@ -313,11 +313,10 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
     "institutional.py",  # 三大法人買賣超（現貨總額＋個股）與期貨留倉；未公布的部分下一輪補，最近 5 個交易日缺的自動補齊
     "buyback.py",        # 庫藏股：公開資訊觀測站的今年＋去年案件 → 歷史資料庫與「正在實施」清單（現價讀 institutional/，要排在它後面）
     "sitca_funds.py",    # 一般基金每月前十大持股（公會）→ sitca_funds.json；有新月份才抓，給 stock_pages.py 用
-    "screener.py",       # 選股：全市場每檔股票符合哪些條件（讀三大法人、快照、庫藏股，排在它們後面；股價用昨晚的快取接上今天官方收盤）
-    "stock_pages.py",    # 個股頁：每檔股票的 ETF、法人、大戶、庫藏股、申報（和 screener.py 共用算法，排在它後面）
+    "bigholder_export.py",   # 網頁「大量持股申報」：移到個股頁之前，讓當輪個股頁立即吃到最新申報
+    "chip_export.py",        # 網頁「主力買賣超占比」：產出 chip.json＋本機全市場快取，移到個股頁之前
+    "screener.py",       # 選股＋個股頁同行程執行（--with-stock-pages，免寫 248 MB pickle，省時省碟）
     "sitca_digest.py",   # 公會有新月份才發一則 Telegram：一般基金加碼／減碼最多的股票（要讀 stock/，排在它後面）
-    "bigholder_export.py",   # 網頁「大量持股申報」：讀本機 top10_shareholders 專案的資料庫轉成 bigholder.json（不連網；讀不到就保留舊檔；收盤價讀 institutional/，要排在它後面）
-    "chip_export.py",        # 網頁「主力買賣超占比」：讀本機另一個專案（20:00 開始抓，約 20:10 出報表）算好的排名 → chip.json（不連網；找不到就保留舊檔）
     "passive_holdings.py",   # 規模 >= 500 億的被動式台股 ETF 每日持股存檔（passive_snapshots/）；已存的不重抓，缺的下一輪補
     "passive_rebalance.py",  # 被動 ETF 換股紀錄：官方公告（臺灣指數公司、臺灣證交所×富時）＋從每日持股偵測實際換股，存 passive_rebalances.json；有新公告發 Telegram
     "passive_aum_watch.py",  # 每天檢查有沒有新的被動 ETF 規模突破 500 億（一天只真的檢查一次；新的才發 Telegram）
@@ -328,7 +327,8 @@ $scripts = @("sync_tw_holidays.py", "sync_corp_actions.py") + $etfScripts + @(
 )
 
 # 逾時（秒）：歷史最長——爬蟲 97、送通知 146、週報 98。送通知被砍也安全（佇列每送一則就存檔）
-$stepTimeout = @{ "send_queued_notifications.py" = 480; "daily_digest.py" = 300; "weekly_digest.py" = 300; "passive_holdings.py" = 420 }
+$stepTimeout = @{ "send_queued_notifications.py" = 480; "daily_digest.py" = 300; "weekly_digest.py" = 300; "passive_holdings.py" = 420; "screener.py" = 300 }
+$stepArgs = @{ "screener.py" = @("screener.py", "--with-stock-pages") }
 $defaultTimeout = 240
 # 爬蟲階段的時間預算：開跑 18 分鐘後剩下的爬蟲留給下一輪（30 分鐘後），
 # 確保這一輪在下一次觸發前把已抓到的資料推上去並回報（後續步驟＋push 約 3–8 分鐘）。
@@ -378,7 +378,8 @@ foreach ($s in $scripts) {
     }
     Write-Log "--- 執行 $s ---"
     $t = if ($stepTimeout.ContainsKey($s)) { $stepTimeout[$s] } else { $defaultTimeout }
-    $results += Invoke-Step @($s) $t $s
+    $cmdArgs = if ($stepArgs.ContainsKey($s)) { $stepArgs[$s] } else { @($s) }
+    $results += Invoke-Step $cmdArgs $t $s
 }
 if ($skipped.Count -gt 0) {
     Write-Log "  !! 爬蟲階段超過 $scraperBudgetMin 分鐘，略過 $($skipped.Count) 支、留給下一輪：$($skipped -join ', ')"

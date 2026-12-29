@@ -1,5 +1,8 @@
-// js/core/embed.js — 跨專案 iframe 分頁統一橋接（高度同步、捲動、防無限套娃、雙向 openStock 聯動）
-export function createEmbeddedTab({ frameId, openId, srcKey, prodOrigin, localPort, allowScroll = false, onOpenStock = null }) {
+// js/core/embed.js — 跨專案 iframe 分頁統一橋接（高度同步、捲動、防無限套娃、雙向 openStock/focusStock 與自選同步）
+export function createEmbeddedTab({
+    frameId, openId, srcKey, prodOrigin, localPort,
+    allowScroll = false, onOpenStock = null, getWatchList = null, onToggleWatch = null,
+}) {
     const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
     const origin = isLocal ? `http://127.0.0.1:${localPort}` : prodOrigin;
     const frame = document.getElementById(frameId);
@@ -7,9 +10,13 @@ export function createEmbeddedTab({ frameId, openId, srcKey, prodOrigin, localPo
     if (openLink) openLink.href = origin + '/';
 
     let timer = null;
-    const ping = () => {
-        try { frame.contentWindow.postMessage({ src: 'etf', type: 'ping' }, origin); } catch {}
+    let loaded = false;
+    let pendingFocus = null;
+
+    const post = (payload) => {
+        try { frame?.contentWindow?.postMessage({ src: 'etf', ...payload }, origin); } catch {}
     };
+    const ping = () => post({ type: 'ping' });
     const pingUntilSized = () => {
         clearInterval(timer);
         let n = 0;
@@ -17,6 +24,10 @@ export function createEmbeddedTab({ frameId, openId, srcKey, prodOrigin, localPo
         timer = setInterval(() => {
             if (++n >= 25) clearInterval(timer); else ping();
         }, 400);
+    };
+    const syncWatchlist = (codes) => {
+        if (!loaded || !Array.isArray(codes)) return;
+        post({ type: 'syncWatchlist', codes });
     };
 
     window.addEventListener('message', (e) => {
@@ -30,25 +41,55 @@ export function createEmbeddedTab({ frameId, openId, srcKey, prodOrigin, localPo
             window.scrollTo({ top, behavior: 'smooth' });
         } else if (e.data.type === 'openStock' && /^\d{4}$/.test(e.data.code || '') && onOpenStock) {
             onOpenStock(e.data.code);
+        } else if (e.data.type === 'toggleWatch' && /^\d{4}$/.test(e.data.code || '') && onToggleWatch) {
+            onToggleWatch(e.data.code);
         }
     });
 
-    return {
-        load() {
-            if (!frame) return;
-            if (origin === location.origin) {
-                console.error(`[embed:${srcKey}] origin (${origin}) 與母站相同，已中止載入以避免無限套娃`);
-                return;
-            }
-            if (!frame.src) {
-                frame.addEventListener('load', pingUntilSized);
-                frame.src = `${origin}/?embed=1&theme=dark`;
-            } else {
+    const load = () => {
+        if (!frame) return;
+        if (origin === location.origin) {
+            console.error(`[embed:${srcKey}] origin (${origin}) 與母站相同，已中止載入以避免無限套娃`);
+            return;
+        }
+        if (!frame.src) {
+            frame.addEventListener('load', () => {
+                loaded = true;
                 pingUntilSized();
+                if (getWatchList) syncWatchlist(getWatchList());
+                if (pendingFocus) {
+                    const code = pendingFocus;
+                    pendingFocus = null;
+                    post({ type: 'focusStock', code });
+                }
+            });
+            const extra = (srcKey === 'chips' && pendingFocus) ? `&q=${encodeURIComponent(pendingFocus)}` : '';
+            frame.src = `${origin}/?embed=1&theme=dark${extra}`;
+        } else {
+            pingUntilSized();
+            if (loaded && getWatchList) syncWatchlist(getWatchList());
+            if (loaded && pendingFocus) {
+                const code = pendingFocus;
+                pendingFocus = null;
+                post({ type: 'focusStock', code });
             }
-        },
-        send(payload) {
-            try { frame?.contentWindow?.postMessage({ src: 'etf', ...payload }, origin); } catch {}
+        }
+    };
+
+    return {
+        load,
+        send: post,
+        syncWatchlist,
+        focusStock(code) {
+            const c = String(code || '').trim();
+            if (!/^\d{4}$/.test(c)) return;
+            if (loaded && frame?.src) {
+                post({ type: 'focusStock', code: c });
+                pingUntilSized();
+            } else {
+                pendingFocus = c;
+                load();
+            }
         },
     };
 }

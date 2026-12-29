@@ -1626,6 +1626,23 @@ dialog.quick-search-modal, dialog.watch-modal {
     padding: 0 0.15rem;
 }
 .watch-del:hover { color: #ef4444; }
+.watch-only-label { color: #facc15; }
+.st-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.st-sec-head .inst-h3 { margin: 0; }
+.st-jump-btn {
+    cursor: pointer;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    font-size: 0.78rem;
+}
+.st-jump-btn:hover { background: rgba(59, 130, 246, 0.25); color: #fff; }
 
 @media (max-width: 768px) {
     .nav-shell {

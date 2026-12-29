@@ -201,7 +201,7 @@ def test_page_reads_only_columns_that_exist():
 def test_schedulers_run_and_commit_it():
     daily, late = read("run_update.ps1"), read("run_institutional.ps1")
     assert daily.index('"buyback.py"') < daily.index('"screener.py"')
-    assert late.index("trust_holding_rank.py --daily") < late.index("screener.py 2>&1")   # 股價快取由投信持股排行更新
+    assert late.index("trust_holding_rank.py --daily") < late.index("screener.py --with-stock-pages")   # 股價快取由投信持股排行更新
     for s in (daily, late):
         assert re.search(r"screener\.json.*screener_history\.json", s)
     assert np.all([f in read("build_site.py") for f in ("screener.json", "screener_history.json")])

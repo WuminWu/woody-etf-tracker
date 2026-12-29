@@ -339,7 +339,10 @@
                 <div class="card-header">
                     <h2><i class="fa-solid fa-flask"></i> 每個條件單獨的成績</h2>
                 </div>
-                <div id="sc-each"><p class="inst-note">載入中...</p></div>
+                <details id="sc-each-details" class="sc-sweep">
+                    <summary><b>展開查看各條件近一年單獨成績</b><span>按需載入歷史樣本（~630 KB），節省首開流量</span></summary>
+                    <div id="sc-each"><p class="inst-note">展開後載入歷史樣本...</p></div>
+                </details>
             </div>
         </section>
 
@@ -352,12 +355,15 @@
                 </div>
                 <div class="last-update-bar" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
                     <span><i class="fa-regular fa-clock"></i> <span id="common-update-time">資料載入中...</span></span>
-                    <span style="display:flex;align-items:center;gap:0.4rem;">
-                        <i class="fa-solid fa-calendar-days" style="color:var(--text-secondary);font-size:0.85rem;"></i>
-                        <label for="common-date-picker" style="color:var(--text-secondary);font-size:0.85rem;">查看日期：</label>
-                        <select id="common-date-picker" class="etf-select" style="min-width:160px;font-size:0.85rem;padding:0.3rem 0.6rem;">
-                            <option value="latest">最新</option>
-                        </select>
+                    <span style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+                        <label class="inst-check watch-only-label"><input type="checkbox" id="common-watch"> ★ 只看自選</label>
+                        <span style="display:flex;align-items:center;gap:0.4rem;">
+                            <i class="fa-solid fa-calendar-days" style="color:var(--text-secondary);font-size:0.85rem;"></i>
+                            <label for="common-date-picker" style="color:var(--text-secondary);font-size:0.85rem;">查看日期：</label>
+                            <select id="common-date-picker" class="etf-select" style="min-width:160px;font-size:0.85rem;padding:0.3rem 0.6rem;">
+                                <option value="latest">最新</option>
+                            </select>
+                        </span>
                     </span>
                 </div>
                 <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem;padding:0 0.5rem;">
@@ -575,6 +581,7 @@
                         <button data-mkt="1">上櫃</button>
                     </div>
                     <label class="inst-check"><input type="checkbox" id="inst-no-etf"> 排除 ETF</label>
+                    <label class="inst-check watch-only-label"><input type="checkbox" id="inst-watch"> ★ 只看自選</label>
                     <input type="search" id="inst-stock-search" class="inst-search" placeholder="搜尋代號或名稱…">
                 </div>
 
@@ -684,6 +691,7 @@
                         <button data-v="1">上櫃</button>
                     </div>
                     <input type="search" id="trust-search" class="inst-search" placeholder="搜尋代號或名稱…" aria-label="搜尋代號或名稱">
+                    <label class="inst-check watch-only-label"><input type="checkbox" id="trust-watch"> ★ 只看自選</label>
                 </div>
                 <div class="table-container">
                     <table class="inst-table" id="trust-table">
@@ -744,6 +752,7 @@
                         <button data-v="1">上櫃</button>
                     </div>
                     <input type="search" id="bb-search" class="inst-search" placeholder="搜尋代號或名稱…" aria-label="搜尋正在實施的代號或名稱">
+                    <label class="inst-check watch-only-label"><input type="checkbox" id="bb-watch"> ★ 只看自選</label>
                 </div>
                 <fieldset class="bb-conds" id="bb-conds">
                     <legend>選股條件（可複選，要同時符合）</legend>
@@ -778,7 +787,7 @@
             <div class="card glass-panel" id="bb-history-card">
                 <div class="card-header">
                     <h2><i class="fa-solid fa-clock-rotate-left"></i> 歷史紀錄</h2>
-                    <span class="badge" id="bb-hist-badge">載入中...</span>
+                    <span class="badge" id="bb-hist-badge">捲動至此或搜尋時自動載入</span>
                 </div>
                 <div class="inst-controls">
                     <input type="search" id="bb-hist-search" class="inst-search" placeholder="輸入代號或名稱，例如 2474…" aria-label="搜尋歷史紀錄的代號或名稱">
@@ -834,6 +843,7 @@
                     </div>
                     <input type="search" id="bh-search" class="inst-search" placeholder="搜尋代號、公司或取得人…" aria-label="搜尋代號、公司或取得人">
                     <label class="inst-check" title="申報目的或計畫提到參與經營、競選董事"><input type="checkbox" id="bh-control"> 只看經營權訊號</label>
+                    <label class="inst-check watch-only-label"><input type="checkbox" id="bh-watch"> ★ 只看自選</label>
                 </div>
                 <div class="table-container" role="region" aria-label="大量持股申報清單" tabindex="0">
                     <table class="inst-table bb-table" id="bh-table">
@@ -880,6 +890,7 @@
                         <button type="button" data-v="digest" title="新進榜、各期間都上榜、吃貨多但股價沒漲">摘要</button>
                     </div>
                     <input type="search" id="mf-search" class="inst-search" placeholder="搜尋代號或公司…" aria-label="搜尋代號或公司">
+                    <label class="inst-check watch-only-label"><input type="checkbox" id="mf-watch"> ★ 只看自選</label>
                 </div>
                 <div id="mf-content"></div>
                 <p class="inst-note">
@@ -999,7 +1010,7 @@
         <form method="dialog">
             <button class="lightbox-close" aria-label="關閉">✕</button>
         </form>
-        <img id="lightbox-img" src="manager_00981A.jpg" alt="00981A 經理人卡" loading="lazy">
+        <img id="lightbox-img" src="manager_00981A.webp" alt="00981A 經理人卡" loading="lazy">
     </dialog>
 
     <!-- 全域快查個股／ETF（Ctrl+K 或 / 開啟） -->

@@ -3,6 +3,7 @@ import {
     BB_PURPOSE, bbDays, bbLots, bbMatch, bbRows, instCell, instCls, instEsc, instNum, instSign, stockBtn, trustMd,
 } from '../core/fmt.js';
 import { app } from '../core/state.js';
+import { hasWatch, onWatchChange, syncDom } from '../core/watchlist.js';
 
 const BB_CONDS = [
     ['big', '預定佔股本 ≥1%', r => r.pctPlan >= 1],
@@ -15,8 +16,31 @@ const BB_CONDS = [
 ];
 
 let initialized = false;
-let bbData = null, bbHist = null, bbLimit = 30, bbHistLimit = 50;
+let bbData = null, bbHist = null, bbHistPromise = null, bbHistObserved = false, bbLimit = 30, bbHistLimit = 50;
 let bbPurpose = 0, bbMkt = 'all', bbSort = 'cost', bbDir = -1;
+
+const ensureBuybackHistory = () => {
+    if (bbHist || !bbData) return Promise.resolve(bbHist);
+    if (bbHistPromise) return bbHistPromise;
+    const badge = document.getElementById('bb-hist-badge');
+    if (badge) badge.textContent = '載入歷史紀錄中...';
+    const json = r => (r.ok ? r.json() : Promise.reject(new Error(r.status)));
+    bbHistPromise = fetch('buyback_history.json', { cache: 'no-cache' }).then(json).then(h => {
+        bbHist = bbRows(h).reverse();
+        const years = [...new Set(bbHist.map(r => r.board.slice(0, 4)))];
+        const sel = document.getElementById('bb-hist-year');
+        if (sel && sel.options.length <= 1) {
+            sel.insertAdjacentHTML('beforeend', years.map(v => `<option>${v}</option>`).join(''));
+        }
+        bbRenderHist();
+        return bbHist;
+    }).catch(() => {
+        bbHistPromise = null;
+        if (badge) badge.textContent = '載入失敗';
+        return null;
+    });
+    return bbHistPromise;
+};
 
 const bbRowEl = r => {
     const tr = document.createElement('tr');
@@ -41,9 +65,10 @@ const bbRowEl = r => {
 const bbRender = () => {
     if (!bbData) return;
     const q = document.getElementById('bb-search').value.trim().toLowerCase();
+    const watchOnly = document.getElementById('bb-watch')?.checked || false;
     const on = [...document.querySelectorAll('#bb-conds input:checked')].map(x => x.value);
     const base = bbData.list.filter(r => (!bbPurpose || r.purpose === bbPurpose)
-        && (bbMkt === 'all' || r.mkt === Number(bbMkt)) && bbMatch(r, q));
+        && (bbMkt === 'all' || r.mkt === Number(bbMkt)) && (!watchOnly || hasWatch(r.code)) && bbMatch(r, q));
     const pass = (r, ids) => BB_CONDS.every(([id, , f]) => !ids.includes(id) || f(r));
     const rows = base.filter(r => pass(r, on)).sort((a, b) => {
         const x = a[bbSort], y = b[bbSort];
@@ -62,6 +87,7 @@ const bbRender = () => {
         if (th.dataset.sort === bbSort) th.setAttribute('aria-sort', bbDir < 0 ? 'descending' : 'ascending');
         else th.removeAttribute('aria-sort');
     });
+    syncDom();
 };
 
 const bbRenderHist = () => {
@@ -115,7 +141,11 @@ const bbRenderStudy = s => {
 };
 
 const bbReset = () => { bbLimit = 30; bbRender(); };
-export const bbHistReset = () => { bbHistLimit = 50; bbRenderHist(); };
+export const bbHistReset = () => {
+    bbHistLimit = 50;
+    if (!bbHist) { ensureBuybackHistory(); return; }
+    bbRenderHist();
+};
 
 export function initBuyback() {
     if (initialized) return;
@@ -132,7 +162,9 @@ export function initBuyback() {
     bbSeg('bb-purpose-seg', v => { bbPurpose = Number(v); });
     bbSeg('bb-mkt-seg', v => { bbMkt = v; });
     document.getElementById('bb-search')?.addEventListener('input', bbReset);
+    document.getElementById('bb-watch')?.addEventListener('change', bbReset);
     document.getElementById('bb-conds')?.addEventListener('change', bbReset);
+    onWatchChange(() => { if (bbData) bbRender(); });
     document.getElementById('bb-more')?.addEventListener('click', () => { bbLimit += 100; bbRender(); });
     document.querySelector('#bb-table thead')?.addEventListener('click', e => {
         const th = e.target.closest('th[data-sort]');
@@ -142,7 +174,9 @@ export function initBuyback() {
         else { bbSort = key; bbDir = (key === 'left' || key === 'pos') ? 1 : -1; }
         bbRender();
     });
+    document.getElementById('bb-hist-search')?.addEventListener('focus', () => ensureBuybackHistory());
     document.getElementById('bb-hist-search')?.addEventListener('input', bbHistReset);
+    document.getElementById('bb-hist-year')?.addEventListener('focus', () => ensureBuybackHistory());
     document.getElementById('bb-hist-year')?.addEventListener('change', bbHistReset);
     document.getElementById('bb-hist-more')?.addEventListener('click', () => { bbHistLimit += 100; bbRenderHist(); });
     document.getElementById('bb-body')?.addEventListener('click', e => {
@@ -153,10 +187,24 @@ export function initBuyback() {
         document.getElementById('bb-hist-search').value = code;
         document.getElementById('bb-hist-year').value = '';
         app.selectTab('buyback');
-        bbHistReset();
+        if (bbData) ensureBuybackHistory().then(bbHistReset);
         document.getElementById('bb-history-card').scrollIntoView({ block: 'start' });
     };
 }
+
+const observeBuybackHistory = () => {
+    if (bbHistObserved || bbHist) return;
+    const histCard = document.getElementById('bb-history-card');
+    if (!histCard || !('IntersectionObserver' in window)) return;
+    bbHistObserved = true;
+    const io = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting) && bbData) {
+            ensureBuybackHistory();
+            io.disconnect();
+        }
+    }, { rootMargin: '120px' });
+    io.observe(histCard);
+};
 
 export function loadBuyback() {
     initBuyback();
@@ -176,12 +224,9 @@ export function loadBuyback() {
             `${d.date} 查詢公開資訊觀測站，股價 ${d.priceDate}` + (age > 5 ? `　⚠ 已 ${age} 天沒有更新` : '');
         bbRender();
         bbRenderStudy(d.study);
-        return bbHist ? null : fetch('buyback_history.json', { cache: 'no-cache' }).then(json).then(h => {
-            bbHist = bbRows(h).reverse();
-            const years = [...new Set(bbHist.map(r => r.board.slice(0, 4)))];
-            document.getElementById('bb-hist-year').insertAdjacentHTML('beforeend', years.map(v => `<option>${v}</option>`).join(''));
-            bbRenderHist();
-        }).catch(() => { document.getElementById('bb-hist-badge').textContent = '載入失敗'; });
+        // 若由外部跳轉搜尋歷史或捲動到歷史區，才按需載入 678 KB buyback_history.json
+        if (document.getElementById('bb-hist-search')?.value.trim()) ensureBuybackHistory();
+        else observeBuybackHistory();
     }).catch(() => {
         document.getElementById('bb-badge').textContent = '無資料';
         document.getElementById('bb-update-time').textContent = '載入失敗，請稍後再試。';

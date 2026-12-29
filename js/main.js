@@ -2,6 +2,7 @@
 import { loadHealth, loadRegistry } from './core/api.js';
 import { createEmbeddedTab } from './core/embed.js';
 import { app } from './core/state.js';
+import { getWatchList, onWatchChange, toggleWatch } from './core/watchlist.js';
 import { initHistoryModal } from './modals/history-modal.js';
 import { initQuickModals } from './modals/quick-search.js';
 import { initScaleModal } from './modals/scale-modal.js';
@@ -59,20 +60,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     initStockModal();
     initQuickModals();
 
-    // ── 跨專案 iframe 分頁（統一工廠＋雙向 openStock 聯動母站個股頁）──
+    // ── 跨專案 iframe 分頁（統一工廠＋雙向 openStock/focusStock＋自選股同步）──
     const insiderTab = createEmbeddedTab({
         frameId: 'insider-frame', openId: 'insider-open', srcKey: 'insider',
         prodOrigin: 'https://tw-insider-transfer.pages.dev', localPort: 8765,
         allowScroll: true, onOpenStock: openStock,
+        getWatchList, onToggleWatch: toggleWatch,
     });
     const chipsTab = createEmbeddedTab({
         frameId: 'chips-frame', openId: 'chips-open', srcKey: 'chips',
         prodOrigin: 'https://tw-big-holder-chips.pages.dev', localPort: 8766,
         onOpenStock: openStock,
+        getWatchList, onToggleWatch: toggleWatch,
     });
     const biasTab = createEmbeddedTab({
         frameId: 'bias-frame', openId: 'bias-open', srcKey: 'bias',
         prodOrigin: 'https://market-bias-vix.pages.dev', localPort: 8780,
+    });
+    onWatchChange(() => {
+        const codes = getWatchList();
+        insiderTab.syncWatchlist(codes);
+        chipsTab.syncWatchlist(codes);
     });
 
     // ── 動態載入各分頁模組（首頁僅載 holdings.js，其他分頁點到再 import）──
@@ -166,6 +174,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         m.initSearch();
         app.jumpSearchStock(code, opts);
     });
+    app.jumpMainforceStock = (code) => loadMod('mainforce', () => import('./tabs/mainforce.js')).then(m => {
+        m.jumpMainforce(code);
+    });
+    app.jumpChipsStock = (code) => {
+        selectTab('chips');
+        chipsTab.focusStock(code);
+    };
+    app.jumpInsiderStock = (code) => {
+        selectTab('insider');
+        insiderTab.focusStock(code);
+    };
 
     tabBtns.forEach(btn => btn.addEventListener('click', () => selectTab(btn)));
     groupBtns.forEach(g => g.addEventListener('click', () => {

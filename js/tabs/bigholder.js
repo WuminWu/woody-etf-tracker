@@ -1,5 +1,6 @@
 // js/tabs/bigholder.js — 大量持股申報（首載 bigholder_recent.json ~385 KB，搜尋／展開更早時懶載 bigholder_archive.json）
 import { bbDays, bbLots, bbMatch, bbRows, instCls, instEsc, instNum, instSign, stockBtn, trustMd } from '../core/fmt.js';
+import { hasWatch, onWatchChange, syncDom } from '../core/watchlist.js';
 
 const BH_MKT = [null, '櫃', '興', '公'];
 const BH_KIND = { new: '初次超過 5%', exit: '全數出清', same: '股數不變', na: '未寫前次' };
@@ -73,16 +74,18 @@ const bhRender = () => {
     if (!bhData) return;
     const q = document.getElementById('bh-search').value.trim().toLowerCase();
     const ctl = document.getElementById('bh-control').checked;
-    // 搜尋時自動補載更早歷史，確保搜尋結果涵蓋全量紀錄
-    if ((q || ctl) && bhHasArchive && !bhArchiveLoaded) ensureArchive();
+    const watchOnly = document.getElementById('bh-watch')?.checked || false;
+    // 搜尋或篩自選時自動補載更早歷史，確保結果涵蓋全量紀錄
+    if ((q || ctl || watchOnly) && bhHasArchive && !bhArchiveLoaded) ensureArchive();
 
-    const rows = bhData.filter(r => BH_SEG[bhSeg](r) && (!ctl || r.control)
+    const rows = bhData.filter(r => BH_SEG[bhSeg](r) && (!ctl || r.control) && (!watchOnly || hasWatch(r.code))
         && (bbMatch(r, q) || r.who.some(w => w[0].toLowerCase().includes(q))));
     const moreLabel = bhHasArchive && !bhArchiveLoaded
         ? `（近一年；全量 ${instNum(bhTotalCount)} 筆）` : '';
     document.getElementById('bh-badge').textContent = `${instNum(rows.length)} 筆${moreLabel}`;
     document.getElementById('bh-body').innerHTML = rows.slice(0, bhLimit).map(r => bhRowHtml(r, q)).join('')
         || '<tr><td colspan="6" class="inst-empty">沒有符合的申報</td></tr>';
+    syncDom();
     const moreBtn = document.getElementById('bh-more');
     const canMore = rows.length > bhLimit || (bhHasArchive && !bhArchiveLoaded);
     moreBtn.hidden = !canMore;
@@ -105,6 +108,8 @@ export function initBigholder() {
     });
     document.getElementById('bh-search')?.addEventListener('input', bhReset);
     document.getElementById('bh-control')?.addEventListener('change', bhReset);
+    document.getElementById('bh-watch')?.addEventListener('change', bhReset);
+    onWatchChange(() => { if (bhData) bhRender(); });
     document.getElementById('bh-more')?.addEventListener('click', () => {
         if (bhHasArchive && !bhArchiveLoaded && bhLimit >= (bhData?.length || 0)) {
             bhLimit += 100;
@@ -120,9 +125,9 @@ export function initBigholder() {
 export function loadBigholder() {
     initBigholder();
     const json = r => (r.ok ? r.json() : Promise.reject(new Error(r.status)));
-    // 優先載入近一年精簡版（~385 KB）；缺檔則優雅退回完整 bigholder.json
+    // 載入近一年精簡版（~385 KB）；搜尋／展開更早時由 ensureArchive 懶載 bigholder_archive.json
     fetch('bigholder_recent.json', { cache: 'no-cache' })
-        .then(r => (r.ok ? r.json() : fetch('bigholder.json', { cache: 'no-cache' }).then(json)))
+        .then(json)
         .then(d => {
             bhData = bbRows(d);
             bhHasArchive = Boolean(d.hasArchive);

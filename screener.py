@@ -26,6 +26,7 @@ screener.py — 網頁「選股」分頁：全市場每檔股票符合哪些條�
 import argparse
 import bisect
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -58,7 +59,7 @@ CHIPS_LOCAL = os.environ.get("CHIPS_LOCAL_JS") or os.path.join(
     os.path.dirname(ROOT), "400張以上大戶籌碼觀察表", "site", "data.js")
 INSIDER_LOCAL = os.environ.get("INSIDER_LOCAL_JS") or os.path.join(
     os.path.dirname(ROOT), "大股東申報交易", "ui", "data.js")
-SESSION_CACHE = os.path.join(CACHE, "session_data.pkl")
+HASH_CACHE = os.path.join(CACHE, "hash_cache.json")
 FP_FILE = os.path.join(CACHE, "screener_fp.json")
 TWSE_INFO = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
 TPEX_INFO = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
@@ -178,20 +179,47 @@ def remote(url, name, local_path=None):
         return bb._jload(path)
 
 
+def _file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
 def _stat_sig(paths):
-    """將一組檔案路徑轉為穩定的 (rel, size, mtime_ns) 雜湊清單，用於跳過無變動重算。"""
+    """將檔案轉為內容雜湊清單（以 (size, mtime_ns) 作二級快取）：即使外部碰觸 mtime 但內容未變，指紋仍完全相同。"""
+    cache = bb._jload(HASH_CACHE) or {}
+    dirty = False
     items = []
     for p in paths:
         try:
             st = os.stat(p)
-            items.append((os.path.relpath(p, ROOT).replace("\\", "/"), st.st_size, st.st_mtime_ns))
+            try:
+                rel = os.path.relpath(p, ROOT).replace("\\", "/")
+            except ValueError:
+                rel = os.path.abspath(p).replace("\\", "/")
+            hit = cache.get(rel)
+            if hit and hit[0] == st.st_size and hit[1] == st.st_mtime_ns:
+                digest = hit[2]
+            else:
+                digest = _file_sha256(p)
+                cache[rel] = [st.st_size, st.st_mtime_ns, digest]
+                dirty = True
+            items.append((rel, st.st_size, digest))
         except OSError:
-            items.append((str(p), -1, -1))
+            items.append((str(p), -1, ""))
+    if dirty:
+        try:
+            os.makedirs(CACHE, exist_ok=True)
+            bb._write(HASH_CACHE, json.dumps(cache, ensure_ascii=False, separators=(",", ":")))
+        except OSError:
+            pass
     return items
 
 
 def input_fingerprint(extra_paths=()):
-    """計算選股／個股頁所有上游輸入的指紋（不含網路呼叫，約 10ms）。"""
+    """計算選股／個股頁所有上游輸入的內容雜湊指紋（不含網路呼叫，快取命中約 10ms）。"""
     inst_files = sorted(glob.glob(os.path.join(ROOT, "institutional", "20*.json")))[-3:]
     snap_files = sorted(glob.glob(os.path.join(ROOT, "snapshots", "20*.json")))[-3:]
     px_files = sorted(glob.glob(os.path.join(th.CACHE, "px_*.pkl")))[-1:]
@@ -215,34 +243,6 @@ def input_fingerprint(extra_paths=()):
     }
     raw = json.dumps(payload, sort_keys=True).encode("utf-8")
     return f"{zlib.crc32(raw):08x}:{len(raw)}"
-
-
-def save_session_cache(fp, x, feats):
-    """將本次算好的 Data 與 features 暫存給緊接著跑的 stock_pages.py 共用，避免重算兩次。"""
-    try:
-        import pickle
-        os.makedirs(CACHE, exist_ok=True)
-        tmp = SESSION_CACHE + ".tmp"
-        with open(tmp, "wb") as f:
-            pickle.dump({"fp": fp, "x": x, "feats": feats}, f, protocol=pickle.HIGHEST_PROTOCOL)
-        os.replace(tmp, SESSION_CACHE)
-    except Exception:
-        pass
-
-
-def load_session_cache(fp):
-    """若同指紋的 session 快取存在，直接取回 (x, feats)；否則回 None。"""
-    if not os.path.exists(SESSION_CACHE):
-        return None
-    try:
-        import pickle
-        with open(SESSION_CACHE, "rb") as f:
-            d = pickle.load(f)
-        if d.get("fp") == fp:
-            return d["x"], d["feats"]
-    except Exception:
-        pass
-    return None
 
 
 def load_inst():
@@ -619,6 +619,7 @@ def main(argv=None):
     ap.add_argument("--history", action="store_true", help="強制重算歷史樣本")
     ap.add_argument("--report", action="store_true", help="印每個條件單獨的歷史成績")
     ap.add_argument("--if-changed", action="store_true", help="上游輸入無變動時直接略過（排程用）")
+    ap.add_argument("--with-stock-pages", action="store_true", help="同行程接著產生個股頁（免寫 248 MB pickle）")
     a = ap.parse_args(argv)
     warnings.filterwarnings("ignore", category=RuntimeWarning)       # 全空的列取平均
     try:
@@ -626,47 +627,68 @@ def main(argv=None):
         disposal.refresh()
         fp = input_fingerprint()
         if_changed = a.if_changed or os.environ.get("ETF_IF_CHANGED") == "1"
-        if if_changed and not a.history and not a.report and os.path.exists(OUT) and os.path.exists(HISTORY):
-            prev_fp = (bb._jload(FP_FILE) or {}).get("fp")
-            if prev_fp == fp:
-                print("選股：上游資料無變動，略過重算")
-                return 0
+        sc_skip = (if_changed and not a.history and not a.report
+                   and os.path.exists(OUT) and os.path.exists(HISTORY)
+                   and (bb._jload(FP_FILE) or {}).get("fp") == fp)
+        sp_mod = None
+        sp_skip = not a.with_stock_pages
+        if a.with_stock_pages:
+            import stock_pages as sp_mod
+            sp_fp = sp_mod._page_fingerprint()
+            sp_skip = (if_changed and os.path.exists(os.path.join(sp_mod.FOLDER, "index.json"))
+                       and os.path.exists(os.path.join(sp_mod.FOLDER, "99.json"))
+                       and (bb._jload(sp_mod.FP_FILE) or {}).get("fp") == sp_fp)
+        if sc_skip and sp_skip:
+            print("選股：上游資料無變動，略過重算")
+            if a.with_stock_pages:
+                print("個股頁：上游資料無變動，略過重算")
+            return 0
         x = Data()
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"選股資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
     feats = features(x)
-    save_session_cache(fp, x, feats)
-    old = bb._jload(HISTORY) or {}
-    need = [d for d in sample_days(x.days) if x.days.index(d) + 1 + HORIZONS[0] < len(x.days)]
-    stale = old.get("ver") != VER or not old.get("rows") or old["rows"][-1][0] < need[-1]
-    rows = old.get("rows")
-    if stale or a.history:
-        rows = build_history(x, feats)
-        bb._write(HISTORY, dump_history(rows))
-    meta = [{**{k: v for k, v in c._asdict().items() if k != "default"}, "def": level(c),
-             "from": str(feats[c.id].index[0]) if c.id in feats else None} for c in CONDS]
-    for m in meta:
-        if m["id"] == "noInsider":
-            m["lag"] = 1
-    out = {"date": x.last, "ver": VER, "conds": meta, "cols": ROW_COLS, "rows": today_rows(x, feats)}
-    sets = (bb._jload("screener_longtest.json") or {"sets": []})["sets"]
-    if x.revenue and x.disposal is not None:                         # 「長期驗證過的組合」上線後的成績；資料不齊就不列，網頁只顯示回測
-        out["live"] = screener_live.build(x, feats, sets, matcher, disposal.load()["rows"])
-    changed = bb._write(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
-    os.makedirs(CACHE, exist_ok=True)
-    bb._write(FP_FILE, json.dumps({"fp": fp, "date": x.last}))
-    print(f"選股：{x.last}，{len(out['rows'])} 檔，{sum(c['from'] is not None for c in meta)} 個條件"
-          f"（{'已更新' if changed else '無變動'}）；歷史樣本 {len(rows)} 週，到 {rows[-1][0]}{'，已重算' if stale or a.history else ''}")
-    if a.report:
-        print(f"{'條件':<16}今天  起算日      週數 平均檔數  20日報酬  比全部股票  比大盤   t   前半／後半")
-        for i, (c, m) in enumerate(zip(CONDS, meta)):
-            if m["from"]:
-                j = level(c)
-                k, n, own, ex, mk, t, a1, b1 = score(rows, [(i, j)], first_day(m, j))
-                now = sum(bool(passes(c, decode(r[3])[i], j)) for r in out["rows"])
-                print(f"{text(c, j):<16}{now:>4}  {first_day(m, j)} {k:>4} {n:>6.0f} "
-                      + (f"{own:>+8.1f} {ex:>+9.2f} {mk:>+8.1f} {t or 0:>+6.1f} {a1 or 0:>+6.1f} {b1:>+6.1f}" if k else ""))
+    if sc_skip:
+        print("選股：上游資料無變動，略過重算")
+    else:
+        old = bb._jload(HISTORY) or {}
+        need = [d for d in sample_days(x.days) if x.days.index(d) + 1 + HORIZONS[0] < len(x.days)]
+        stale = old.get("ver") != VER or not old.get("rows") or old["rows"][-1][0] < need[-1]
+        rows = old.get("rows")
+        if stale or a.history:
+            rows = build_history(x, feats)
+            bb._write(HISTORY, dump_history(rows))
+        meta = [{**{k: v for k, v in c._asdict().items() if k != "default"}, "def": level(c),
+                 "from": str(feats[c.id].index[0]) if c.id in feats else None} for c in CONDS]
+        for m in meta:
+            if m["id"] == "noInsider":
+                m["lag"] = 1
+        out = {"date": x.last, "ver": VER, "conds": meta, "cols": ROW_COLS, "rows": today_rows(x, feats)}
+        sets = (bb._jload("screener_longtest.json") or {"sets": []})["sets"]
+        if x.revenue and x.disposal is not None:                         # 「長期驗證過的組合」上線後的成績；資料不齊就不列，網頁只顯示回測
+            out["live"] = screener_live.build(x, feats, sets, matcher, disposal.load()["rows"])
+        changed = bb._write(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+        os.makedirs(CACHE, exist_ok=True)
+        bb._write(FP_FILE, json.dumps({"fp": fp, "date": x.last}))
+        print(f"選股：{x.last}，{len(out['rows'])} 檔，{sum(c['from'] is not None for c in meta)} 個條件"
+              f"（{'已更新' if changed else '無變動'}）；歷史樣本 {len(rows)} 週，到 {rows[-1][0]}{'，已重算' if stale or a.history else ''}")
+        if a.report:
+            print(f"{'條件':<16}今天  起算日      週數 平均檔數  20日報酬  比全部股票  比大盤   t   前半／後半")
+            for i, (c, m) in enumerate(zip(CONDS, meta)):
+                if m["from"]:
+                    j = level(c)
+                    k, n, own, ex, mk, t, a1, b1 = score(rows, [(i, j)], first_day(m, j))
+                    now = sum(bool(passes(c, decode(r[3])[i], j)) for r in out["rows"])
+                    print(f"{text(c, j):<16}{now:>4}  {first_day(m, j)} {k:>4} {n:>6.0f} "
+                          + (f"{own:>+8.1f} {ex:>+9.2f} {mk:>+8.1f} {t or 0:>+6.1f} {a1 or 0:>+6.1f} {b1:>+6.1f}" if k else ""))
+    if a.with_stock_pages:
+        if sp_skip:
+            print("個股頁：上游資料無變動，略過重算")
+        else:
+            rc = sp_mod.run_with(x, feats, if_changed=False)
+            if rc:
+                return rc
+    return 0
 
 
 if __name__ == "__main__":

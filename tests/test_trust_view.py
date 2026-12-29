@@ -113,7 +113,8 @@ def test_sitca_parsing_and_totals():
 
 def test_scheduler_runs_and_commits_fund_data():
     daily = read("run_update.ps1")
-    assert daily.index('"sitca_funds.py"') < daily.index('"stock_pages.py"')
+    assert daily.index('"sitca_funds.py"') < daily.index('"screener.py"')
+    assert "--with-stock-pages" in daily
     assert "git add sitca_funds.json" in daily
 
 

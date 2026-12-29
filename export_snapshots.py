@@ -155,17 +155,28 @@ def build_snapshots(rows):
     return snapshots
 
 
+def _write_if_changed(out_path: Path, text: str) -> bool:
+    """內容完全相同就不覆寫，避免每輪改寫全部 170+ 歷史快照的 mtime 與無效磁碟寫入。"""
+    try:
+        if out_path.read_text(encoding="utf-8") == text:
+            return False
+    except OSError:
+        pass
+    tmp = out_path.with_suffix(out_path.suffix + f".{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, out_path)
+    return True
+
+
 def write_snapshots(snapshots):
     OUTPUT_DIR.mkdir(exist_ok=True)
-    written = 0
+    changed = 0
     for date, etf_data in snapshots.items():
         out_path = OUTPUT_DIR / f"{date}.json"
-        out_path.write_text(
-            json.dumps(etf_data, ensure_ascii=False, separators=(",", ":")),
-            encoding="utf-8",
-        )
-        written += 1
-    log.info(f"Wrote {written} snapshot files to {OUTPUT_DIR}/")
+        text = json.dumps(etf_data, ensure_ascii=False, separators=(",", ":"))
+        if _write_if_changed(out_path, text):
+            changed += 1
+    log.info(f"Snapshots: {changed} changed / {len(snapshots)} total in {OUTPUT_DIR}/")
 
 
 def write_manifest(snapshots):
@@ -182,12 +193,10 @@ def write_manifest(snapshots):
         "etfs": dict(etf_dates),
     }
     out_path = OUTPUT_DIR / "manifest.json"
-    out_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
+    changed = _write_if_changed(out_path, text)
     log.info(
-        f"Wrote manifest: {len(all_dates)} dates, "
+        f"Manifest ({'updated' if changed else 'unchanged'}): {len(all_dates)} dates, "
         f"{len(etf_dates)} ETFs ({sum(len(v) for v in etf_dates.values())} ETF-date entries)."
     )
 

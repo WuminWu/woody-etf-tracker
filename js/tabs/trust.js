@@ -1,5 +1,6 @@
 // js/tabs/trust.js — 投信持股比例排行與大盤回檔驗證（trust_holding.json）
 import { instCls, instEsc, instNum, instSign, stockBtn, trustMd } from '../core/fmt.js';
+import { hasWatch, onWatchChange, syncDom } from '../core/watchlist.js';
 
 const TRUST_FILTERS = {
     all: () => true,
@@ -18,8 +19,10 @@ const trustSigned = (v, unit) => (v == null ? '<td class="align-right inst-zero"
 const trustRenderRank = () => {
     if (!trustData) return;
     const q = document.getElementById('trust-search').value.trim().toLowerCase();
+    const watchOnly = document.getElementById('trust-watch')?.checked || false;
     const rows = trustData.rows.filter(r => TRUST_FILTERS[trustFilter](r)
         && r.cap >= trustCap && (trustMkt === 'all' || r.mkt === Number(trustMkt))
+        && (!watchOnly || hasWatch(r.code))
         && (!q || r.code.includes(q) || r.name.toLowerCase().includes(q)));
     rows.sort((a, b) => {
         const x = a[trustSort], y = b[trustSort];
@@ -48,6 +51,7 @@ const trustRenderRank = () => {
         if (th.dataset.sort === trustSort) th.setAttribute('aria-sort', trustDir < 0 ? 'descending' : 'ascending');
         else th.removeAttribute('aria-sort');
     });
+    syncDom();
 };
 
 const trustRenderStudy = () => {
@@ -95,6 +99,8 @@ export function initTrust() {
     trustSeg('trust-cap-seg', v => { trustCap = Number(v); });
     trustSeg('trust-mkt-seg', v => { trustMkt = v; });
     document.getElementById('trust-search')?.addEventListener('input', () => { trustLimit = 50; trustRenderRank(); });
+    document.getElementById('trust-watch')?.addEventListener('change', () => { trustLimit = 50; trustRenderRank(); });
+    onWatchChange(() => { if (trustData) trustRenderRank(); });
     document.getElementById('trust-more')?.addEventListener('click', () => { trustLimit += 100; trustRenderRank(); });
     document.querySelector('#trust-table thead')?.addEventListener('click', e => {
         const th = e.target.closest('th[data-sort]');

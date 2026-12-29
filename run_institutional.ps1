@@ -118,10 +118,8 @@ Push-Ahead
 # 超過 --budget 秒就停，下一輪接著抓）。放在最後：這個工作排程上限 15 分鐘，就算被中止也不影響上面的推送。
 Write-Out (& python $step --timeout 660 trust_holding_rank.py --daily --budget 420 2>&1)
 
-# 網頁「選股」分頁：用剛更新的股價快取與投信持股重算條件（約 15 秒），所以排在投信持股之後
-Write-Out (& python $step --timeout 180 screener.py 2>&1)
-# 網頁「個股頁」：同一批資料，每檔股票一份（依代號末兩碼分成 100 包）
-Write-Out (& python $step --timeout 180 stock_pages.py 2>&1)
+# 網頁「選股」＋「個股頁」：同行程共用記憶體一次算完（免寫 248 MB pickle，上游無變動則 0.1 秒略過）
+Write-Out (& python $step --timeout 240 screener.py --with-stock-pages 2>&1)
 # 更新全站與跨專案新鮮度總線
 Write-Out (& python $step --timeout 60 health.py 2>&1)
 

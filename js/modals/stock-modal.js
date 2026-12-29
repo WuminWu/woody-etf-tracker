@@ -11,6 +11,7 @@ let initialized = false;
 let stockModal, stockChart, stockTop, stockSections;
 let stCode = null, stData = null, stDays = 60;
 const BH_WORD = { new: '初次申報', up: '增加', down: '減少', exit: '降到 5% 以下' };
+const MF_TAG = { new: '新進榜', all: '全期間上榜', quiet: '吃貨多未漲' };
 
 const renderStockTop = () => {
     const { s, date, conds } = stData;
@@ -19,6 +20,10 @@ const renderStockTop = () => {
     const held = (s.etf || []).filter(e => e[1] > 0 || e[2] > 0);
     const e20 = stSum(s.e, 20), t20 = stSum(s.t, 20), f20 = stSum(s.f, 20);
     const w = (s.w || []).filter(Boolean), big = w.at(-1), bigChg = w.length > 4 ? big[0] - w.at(-5)[0] : null;
+    const mf = s.mf || null;
+    const mf20 = mf?.p ? mf.p[3] : null, mf5 = mf?.p ? mf.p[1] : null;
+    const mfTagText = (mf?.t || []).map(k => MF_TAG[k]).filter(Boolean).join('・');
+    const mfSub = mfTagText || (mf5 != null ? `5 日 ${scPct(mf5)}` : (mf?.r ? `上榜 ${Object.keys(mf.r).join('/')} 日` : ''));
     const active = (s.bb || []).filter(b => !b[7] && b[3] >= date);
     const since = new Date(dayMs(date) - 30 * 864e5).toISOString().slice(0, 10);
     const sales = (s.ins || []).filter(r => r[5] && r[0] >= since);
@@ -37,6 +42,7 @@ const renderStockTop = () => {
             ${tile('主動 ETF 持有', `${held.length} 檔`, e20 ? `20 日 ${stSigned(e20)} 張` : '20 日沒有增減', instCls(e20))}
             ${tile('投信持股', s.tp == null ? '—' : `${s.tp.toFixed(1)}%`, `20 日 ${scPct(pct(t20))}`, instCls(t20))}
             ${tile('外資 20 日', scPct(pct(f20)), `${stSigned(f20)} 張`, instCls(f20))}
+            ${tile('主力 20 日', mf20 == null ? '—' : `<span class="${instCls(mf20)}">${scPct(mf20)}</span>`, mfSub, mfTagText ? 'inst-pos' : (mf5 != null ? instCls(mf5) : ''))}
             ${tile('千張大戶', big ? `${big[0].toFixed(1)}%` : '—', bigChg == null ? '' : `4 週 ${instSign(bigChg, bigChg.toFixed(1))} 個百分點`, bigChg == null ? '' : instCls(bigChg))}
             ${tile('庫藏股', active.length ? '實施中' : s.bb ? `做過 ${s.bb.length} 次` : '沒做過', active.length ? `${BB_PURPOSE[active[0][1]] ?? '其他'}，到 ${stMd(active[0][3])}` : s.bb ? `最近 ${stYmd(s.bb[0][0])}` : '')}
             ${tile('大股東申報賣出', sales.length ? `${sales.length} 筆` : '沒有', '近 30 天')}
@@ -128,9 +134,10 @@ const renderStockChart = () => {
 };
 
 const renderStockSections = () => {
-    const { s, date, weeks } = stData;
+    const { s, date, weeks, chipDate } = stData;
     const last = s.p.findLast(v => v != null);
-    const sec = (title, body, wide = '') => `<section class="st-sec ${wide}"><h2 class="inst-h3">${title}</h2>${body}</section>`;
+    const sec = (title, body, wide = '', action = '') => `<section class="st-sec ${wide}"><div class="st-sec-head"><h2 class="inst-h3">${title}</h2>${action}</div>${body}</section>`;
+    const jumpBtn = (attr, text) => `<button type="button" class="inst-tag st-jump-btn" ${attr}="${stCode}">${text}</button>`;
     const table = (heads, rows, more = 0) => `<div class="table-container"><table class="inst-table bb-table"><thead><tr>${heads.map((h, i) => `<th scope="col" ${i ? 'class="align-right"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>${more > 0 ? `<button type="button" class="inst-more" data-more>再看 ${more} 筆</button>` : ''}`;
     const fold = (rows, n) => rows.map((r, i) => i < n ? r : r.replace('<tr', '<tr hidden'));
     const td = (v, cls = '') => `<td class="align-right ${cls}">${v}</td>`;
@@ -145,6 +152,34 @@ const renderStockSections = () => {
             ${td(lots ? stLots(lots) : '<span class="inst-zero">已賣光</span>')}${td(lots ? `${w.toFixed(2)}%` : '—')}${num(chg)}
             <td class="align-right">${cost ? `${cost.toLocaleString('zh-TW')}${gain == null ? '' : `<small class="${instCls(gain)}">${instSign(gain, gain.toFixed(1))}%</small>`}` : '—'}</td></tr>`;
     });
+    const mf = s.mf || null;
+    let mfBody = none('沒有主力進出分點資料。');
+    if (mf) {
+        const tags = (mf.t || []).map(k => `<span class="inst-tag">${MF_TAG[k] || k}</span>`).join('');
+        const ranks = mf.r || {};
+        const mfRows = [];
+        if (mf.p) {
+            const pDefs = [['1', '1 日', mf.p[0], null], ['5', '5 日', mf.p[1], mf.l?.[0]], ['10', '10 日', mf.p[2], null], ['20', '20 日', mf.p[3], mf.l?.[1]]];
+            for (const [pk, label, pv, lv] of pDefs) {
+                const rk = ranks[pk] ? `#${ranks[pk]}` : '—';
+                mfRows.push(`<tr><td>${label}</td>${td(pv == null ? '—' : scPct(pv), pv == null ? 'inst-zero' : instCls(pv))}${td(lv == null ? '—' : stSigned(lv), lv == null ? 'inst-zero' : instCls(lv))}${td(rk, ranks[pk] ? 'inst-strong' : 'inst-zero')}</tr>`);
+            }
+        } else if (mf.br) {
+            for (const pk of ['1', '3', '5', '10', '20']) {
+                if (!mf.br[pk]) continue;
+                const [pv, lv] = mf.br[pk];
+                mfRows.push(`<tr><td>${pk} 日</td>${td(scPct(pv), instCls(pv))}${td(stSigned(lv), instCls(lv))}${td(ranks[pk] ? `#${ranks[pk]}` : '—', 'inst-strong')}</tr>`);
+            }
+        }
+        const meta = [
+            mf.u && mf.u[1] ? `20 日買超 ${mf.u[0]}/${mf.u[1]} 天` : '',
+            mf.fl ? `自由流通 ${instNum(mf.fl)} 張` : '',
+            chipDate ? `截至 ${stYmd(chipDate)}` : '',
+        ].filter(Boolean).join('・');
+        mfBody = (tags ? `<p class="st-conds">${tags}</p>` : '')
+            + (mfRows.length ? table(['期間', '吃貨占比', '淨買賣超(張)', '榜單名次'], mfRows) : '')
+            + (meta ? none(meta + '（前 15 大買超減前 15 大賣超 ÷ 自由流通股本；負數為淨賣壓）') : '');
+    }
     const chips = (s.w || []).map((w, i) => w && [weeks[i], ...w]).filter(Boolean).reverse()
         .map(([d, a, b, n]) => `<tr><td>${stYmd(d)}</td>${td(`${a.toFixed(2)}%`)}${td(`${b.toFixed(2)}%`)}${td(instNum(n))}</tr>`);
     const done = (s.bb || []).filter(b => b[7]);
@@ -158,9 +193,10 @@ const renderStockSections = () => {
     stockSections.innerHTML = `<div class="st-grid">
         ${sec('主動 ETF', etf.length ? table(['ETF', '持有(張)', '權重', '近 20 日(張)', '估計成本'], fold(etf, 8), etf.length - 8) : none('沒有主動 ETF 持有。'))}
         ${sec('法人買賣超合計（張）', table(['', '5 日', '20 日', '60 日'], flow) + none('投信買賣超包含主動 ETF、共同基金與被動 ETF。'))}
-        ${sec('大戶（集保每週）', chips.length ? table(['週', '千張以上', '400 張以上', '股東人數'], fold(chips, 5), chips.length - 5) : none('沒有集保資料。'))}
+        ${sec('主力買賣超（占自由流通股本）', mfBody, '', jumpBtn('data-gomf', '在主力買賣超分頁查看 →'))}
+        ${sec('大戶（集保每週）', chips.length ? table(['週', '千張以上', '400 張以上', '股東人數'], fold(chips, 5), chips.length - 5) : none('沒有集保資料。'), '', jumpBtn('data-gochips', '看 26 週大戶明細 →'))}
         ${sec('庫藏股', bb.length ? (done.length ? none(`已結案 ${done.length} 次，平均執行率 ${(done.reduce((a, b) => a + Math.min(b[8] / b[4], 1), 0) / done.length * 100).toFixed(0)}%。`) : '') + table(['決議日', '預定(張)', '執行率', '均價', '佔股本'], fold(bb, 5), bb.length - 5) : none('2000 年以來沒有買過庫藏股。'))}
-        ${sec('大股東、董監申報轉讓', ins.length ? table(['申報日', '方式', '張'], fold(ins, 5), ins.length - 5) : none('近幾個月沒有申報。'))}
+        ${sec('大股東、董監申報轉讓', ins.length ? table(['申報日', '方式', '張'], fold(ins, 5), ins.length - 5) : none('近幾個月沒有申報。'), '', jumpBtn('data-goinsider', '在申報分頁查這檔 →'))}
         ${sec('大量持股申報（5% 以上）', bh.length ? table(['公告日', '類別', '持股', '張'], fold(bh, 5), bh.length - 5) : none('2024 年 5 月以來沒有申報。'))}
     </div>
     <p class="inst-note">資料日期 ${stYmd(date)}。股價是官方收盤價，換算過分割與配股，沒有還原現金股利。主動 ETF 的估計成本用平均成本法推算，開始追蹤以前就持有的算不出來，顯示 —。投信持股比例是券商估計值。申報類最多列最近 12 筆。</p>`;
@@ -182,7 +218,7 @@ export const openStock = code => {
         if (stCode !== code) return;
         const s = d.stocks[code];
         if (!s) { stockTop.innerHTML = `<p class="scale-empty">沒有 ${code} 的資料，這裡只收上市櫃普通股。</p>`; return; }
-        stData = { s, date: d.date, days: d.days, weeks: d.weeks, conds: d.conds };
+        stData = { s, date: d.date, days: d.days, weeks: d.weeks, conds: d.conds, chipDate: d.chipDate };
         document.getElementById('stock-range').hidden = false;
         renderStockTop();
         renderStockChart();
@@ -236,6 +272,15 @@ export function initStockModal() {
         } else if (b.dataset.goflow) {
             stockModal.close();
             app.jumpSearchStock(b.dataset.goflow, { scrollFlow: true });
+        } else if (b.dataset.gomf) {
+            stockModal.close();
+            app.jumpMainforceStock?.(b.dataset.gomf);
+        } else if (b.dataset.gochips) {
+            stockModal.close();
+            app.jumpChipsStock?.(b.dataset.gochips);
+        } else if (b.dataset.goinsider) {
+            stockModal.close();
+            app.jumpInsiderStock?.(b.dataset.goinsider);
         }
     });
 

@@ -113,11 +113,63 @@ def bigholder_table():
     return out
 
 
+def mainforce_table():
+    """(資料日, {代號: {"p":[p1,p5,p10,p20], "l":[l5,l20], "u":[up20,d20], "fl":自由流通張, "r":{期間:名次}, "t":[標籤]}})"""
+    mkt = bb._jload(os.path.join(ROOT, "price_cache", "chip_market.json")) or {}
+    chip = bb._jload(os.path.join(ROOT, "chip.json")) or {}
+    chip_date = mkt.get("date") or chip.get("date")
+    out = {}
+    for code, vals in (mkt.get("stocks") or {}).items():
+        if not isinstance(vals, list) or len(vals) < 9:
+            continue
+        out[str(code)] = {
+            "p": vals[0:4],
+            "l": vals[4:6],
+            "u": vals[6:8],
+            "fl": vals[8],
+        }
+    cols = chip.get("cols") or []
+    idx = {k: i for i, k in enumerate(cols)}
+    if "code" in idx:
+        for period, block in (chip.get("rank") or {}).items():
+            for rank, row in enumerate(block.get("rows") or [], 1):
+                c = str(row[idx["code"]])
+                item = out.setdefault(c, {})
+                item.setdefault("r", {})[str(period)] = rank
+                if "p" not in item:
+                    # 沒有全市場快取時，仍保留榜單上的核心數據
+                    item.setdefault("br", {})[str(period)] = [
+                        row[idx["pct"]], row[idx["lots"]], row[idx["up"]], row[idx["days"]]
+                    ]
+                    if "float" in idx and row[idx["float"]] is not None:
+                        item["fl"] = row[idx["float"]]
+        dg = chip.get("digest") or {}
+        for row in dg.get("new") or []:
+            c = str(row[idx["code"]])
+            item = out.setdefault(c, {})
+            if "new" not in item.setdefault("t", []):
+                item["t"].append("new")
+        for row in dg.get("all") or []:
+            c = str(row.get("code") or "")
+            if c:
+                item = out.setdefault(c, {})
+                if "all" not in item.setdefault("t", []):
+                    item["t"].append("all")
+        for row in dg.get("quiet") or []:
+            c = str(row.get("code") or "")
+            if c:
+                item = out.setdefault(c, {})
+                if "quiet" not in item.setdefault("t", []):
+                    item["t"].append("quiet")
+    return chip_date, out
+
+
 def build(x, feats):
     """→ {代號: 個股資料}, 共用欄位"""
     days = x.days[-DAYS:]
     prices, etfs, (weeks, chips) = price_table(x, days), etf_table(x), chips_table(x)
     insider, big = insider_table(x), bigholder_table()
+    chip_date, mf = mainforce_table()
     programs = {}
     for p in reversed(bb.load_history()):
         programs.setdefault(p["code"], []).append([lots(p[k]) if k in ("shares", "bought") and p[k] is not None else p[k] for k in BB_COLS])
@@ -138,12 +190,14 @@ def build(x, feats):
         tp = x.trust_pct.loc[x.last, c]
         s["tp"] = round(float(tp), 2) if np.isfinite(tp) else None
         s["mask"] = masks[c] if x.liquid.loc[x.last, c] else None      # 成交太少的不在選股表裡
-        for k, v in (("etf", etfs), ("w", chips), ("bb", programs), ("prog", progress), ("ins", insider), ("bh", big)):
+        for k, v in (("etf", etfs), ("w", chips), ("bb", programs), ("prog", progress), ("ins", insider), ("bh", big), ("mf", mf)):
             if v.get(c):
                 s[k] = v[c]
         out[c] = s
     trust_view.attach(out, days)                                      # 股票搜尋分頁的「投信買賣狀況」
     shared = {"date": x.last, "days": days, "weeks": weeks, "conds": [[c.id, screener.text(c, screener.level(c))] for c in screener.CONDS]}
+    if chip_date:
+        shared["chipDate"] = chip_date
     return out, shared
 
 
@@ -169,9 +223,33 @@ def _page_fingerprint():
         os.path.join(ROOT, "sitca_funds.json"),
         os.path.join(ROOT, "cost_basis.json"),
         os.path.join(ROOT, "passive_rebalances.json"),
+        os.path.join(ROOT, "chip.json"),
+        os.path.join(ROOT, "price_cache", "chip_market.json"),
     ] + sorted(glob.glob(os.path.join(ROOT, "data_00*A.json")))
     passive = sorted(glob.glob(os.path.join(ROOT, "passive_snapshots", "20*.json")))[-2:]
     return screener.input_fingerprint(extra + passive)
+
+
+def run_with(x, feats, if_changed=False, single_code=None):
+    """以既有的 (x, feats) 直接產出個股頁（供 screener.py --with-stock-pages 同行程共用，免寫大檔 pickle）。"""
+    warnings.filterwarnings("ignore", category=RuntimeWarning)
+    page_fp = _page_fingerprint()
+    if if_changed and not single_code and os.path.exists(os.path.join(FOLDER, "index.json")) and os.path.exists(os.path.join(FOLDER, "99.json")):
+        if (bb._jload(FP_FILE) or {}).get("fp") == page_fp:
+            print("個股頁：上游資料無變動，略過重算")
+            return 0
+    stocks, shared = build(x, feats)
+    if single_code:
+        print(json.dumps(stocks.get(single_code), ensure_ascii=False, indent=1) if single_code in stocks else f"沒有 {single_code}")
+        return 0
+    if len(stocks) < 1500:
+        print(f"個股頁只有 {len(stocks)} 檔，資料不完整，不更新")
+        return 1
+    changed = write(stocks, shared)
+    os.makedirs(screener.CACHE, exist_ok=True)
+    bb._write(FP_FILE, json.dumps({"fp": page_fp, "date": shared["date"]}))
+    print(f"個股頁：{shared['date']}，{len(stocks)} 檔，{changed} 包有變動")
+    return 0
 
 
 def main(argv=None):
@@ -186,29 +264,12 @@ def main(argv=None):
             print("個股頁：上游資料無變動，略過重算")
             return 0
     try:
-        base_fp = screener.input_fingerprint()
-        cached = screener.load_session_cache(base_fp)
-        if cached:
-            x, feats = cached
-        else:
-            x = screener.Data()
-            feats = screener.features(x)
-            screener.save_session_cache(base_fp, x, feats)
+        x = screener.Data()
+        feats = screener.features(x)
     except (RuntimeError, IndexError, FileNotFoundError) as e:
         print(f"個股頁資料更新失敗，保留上一份：{type(e).__name__} {e}")
         return 1
-    stocks, shared = build(x, feats)
-    if argv:
-        print(json.dumps(stocks.get(argv[0]), ensure_ascii=False, indent=1) if argv[0] in stocks else f"沒有 {argv[0]}")
-        return 0
-    if len(stocks) < 1500:
-        print(f"個股頁只有 {len(stocks)} 檔，資料不完整，不更新")
-        return 1
-    changed = write(stocks, shared)
-    os.makedirs(screener.CACHE, exist_ok=True)
-    bb._write(FP_FILE, json.dumps({"fp": page_fp, "date": shared["date"]}))
-    print(f"個股頁：{shared['date']}，{len(stocks)} 檔，{changed} 包有變動")
-    return 0
+    return run_with(x, feats, if_changed=False, single_code=argv[0] if argv else None)
 
 
 if __name__ == "__main__":

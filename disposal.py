@@ -29,6 +29,7 @@ from tw_calendar import is_trading_day
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(ROOT, "price_cache", "disposal.json")
+CHECKED_FILE = os.path.join(ROOT, "price_cache", "disposal_checked.txt")
 TWSE = "https://www.twse.com.tw/rwd/zh/announcement/punish?startDate={a:%Y%m%d}&endDate={b:%Y%m%d}&response=json"
 TPEX = "https://www.tpex.org.tw/www/zh-tw/bulletin/disposal?startDate={a:%Y/%m/%d}&endDate={b:%Y/%m/%d}&response=json"
 FIRST = "2025-07-01"      # 選股頁的歷史成績從 2025-10 起
@@ -77,14 +78,15 @@ def load():
 
 
 def refresh(today=None):
-    """更新快取，回傳全部紀錄；抓不到就用上一份。"""
+    """更新快取，回傳全部紀錄；抓不到就用上一份。內容未變時不覆寫 disposal.json，避免破壞上游指紋。"""
     today = today or date.today()
     old = load()
-    try:
-        if time.time() - os.path.getmtime(CACHE) < REFRESH_HOURS * 3600 and old["checked"] == today.isoformat():
-            return old["rows"]
-    except FileNotFoundError:
-        pass
+    for probe in (CHECKED_FILE, CACHE):
+        try:
+            if time.time() - os.path.getmtime(probe) < REFRESH_HOURS * 3600 and old["checked"] == today.isoformat():
+                return old["rows"]
+        except FileNotFoundError:
+            pass
     start = max(date.fromisoformat(FIRST), date.fromisoformat(old["checked"]) - timedelta(days=RECHECK)) if old["checked"] else date.fromisoformat(FIRST)
     try:
         new, a = [], start
@@ -98,11 +100,21 @@ def refresh(today=None):
         return old["rows"]
     keep = [r for r in old["rows"] if r[1] < start.isoformat()]
     rows = sorted({tuple(r) for r in keep + new}, key=lambda r: (r[1], r[0], r[3]))
+    rows_list = [list(r) for r in rows]
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    with open(CACHE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump({"checked": today.isoformat(), "rows": rows}, f)
-    os.replace(CACHE + ".tmp", CACHE)
-    return [list(r) for r in rows]
+    # 僅在資料列有實際變化或檔案尚不存在時才覆寫 disposal.json
+    if not os.path.exists(CACHE) or rows_list != old.get("rows") or old.get("checked") != today.isoformat():
+        if rows_list != old.get("rows") or not os.path.exists(CACHE):
+            tmp = f"{CACHE}.{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"checked": today.isoformat(), "rows": rows_list}, f)
+            os.replace(tmp, CACHE)
+    try:
+        with open(CHECKED_FILE, "w", encoding="utf-8") as f:
+            f.write(today.isoformat())
+    except OSError:
+        pass
+    return rows_list
 
 
 def left(days, codes, rows):

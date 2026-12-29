@@ -31,7 +31,7 @@ OUT = os.path.join(ROOT, "dist")
 # 網頁（index.html / js/）會讀的檔案；新增 fetch 的檔案要加在這裡（tests/test_build_site.py 會檢查）
 REQUIRED = ["index.html", "js/main.js", "style.css", "etfs.json"]
 OPTIONAL = [
-    "favicon.svg", "manager_00981A.jpg", "manager_00981A_thumb.webp",
+    "favicon.svg", "manager_00981A.webp", "manager_00981A_thumb.webp",
     "performance.json", "cost_basis.json", "history.json",
     "latest_bundle.json",   # 全 ETF 最新持股聚合包（export_latest_bundle.py）
     "health.json",          # 全站與跨專案新鮮度總線（health.py）
@@ -41,7 +41,7 @@ OPTIONAL = [
     "trust_holding.json",   # 投信持股比例排行（trust_holding_rank.py）
     "buyback.json", "buyback_history.json",   # 庫藏股（buyback.py）
     "screener.json", "screener_history.json", "screener_longtest.json",   # 選股（screener.py）
-    "bigholder.json", "bigholder_recent.json", "bigholder_archive.json",  # 大量持股申報（bigholder_export.py）
+    "bigholder_recent.json", "bigholder_archive.json",  # 大量持股申報（已分層，不再重複打包舊 bigholder.json）
     "chip.json",            # 主力買賣超占比（chip_export.py）
 ]
 GLOBS = [
@@ -53,6 +53,37 @@ GLOBS = [
     os.path.join("stock", "*.json"),          # 個股頁（stock_pages.py 產生；依代號末兩碼分包）
     os.path.join("scale_history", "*.json"),  # 近一年股價＋基金規模走勢（scale_history.py 產生）
 ]
+
+CLOUDFLARE_HEADERS = """\
+# Cloudflare Pages 回應標頭（由 build_site.py 自動產生）
+# 內容雜湊後的 JS/CSS 永不變動：長期 immutable 快取，消滅每次重整 10+ 次 ES Module 304 往返
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 每日更新的資料檔：每次以 ETag 驗證，沒變回 304 不重下載
+/*.json
+  Cache-Control: no-cache
+
+/stock/*.json
+  Cache-Control: no-cache
+
+/snapshots/*.json
+  Cache-Control: no-cache
+
+/institutional/*.json
+  Cache-Control: no-cache
+
+/etf_reports/*.json
+  Cache-Control: no-cache
+
+/scale_history/*.json
+  Cache-Control: no-cache
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+"""
 
 
 def files_to_publish():
@@ -85,14 +116,12 @@ def _hash_files(rels):
     return h.hexdigest()[:8]
 
 
-def _stamp_index(files):
-    """對 dist/index.html 的 style.css 與 js/main.js 注入內容雜湊，部署自動破快取。"""
-    css_v = _hash_files(["style.css"])
-    js_v = _hash_files([f for f in files if f.startswith("js/") and f.endswith(".js")])
+def _stamp_index(css_v, js_v):
+    """將 dist/index.html 的 style.css 與 js/main.js 指向內容雜湊目錄 /assets/<hash>/。"""
     idx = os.path.join(OUT, "index.html")
     html = open(idx, encoding="utf-8").read()
-    html = re.sub(r'style\.css(?:\?v=[^"]*)?', f"style.css?v={css_v}", html)
-    html = re.sub(r'js/main\.js(?:\?v=[^"]*)?', f"js/main.js?v={js_v}", html)
+    html = re.sub(r'style\.css(?:\?v=[^"]*)?', f"assets/{css_v}/style.css", html)
+    html = re.sub(r'js/main\.js(?:\?v=[^"]*)?', f"assets/{js_v}/js/main.js", html)
     with open(idx, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
 
@@ -107,17 +136,27 @@ def main():
         return 1
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
+    css_v = _hash_files(["style.css"])
+    js_v = _hash_files([f for f in files if f.startswith("js/") and f.endswith(".js")])
     total = 0
     for rel in files:
         src = os.path.join(ROOT, rel)
-        dst = os.path.join(OUT, rel)
+        if rel == "style.css":
+            out_rel = f"assets/{css_v}/style.css"
+        elif rel.startswith("js/"):
+            out_rel = f"assets/{js_v}/{rel}"
+        else:
+            out_rel = rel
+        dst = os.path.join(OUT, out_rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
         total += os.path.getsize(src)
-    _stamp_index(files)
+    _stamp_index(css_v, js_v)
+    with open(os.path.join(OUT, "_headers"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(CLOUDFLARE_HEADERS)
     if missing_optional:
         print("提醒：以下檔案不存在，網頁對應功能會顯示無資料：", missing_optional)
-    print(f"dist/：{len(files)} 個檔案，{total / 1024 / 1024:.1f} MB")
+    print(f"dist/：{len(files) + 1} 個檔案，{total / 1024 / 1024:.1f} MB（assets: css={css_v}, js={js_v}）")
     return 0
 
 

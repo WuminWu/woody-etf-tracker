@@ -29,6 +29,7 @@ import glob
 import json
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time as dtime, timedelta, timezone
 
@@ -217,6 +218,9 @@ def get_price(code_str, as_of=None):
     base = parts[0]
     day = as_of or today_tw().strftime("%Y-%m-%d")
     if len(parts) == 1:
+        # 台指／電子／金融期貨契約代碼（如 TX、MTX、WTX202701）非股票，直接略過避免打 yfinance 噴 404
+        if re.fullmatch(r"(?:W?M?TX|TE|TF)\d*", base.upper()):
+            return 0.0
         official = tw_prices.close(base, day)
         if official:
             return official
