@@ -43,6 +43,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -54,6 +55,8 @@ import tw_prices
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(ROOT, "institutional")
+SHARES_PATH = os.path.join(ROOT, "issued_shares.json")
+MIN_SHARES_COUNT = 1500
 PARTS = ("twse_sum", "tpex_sum", "twse_stk", "tpex_stk", "futures", "closes", "twse_margin", "tpex_margin")
 PAUSE = 2.5          # 證交所連續請求太快會被擋，每次請求間隔
 STATE = os.path.join(ROOT, "logs", "institutional_checked.json")   # {資料日: 上次抓／核對個股的時間}
@@ -492,6 +495,53 @@ def rebuild_index():
     return len(items)
 
 
+# ── 已發行普通股數（外本比／投本比用）────────────────────────
+def fetch_issued_shares():
+    """上市＋上櫃 4 碼普通股的已發行普通股數（證交所／櫃買 OpenAPI）。"""
+    sources = (
+        ("https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
+         "公司代號", "已發行普通股數或TDR原股發行股數"),
+        ("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
+         "SecuritiesCompanyCode", "IssueShares"),
+    )
+    out = {}
+    for url, kc, ks in sources:
+        data = _get_json(url)
+        for r in data or []:
+            code = str(r.get(kc, "")).strip()
+            shares = _int(r.get(ks, 0))
+            if re.fullmatch(r"\d{4}", code) and shares > 0:
+                out[code] = shares
+    return out
+
+
+def update_issued_shares(force=False, today=None):
+    """每日更新一次 issued_shares.json（全市場普通股發行股數）；筆數異常時保留舊檔。"""
+    ds = today or f"{date.today():%Y-%m-%d}"
+    if not force and os.path.exists(SHARES_PATH):
+        try:
+            cur = json.load(open(SHARES_PATH, encoding="utf-8"))
+            if cur.get("updated", "") >= ds and len(cur.get("shares") or {}) >= MIN_SHARES_COUNT:
+                return False
+        except Exception:
+            pass
+    try:
+        shares = fetch_issued_shares()
+    except Exception as e:
+        say(f"issued_shares.json 抓取失敗（保留舊檔）：{e}")
+        return False
+    if len(shares) < MIN_SHARES_COUNT:
+        say(f"issued_shares.json 筆數異常（僅 {len(shares)} 檔），保留舊檔")
+        return False
+    tmp = SHARES_PATH + ".tmp"
+    payload = {"updated": ds, "shares": dict(sorted(shares.items()))}
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, SHARES_PATH)
+    say(f"issued_shares.json 已更新：{len(shares)} 檔（{ds}）")
+    return True
+
+
 def recent_trading_days(n, now=None):
     now = now or datetime.now()
     d = now.date()
@@ -548,6 +598,7 @@ def main():
 
     n = rebuild_index()
     say(f"index.json：{n} 天" + (f"；未齊全：{', '.join(pending)}" if pending else ""))
+    update_issued_shares()
     return 0
 
 

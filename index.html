@@ -564,21 +564,36 @@
                     <h2><i class="fa-solid fa-ranking-star"></i> 個股買賣超排行</h2>
                     <span class="badge" id="inst-stock-badge"></span>
                 </div>
+                <div class="inst-presets" id="inst-presets" role="group" aria-label="快捷視圖">
+                    <span class="inst-preset-label"><i class="fa-solid fa-bolt"></i> 快捷：</span>
+                    <button type="button" class="inst-preset-btn" data-preset="ft-amt">土洋金額</button>
+                    <button type="button" class="inst-preset-btn" data-preset="ft-ratio">土洋本比</button>
+                    <button type="button" class="inst-preset-btn" data-preset="trust-ratio">投本比</button>
+                    <button type="button" class="inst-preset-btn" data-preset="foreign-ratio">外本比</button>
+                </div>
                 <div class="inst-controls">
                     <div class="inst-seg" id="inst-party-seg">
-                        <button data-party="total" class="active">三大法人</button>
-                        <button data-party="foreign">外資</button>
-                        <button data-party="trust">投信</button>
-                        <button data-party="dealer">自營商</button>
+                        <button type="button" data-party="total" class="active">三大法人</button>
+                        <button type="button" data-party="ft">外資+投信</button>
+                        <button type="button" data-party="foreign">外資</button>
+                        <button type="button" data-party="trust">投信</button>
+                        <button type="button" data-party="dealer">自營商</button>
                     </div>
                     <div class="inst-seg" id="inst-sort-seg">
-                        <button data-sort="amt" class="active">依金額</button>
-                        <button data-sort="lots">依張數</button>
+                        <button type="button" data-sort="amt" class="active">依金額</button>
+                        <button type="button" data-sort="ratio">依股本比</button>
+                        <button type="button" data-sort="lots">依張數</button>
+                    </div>
+                    <div class="inst-seg" id="inst-days-seg">
+                        <button type="button" data-days="1" class="active">1日</button>
+                        <button type="button" data-days="3">3日</button>
+                        <button type="button" data-days="5">5日</button>
+                        <button type="button" data-days="10">10日</button>
                     </div>
                     <div class="inst-seg" id="inst-mkt-seg">
-                        <button data-mkt="all" class="active">全部</button>
-                        <button data-mkt="0">上市</button>
-                        <button data-mkt="1">上櫃</button>
+                        <button type="button" data-mkt="all" class="active">全部</button>
+                        <button type="button" data-mkt="0">上市</button>
+                        <button type="button" data-mkt="1">上櫃</button>
                     </div>
                     <label class="inst-check"><input type="checkbox" id="inst-no-etf"> 排除 ETF</label>
                     <label class="inst-check watch-only-label"><input type="checkbox" id="inst-watch"> ★ 只看自選</label>
@@ -588,16 +603,16 @@
                 <h3 class="inst-h3 inst-buy"><i class="fa-solid fa-arrow-trend-up"></i> 買超</h3>
                 <div class="table-container">
                     <table class="inst-table">
-                        <thead>
+                        <thead id="inst-buy-head">
                             <tr>
                                 <th>#</th>
                                 <th>股票</th>
                                 <th class="align-right">收盤</th>
                                 <th class="align-right">買賣超(張)</th>
                                 <th class="align-right">估計金額</th>
-                                <th class="align-right inst-hide-sm">外資(張)</th>
-                                <th class="align-right inst-hide-sm">投信(張)</th>
-                                <th class="align-right inst-hide-sm">自營商(張)</th>
+                                <th class="align-right inst-hide-sm">外資金額</th>
+                                <th class="align-right inst-hide-sm">投信金額</th>
+                                <th class="align-right inst-hide-sm">自營商金額</th>
                             </tr>
                         </thead>
                         <tbody id="inst-buy-body"></tbody>
@@ -606,23 +621,23 @@
                 <h3 class="inst-h3 inst-sell"><i class="fa-solid fa-arrow-trend-down"></i> 賣超</h3>
                 <div class="table-container">
                     <table class="inst-table">
-                        <thead>
+                        <thead id="inst-sell-head">
                             <tr>
                                 <th>#</th>
                                 <th>股票</th>
                                 <th class="align-right">收盤</th>
                                 <th class="align-right">買賣超(張)</th>
                                 <th class="align-right">估計金額</th>
-                                <th class="align-right inst-hide-sm">外資(張)</th>
-                                <th class="align-right inst-hide-sm">投信(張)</th>
-                                <th class="align-right inst-hide-sm">自營商(張)</th>
+                                <th class="align-right inst-hide-sm">外資金額</th>
+                                <th class="align-right inst-hide-sm">投信金額</th>
+                                <th class="align-right inst-hide-sm">自營商金額</th>
                             </tr>
                         </thead>
                         <tbody id="inst-sell-body"></tbody>
                     </table>
                 </div>
                 <button class="inst-more" id="inst-more">顯示更多</button>
-                <p class="inst-note">個股金額官方不公布，以「買賣超股數 × 當日收盤價」估算；外資不含外資自營商，自營商含自行買賣與避險。</p>
+                <p class="inst-note">個股金額官方不公布，以「買賣超股數 × 基準日收盤價」估算；外資不含外資自營商，自營商含自行買賣與避險。外本比／投本比 = 買賣超股數 ÷ 官方已發行普通股數 × 100%（不含無股本之 ETF；彈性面額股如名稱帶 * 者採真實發行股數，較部分軟體以實收資本額÷10 估算更準確）。</p>
             </div>
 
             <div class="card glass-panel">

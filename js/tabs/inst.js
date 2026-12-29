@@ -9,8 +9,17 @@ const INST_EQUIV_W = { '臺股期貨': 1, '小型臺指期貨': 0.25, '微型臺
 let initialized = false;
 let instIndex = null;
 const instDays = {};
+let instSharesPromise = null;
 let instDate = null;
-let instParty = 'total', instSort = 'amt', instMkt = 'all', instLimit = 30, instTrendLimit = 30;
+let instParty = 'total', instSort = 'amt', instDaysCount = 1, instMkt = 'all', instLimit = 30, instTrendLimit = 30;
+let stockRenderSeq = 0;
+
+const INST_PRESETS = {
+    'ft-amt': { party: 'ft', sort: 'amt' },
+    'ft-ratio': { party: 'ft', sort: 'ratio' },
+    'trust-ratio': { party: 'trust', sort: 'ratio' },
+    'foreign-ratio': { party: 'foreign', sort: 'ratio' },
+};
 
 const instLoadDay = date => {
     if (!instDays[date]) {
@@ -18,6 +27,56 @@ const instLoadDay = date => {
             .then(r => (r.ok ? r.json() : null)).catch(() => null);
     }
     return instDays[date];
+};
+
+const instLoadShares = () => {
+    if (!instSharesPromise) {
+        instSharesPromise = fetch('issued_shares.json', { cache: 'no-cache' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => (d && d.shares) || {})
+            .catch(() => ({}));
+    }
+    return instSharesPromise;
+};
+
+const instSyncControls = () => {
+    document.querySelectorAll('#inst-party-seg button').forEach(b => b.classList.toggle('active', b.dataset.party === instParty));
+    document.querySelectorAll('#inst-sort-seg button').forEach(b => b.classList.toggle('active', b.dataset.sort === instSort));
+    document.querySelectorAll('#inst-days-seg button').forEach(b => b.classList.toggle('active', Number(b.dataset.days) === instDaysCount));
+    document.querySelectorAll('#inst-presets button').forEach(b => {
+        const p = INST_PRESETS[b.dataset.preset];
+        b.classList.toggle('active', !!p && p.party === instParty && p.sort === instSort);
+    });
+};
+
+const instLoadWindow = async (date, nDays) => {
+    if (nDays <= 1 || !instIndex) {
+        const day = await instLoadDay(date);
+        const rows = day && day.stocks && day.stocks.rows ? day.stocks.rows : null;
+        return { rows, dates: rows ? [date] : [] };
+    }
+    const idx = instIndex.findIndex(it => it.date === date);
+    const dates = idx >= 0 ? instIndex.slice(idx, idx + nDays).map(it => it.date) : [date];
+    const days = await Promise.all(dates.map(instLoadDay));
+    const map = new Map();
+    const usedDates = [];
+    // dates 由新到舊：先掃到的收盤價即為基準日（或區間內最近一日）收盤價
+    days.forEach((day, i) => {
+        const list = day && day.stocks && day.stocks.rows;
+        if (!list) return;
+        usedDates.push(dates[i]);
+        list.forEach(([code, name, mkt, close, f, t, d]) => {
+            const cur = map.get(code);
+            if (!cur) {
+                map.set(code, [code, name, mkt, close, f, t, d]);
+            } else {
+                cur[4] += f;
+                cur[5] += t;
+                cur[6] += d;
+            }
+        });
+    });
+    return { rows: usedDates.length ? Array.from(map.values()) : null, dates: usedDates };
 };
 
 const instRenderSummary = day => {
@@ -137,13 +196,66 @@ const instRenderFutures = (day, prev) => {
     body.innerHTML = html;
 };
 
-const instRenderStocks = day => {
+const fmtPct = v => (v == null ? '—' : `${v.toFixed(2)}%`);
+
+const instHeadHtml = () => {
+    if (instSort === 'ratio') {
+        const sumLabel = instParty === 'total' ? '三大本比' : instParty === 'dealer' ? '自營本比' : '外+投本比';
+        return `<tr>
+            <th>#</th>
+            <th>股票</th>
+            <th class="align-right">收盤</th>
+            <th class="align-right">買賣超(張)</th>
+            <th class="align-right">${sumLabel}</th>
+            <th class="align-right">外本比</th>
+            <th class="align-right">投本比</th>
+            <th class="align-right inst-hide-sm">估計金額</th>
+        </tr>`;
+    }
+    if (instSort === 'amt') {
+        const mainLabel = instParty === 'ft' ? '外+投金額' : '估計金額';
+        return `<tr>
+            <th>#</th>
+            <th>股票</th>
+            <th class="align-right">收盤</th>
+            <th class="align-right">買賣超(張)</th>
+            <th class="align-right">${mainLabel}</th>
+            <th class="align-right inst-hide-sm">外資金額</th>
+            <th class="align-right inst-hide-sm">投信金額</th>
+            <th class="align-right inst-hide-sm">自營商金額</th>
+        </tr>`;
+    }
+    return `<tr>
+        <th>#</th>
+        <th>股票</th>
+        <th class="align-right">收盤</th>
+        <th class="align-right">買賣超(張)</th>
+        <th class="align-right">估計金額</th>
+        <th class="align-right inst-hide-sm">外資(張)</th>
+        <th class="align-right inst-hide-sm">投信(張)</th>
+        <th class="align-right inst-hide-sm">自營商(張)</th>
+    </tr>`;
+};
+
+const instRenderStocks = async () => {
+    const seq = ++stockRenderSeq;
     const buyBody = document.getElementById('inst-buy-body');
     const sellBody = document.getElementById('inst-sell-body');
+    const buyHead = document.getElementById('inst-buy-head');
+    const sellHead = document.getElementById('inst-sell-head');
     const badge = document.getElementById('inst-stock-badge');
     const more = document.getElementById('inst-more');
-    const st = day && day.stocks;
-    if (!st || !st.rows) {
+    const headHtml = instHeadHtml();
+    if (buyHead) buyHead.innerHTML = headHtml;
+    if (sellHead) sellHead.innerHTML = headHtml;
+
+    const [{ rows: rawRows, dates }, sharesMap] = await Promise.all([
+        instLoadWindow(instDate, instDaysCount),
+        instSort === 'ratio' ? instLoadShares() : Promise.resolve(null),
+    ]);
+    if (seq !== stockRenderSeq) return;
+
+    if (!rawRows) {
         const msg = '<tr><td colspan="8" class="inst-empty">該日個股資料尚未公布</td></tr>';
         buyBody.innerHTML = msg; sellBody.innerHTML = msg;
         if (badge) badge.textContent = '';
@@ -154,33 +266,77 @@ const instRenderStocks = day => {
     const watchOnly = document.getElementById('inst-watch')?.checked || false;
     const q = document.getElementById('inst-stock-search').value.trim().toLowerCase();
     const rows = [];
-    st.rows.forEach(([code, name, mkt, close, f, t, d]) => {
+    rawRows.forEach(([code, name, mkt, close, f, t, d]) => {
         if (instMkt !== 'all' && String(mkt) !== instMkt) return;
         if (noEtf && code.startsWith('00')) return;
         if (watchOnly && !hasWatch(code)) return;
         if (q && !code.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) return;
-        const sh = instParty === 'total' ? f + t + d : instParty === 'foreign' ? f : instParty === 'trust' ? t : d;
+        const sh = instParty === 'total' ? f + t + d
+            : instParty === 'ft' ? f + t
+            : instParty === 'foreign' ? f
+            : instParty === 'trust' ? t : d;
         if (!sh) return;
-        rows.push({ code, name, mkt, close, f, t, d, sh, amt: sh * close });
+        let ratio = null, fRatio = null, tRatio = null, sumRatio = null;
+        if (instSort === 'ratio') {
+            const issued = sharesMap && sharesMap[code];
+            if (!issued) return;
+            ratio = sh / issued * 100;
+            fRatio = f / issued * 100;
+            tRatio = t / issued * 100;
+            sumRatio = (instParty === 'total' ? f + t + d : instParty === 'dealer' ? d : f + t) / issued * 100;
+        }
+        rows.push({
+            code, name, mkt, close, f, t, d, sh,
+            amt: sh * close, fAmt: f * close, tAmt: t * close, dAmt: d * close,
+            ratio, fRatio, tRatio, sumRatio,
+        });
     });
-    const k = instSort === 'amt' ? 'amt' : 'sh';
-    const buys = rows.filter(r => r.sh > 0).sort((a, b) => b[k] - a[k]);
-    const sells = rows.filter(r => r.sh < 0).sort((a, b) => a[k] - b[k]);
+    const k = instSort === 'ratio' ? 'ratio' : instSort === 'amt' ? 'amt' : 'sh';
+    const buys = rows.filter(r => r[k] > 0).sort((a, b) => b[k] - a[k]);
+    const sells = rows.filter(r => r[k] < 0).sort((a, b) => a[k] - b[k]);
     const lots = v => instNum(v / 1000);
-    const tr = (r, i) => `<tr>
-        <td class="inst-rank">${i + 1}</td>
-        <td>${stockBtn(r.code, 'trust-code')} ${instEsc(r.name)}${r.mkt === 1 ? ' <span class="inst-tag">櫃</span>' : ''}</td>
-        <td class="align-right">${r.close.toLocaleString('zh-TW')}</td>
-        ${instCell(r.sh, lots(r.sh), 'inst-strong')}
-        ${instCell(r.amt, instAmt(r.amt).replace(/^[+-]/, ''), 'inst-strong')}
-        ${instCell(r.f, lots(r.f), 'inst-hide-sm')}
-        ${instCell(r.t, lots(r.t), 'inst-hide-sm')}
-        ${instCell(r.d, lots(r.d), 'inst-hide-sm')}
-    </tr>`;
+    const fmtAmt = v => (v ? instAmt(v).replace(/^[+-]/, '') : '0');
+    const tr = (r, i) => {
+        let cols;
+        if (instSort === 'ratio') {
+            const hiSum = (instParty === 'ft' || instParty === 'total' || instParty === 'dealer') ? 'inst-strong' : '';
+            const hiF = instParty === 'foreign' ? 'inst-strong' : '';
+            const hiT = instParty === 'trust' ? 'inst-strong' : '';
+            cols = `
+                ${instCell(r.sh, lots(r.sh))}
+                ${instCell(r.sumRatio, fmtPct(r.sumRatio), hiSum)}
+                ${instCell(r.fRatio, fmtPct(r.fRatio), hiF)}
+                ${instCell(r.tRatio, fmtPct(r.tRatio), hiT)}
+                ${instCell(r.amt, fmtAmt(r.amt), 'inst-hide-sm')}`;
+        } else if (instSort === 'amt') {
+            cols = `
+                ${instCell(r.sh, lots(r.sh))}
+                ${instCell(r.amt, fmtAmt(r.amt), 'inst-strong')}
+                ${instCell(r.fAmt, fmtAmt(r.fAmt), 'inst-hide-sm')}
+                ${instCell(r.tAmt, fmtAmt(r.tAmt), 'inst-hide-sm')}
+                ${instCell(r.dAmt, fmtAmt(r.dAmt), 'inst-hide-sm')}`;
+        } else {
+            cols = `
+                ${instCell(r.sh, lots(r.sh), 'inst-strong')}
+                ${instCell(r.amt, fmtAmt(r.amt), 'inst-strong')}
+                ${instCell(r.f, lots(r.f), 'inst-hide-sm')}
+                ${instCell(r.t, lots(r.t), 'inst-hide-sm')}
+                ${instCell(r.d, lots(r.d), 'inst-hide-sm')}`;
+        }
+        return `<tr>
+            <td class="inst-rank">${i + 1}</td>
+            <td>${stockBtn(r.code, 'trust-code')} ${instEsc(r.name)}${r.mkt === 1 ? ' <span class="inst-tag">櫃</span>' : ''}</td>
+            <td class="align-right">${r.close.toLocaleString('zh-TW')}</td>
+            ${cols}
+        </tr>`;
+    };
     const empty = '<tr><td colspan="8" class="inst-empty">無符合的個股</td></tr>';
     buyBody.innerHTML = buys.slice(0, instLimit).map(tr).join('') || empty;
     sellBody.innerHTML = sells.slice(0, instLimit).map(tr).join('') || empty;
-    if (badge) badge.textContent = `買超 ${buys.length} 檔／賣超 ${sells.length} 檔`;
+    if (badge) {
+        const span = dates.length > 1 ? `近 ${dates.length} 日（${dates[dates.length - 1].slice(5)}~${dates[0].slice(5)}）｜` : '';
+        badge.textContent = `${span}買超 ${buys.length} 檔／賣超 ${sells.length} 檔`;
+    }
     more.style.display = (buys.length > instLimit || sells.length > instLimit) ? '' : 'none';
     syncDom();
 };
@@ -228,7 +384,7 @@ const instRenderDay = async () => {
     instRenderSummary(day);
     instRenderMargin(day);
     instRenderFutures(day, prev);
-    instRenderStocks(day);
+    instRenderStocks();
     instRenderTrend();
 };
 
@@ -250,6 +406,7 @@ export function initInst() {
         instSetDate(row.dataset.date);
         document.getElementById('tab-inst').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+    const instRerenderStocks = () => { if (instDate) instRenderStocks(); };
     const instSeg = (id, attr, set) => {
         const seg = document.getElementById(id);
         if (!seg) return;
@@ -258,14 +415,26 @@ export function initInst() {
             if (!b) return;
             seg.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
             set(b.dataset[attr]);
+            instSyncControls();
             instLimit = 30;
-            instLoadDay(instDate).then(instRenderStocks);
+            instRerenderStocks();
         });
     };
+    document.getElementById('inst-presets')?.addEventListener('click', e => {
+        const b = e.target.closest('button[data-preset]');
+        if (!b) return;
+        const p = INST_PRESETS[b.dataset.preset];
+        if (!p) return;
+        instParty = p.party;
+        instSort = p.sort;
+        instSyncControls();
+        instLimit = 30;
+        instRerenderStocks();
+    });
     instSeg('inst-party-seg', 'party', v => { instParty = v; });
     instSeg('inst-sort-seg', 'sort', v => { instSort = v; });
+    instSeg('inst-days-seg', 'days', v => { instDaysCount = Number(v) || 1; });
     instSeg('inst-mkt-seg', 'mkt', v => { instMkt = v; });
-    const instRerenderStocks = () => { if (instDate) instLoadDay(instDate).then(instRenderStocks); };
     document.getElementById('inst-no-etf')?.addEventListener('change', () => { instLimit = 30; instRerenderStocks(); });
     document.getElementById('inst-watch')?.addEventListener('change', () => { instLimit = 30; instRerenderStocks(); });
     document.getElementById('inst-stock-search')?.addEventListener('input', () => { instLimit = 30; instRerenderStocks(); });
@@ -273,10 +442,12 @@ export function initInst() {
     document.getElementById('inst-more')?.addEventListener('click', () => { instLimit += 30; instRerenderStocks(); });
     document.getElementById('inst-fut-all')?.addEventListener('change', instRenderDay);
     document.getElementById('inst-trend-more')?.addEventListener('click', () => { instTrendLimit += 60; instRenderTrend(); });
+    instSyncControls();
 }
 
 export function loadInst(force = false) {
     initInst();
+    instLoadShares();
     if (instIndex && !force) { instRenderDay(); return; }
     fetch('institutional/index.json', { cache: 'no-cache' })
         .then(r => (r.ok ? r.json() : []))

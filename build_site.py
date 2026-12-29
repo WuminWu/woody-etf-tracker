@@ -43,6 +43,7 @@ OPTIONAL = [
     "screener.json", "screener_history.json", "screener_longtest.json",   # 選股（screener.py）
     "bigholder_recent.json", "bigholder_archive.json",  # 大量持股申報（已分層，不再重複打包舊 bigholder.json）
     "chip.json",            # 主力買賣超占比（chip_export.py）
+    "issued_shares.json",   # 全市場普通股已發行股數（institutional.py；外本比／投本比用）
 ]
 GLOBS = [
     os.path.join("js", "**", "*.js"),         # 原生 ES Modules 前端程式碼

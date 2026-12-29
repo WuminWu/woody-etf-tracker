@@ -96,3 +96,38 @@ def test_recheck_day_keeps_old_when_source_missing(sandbox):
     assert I.recheck_day(D) is None
     assert I.load_day(D)["stocks"]["rows"][1][5] == -224700
     assert I.load_checked() == {}
+
+
+def test_update_issued_shares_writes_and_skips_same_day(tmp_path, monkeypatch):
+    p = tmp_path / "issued_shares.json"
+    monkeypatch.setattr(I, "SHARES_PATH", str(p))
+    monkeypatch.setattr(I, "MIN_SHARES_COUNT", 2)
+    calls = []
+
+    def fake_fetch():
+        calls.append(1)
+        return {"2330": 25932733242, "4540": 115186724}
+
+    monkeypatch.setattr(I, "fetch_issued_shares", fake_fetch)
+    assert I.update_issued_shares(today="2026-12-29") is True
+    assert len(calls) == 1
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert saved == {"updated": "2026-12-29", "shares": {"2330": 25932733242, "4540": 115186724}}
+    # 同一天不重複抓取
+    assert I.update_issued_shares(today="2026-12-29") is False
+    assert len(calls) == 1
+    # 隔天重新抓取
+    assert I.update_issued_shares(today="2026-12-30") is True
+    assert len(calls) == 2
+
+
+def test_update_issued_shares_rejects_partial_response(tmp_path, monkeypatch):
+    p = tmp_path / "issued_shares.json"
+    p.write_text(json.dumps({"updated": "2026-12-28", "shares": {"2330": 100, "2317": 200}}), encoding="utf-8")
+    monkeypatch.setattr(I, "SHARES_PATH", str(p))
+    monkeypatch.setattr(I, "MIN_SHARES_COUNT", 2)
+    monkeypatch.setattr(I, "fetch_issued_shares", lambda: {"2330": 100})
+    assert I.update_issued_shares(today="2026-12-29") is False
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert saved["updated"] == "2026-12-28"
+    assert saved["shares"] == {"2330": 100, "2317": 200}

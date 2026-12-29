@@ -1119,6 +1119,20 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-check { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text-secondary); font-size: 0.85rem; cursor: pointer; margin-top: 0.6rem; }
 .inst-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin: 0.4rem 0 0.25rem; }
 .inst-controls .inst-check { margin-top: 0; }
+.inst-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin: 0.25rem 0 0.6rem; }
+.inst-preset-label { color: var(--text-secondary); font-size: 0.8rem; margin-right: 0.1rem; }
+.inst-preset-label i { color: #facc15; margin-right: 0.2rem; }
+.inst-preset-btn {
+    background: rgba(255, 255, 255, 0.04); color: var(--text-secondary);
+    border: 1px solid var(--glass-border); border-radius: 999px;
+    padding: 0.28rem 0.78rem; font-size: 0.8rem; font-family: inherit;
+    cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.inst-preset-btn:hover { color: var(--text-primary); border-color: rgba(96, 165, 250, 0.5); }
+.inst-preset-btn.active {
+    background: rgba(59, 130, 246, 0.25); color: var(--text-primary);
+    border-color: rgba(96, 165, 250, 0.65); font-weight: 600;
+}
 .inst-seg { display: inline-flex; border: 1px solid var(--glass-border); border-radius: 0.6rem; overflow: hidden; }
 .inst-seg button {
     background: transparent; color: var(--text-secondary); border: 0; padding: 0.35rem 0.8rem;
@@ -1153,6 +1167,9 @@ dialog.scale-modal { width: min(880px, 100% - 2rem); max-height: 92vh; }
 .inst-trend-row.inst-selected td { background: rgba(59, 130, 246, 0.14); }
 .inst-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
+    #tab-inst .card-header { flex-wrap: wrap; gap: 0.45rem; }
+    #tab-inst .inst-seg { max-width: 100%; overflow-x: auto; }
+    #tab-inst .inst-seg button { white-space: nowrap; padding: 0.32rem 0.55rem; font-size: 0.78rem; }
     /* 這幾張是數字對照表：不套用全站的「手機卡片式表格」，維持表格、可左右捲動 */
     :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) table { display: table; }
     :is(#tab-inst, #tab-trust, #tab-buyback, #tab-bigholder, #tab-mainforce, #tab-screen, #stock-modal, #scale-table, #flow-card) thead { display: table-header-group; }

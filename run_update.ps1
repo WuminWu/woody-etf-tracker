@@ -213,6 +213,7 @@ function Publish-Site([int]$pushTimeout = 180) {
     if (Test-Path "contrib_dates.json") { git add contrib_dates.json 2>&1 | Out-Null }   # 海外台股部位已計入哪天日報（防重複計算）
     if (Test-Path "cost_basis.json") { git add cost_basis.json 2>&1 | Out-Null }
     if (Test-Path "institutional") { git add institutional/ 2>&1 | Out-Null }   # 三大法人買賣超（_raw/ 暫存已在 .gitignore）
+    if (Test-Path "issued_shares.json") { git add issued_shares.json 2>&1 | Out-Null }   # 全市場已發行普通股數（外本比／投本比用）
     if (Test-Path "passive_snapshots") { git add passive_snapshots/ 2>&1 | Out-Null }   # 被動 ETF 每日持股（>= 500 億）
     if (Test-Path "etf_reports") { git add etf_reports/ 2>&1 | Out-Null }   # 網頁「個別 ETF 日報／週報」資料
     if (Test-Path "performance.json") { git add performance.json 2>&1 | Out-Null }   # 首頁績效排名與配息（performance.py；sync_corp_actions.py 也會更新除息）
