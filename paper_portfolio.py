@@ -18,9 +18,9 @@ paper_portfolio.py — 無前視偏差之四軌模擬倉（Paper Trading）撮�
      - 每日盯市以同一份還原價面板的 close[cur] / close[prev] 複利更新持倉含息市值，避免 Yahoo 除息回溯改寫導致重複扣息；
        名目股數同步套用 stock_splits.ratio(code, prev, cur)。
      - 嚴格滿足恆等式：現金 + 持倉市值 == 初始本金 + 已實現損益 + 未實現損益（誤差 < 1 元）。
-  4. 四軌分帳＋七條平行 Shadow Benchmarks：
-     - core (65%, VERIFIED_16Y) / sat_disp (15%, SEMI_VERIFIED) / sat_chip (10%, EXPERIMENTAL) / sat_inst (10%, EXPERIMENTAL)。
-     - 帳本預設寫在 logs/paper_portfolio/portfolio.json（.gitignore 已排除，絕不進公開 repo 或網站）。
+  4. 三軌分帳＋七條平行 Shadow Benchmarks（經 12 年消融實測升級至選項 A）：
+     - core (75%, VERIFIED_16Y, C6 無月間硬止損) / sat_disp (15%, SEMI_VERIFIED) / sat_chip (10%, EXPERIMENTAL)。
+     - 買進皆套用 2% 日均成交值容量上限；帳本預設寫在 logs/paper_portfolio/portfolio.json（.gitignore 已排除）。
 """
 import argparse
 import copy
@@ -50,16 +50,14 @@ LOCK_UP = 0.095
 LOCK_DOWN = -0.095
 
 DEFAULT_SLEEVE_WEIGHTS = {
-    "core": 0.65,
+    "core": 0.75,
     "sat_disp": 0.15,
     "sat_chip": 0.10,
-    "sat_inst": 0.10,
 }
 SLEEVE_META = {
-    "core": ("核心營收動能", "VERIFIED_16Y", 10),
+    "core": ("核心營收動能(C6)", "VERIFIED_16Y", 10),
     "sat_disp": ("衛星處置5日", "SEMI_VERIFIED", 3),
     "sat_chip": ("衛星主力籌碼", "EXPERIMENTAL", 2),
-    "sat_inst": ("衛星土洋本比", "EXPERIMENTAL", 2),
 }
 
 
@@ -118,7 +116,7 @@ def init_ledger(capital=2_000_000, lot_mode="odd", created_date=None,
         sleeves["core"]["cash"] = sleeves["core"]["initial_capital"]
 
     ledger = {
-        "version": "1.0",
+        "version": "2.0",
         "created_date": created,
         "live_start_date": None,
         "last_processed_date": None,
@@ -129,14 +127,13 @@ def init_ledger(capital=2_000_000, lot_mode="odd", created_date=None,
             "sell_cost": SELL_COST,
             "lock_up": LOCK_UP,
             "lock_down": LOCK_DOWN,
+            "adv_cap_pct": 0.02,
             "sleeve_weights": weights,
             "core_top_n": sp.CORE_TOP_N,
             "core_buffer_n": sp.CORE_BUFFER_N,
-            "core_stop_loss": -0.15,
+            "core_stop_loss": None,          # 12 年消融實測證實月間硬止損反傷報酬且不降 MDD，改以寬度水位控風險
             "chip_stop_loss": -0.10,
             "chip_hold_days": 20,
-            "inst_stop_loss": -0.10,
-            "inst_hold_days": 20,
         },
         "sleeves": sleeves,
         "pending_orders": [],
@@ -350,7 +347,14 @@ def execute_pending_orders(ledger, x, day):
         existing = slv["positions"].get(code)
         if existing and o["sleeve"] != "core":
             continue
-        budget = min(float(o["budget"]), slv["cash"])
+        # 真實流動性容量上限：單筆不超過前一日 20 日均成交值之 adv_cap_pct（預設 2%）
+        adv_cap_pct = cfg.get("adv_cap_pct", 0.02)
+        liq_cap = float("inf")
+        if adv_cap_pct and prev_day and prev_day in x.value.index and code in x.value.columns:
+            adv_v = float(x.value.loc[prev_day, code])
+            if math.isfinite(adv_v) and adv_v > 0:
+                liq_cap = adv_v * adv_cap_pct
+        budget = min(float(o["budget"]), slv["cash"], liq_cap)
         if budget <= 100.0:
             continue
 
@@ -425,7 +429,6 @@ def generate_orders(ledger, x, feats, scan, day, force_core_entry=False, root=RO
     nxt = _next_day_after(x, day)
     rg = scan["regime"]
     tot_nav = total_nav(ledger)
-    inst_ratios = sp.load_inst_ratios(day, windows=(5, 10), root=root, fallback_x=x)
 
     # 先取得全部現有持股的無前視診斷
     all_held = list({c for s in ledger["sleeves"].values() for c in s["positions"]})
@@ -483,23 +486,18 @@ def generate_orders(ledger, x, feats, scan, day, force_core_entry=False, root=RO
                         "reason": "首波防禦建倉" if force_core_entry and not core_info["is_rebalance_day"] else "月換股新進Top10",
                     })
     else:
-        # 月間黑天鵝風控：單檔還原虧損 <= -15% 或新觸發投信停損週 → 止損出場（當月不補新股）
-        for c, pos in core_slv["positions"].items():
-            if _has_pending(ledger, "core", c, "SELL"):
-                continue
-            pnl_pct = pos["mkt_value"] / pos["cost_gross"] - 1.0 if pos["cost_gross"] > 0 else 0.0
-            dg = held_diag.get(c) or {}
-            reason = None
-            if pnl_pct <= cfg["core_stop_loss"]:
-                reason = f"月間止損({pnl_pct*100:+.1f}%)"
-            elif dg.get("sl"):
-                reason = f"月間投信停損週(賣{dg['sl']['sold']}%)"
-            if reason:
-                new_orders.append({
-                    "signal_date": day, "exec_date": nxt, "sleeve": "core",
-                    "code": c, "name": pos["name"], "side": "SELL", "sell_frac": 1.0,
-                    "reason": reason,
-                })
+        # 選項 A (C6) 預設不設月間硬止損（僅當使用者手動於 config 啟用 core_stop_loss 時才執行）
+        if cfg.get("core_stop_loss") is not None:
+            for c, pos in core_slv["positions"].items():
+                if _has_pending(ledger, "core", c, "SELL"):
+                    continue
+                pnl_pct = pos["mkt_value"] / pos["cost_gross"] - 1.0 if pos["cost_gross"] > 0 else 0.0
+                if pnl_pct <= cfg["core_stop_loss"]:
+                    new_orders.append({
+                        "signal_date": day, "exec_date": nxt, "sleeve": "core",
+                        "code": c, "name": pos["name"], "side": "SELL", "sell_frac": 1.0,
+                        "reason": f"月間止損({pnl_pct*100:+.1f}%)",
+                    })
 
     # ── 2. 衛星 S1 處置股 (sat_disp) ──
     disp_slv = ledger["sleeves"]["sat_disp"]
@@ -568,46 +566,6 @@ def generate_orders(ledger, x, feats, scan, day, force_core_entry=False, root=RO
             "reason": f"主力實驗({','.join(r['tags'])})",
         })
         chip_slots -= 1
-
-    # ── 4. 衛星 S3 土洋本比 (sat_inst) ──
-    inst_slv = ledger["sleeves"]["sat_inst"]
-    for c, pos in inst_slv["positions"].items():
-        if _has_pending(ledger, "sat_inst", c, "SELL"):
-            continue
-        pnl_pct = pos["mkt_value"] / pos["cost_gross"] - 1.0 if pos["cost_gross"] > 0 else 0.0
-        dg = held_diag.get(c) or {}
-        ir5 = (inst_ratios.get(c) or {}).get(5)
-        reason = None
-        if pos["hold_days"] >= cfg["inst_hold_days"] - 1:
-            reason = f"持有滿{cfg['inst_hold_days']}日到期"
-        elif pnl_pct <= cfg["inst_stop_loss"]:
-            reason = f"停損出場({pnl_pct*100:+.1f}%)"
-        elif dg.get("sl"):
-            reason = "觸發投信停損週"
-        elif ir5 and ir5["f_ratio"] < 0 and ir5["t_ratio"] < 0 and ir5["ft_ratio"] <= -1.0:
-            reason = f"土洋5日雙賣反轉({ir5['ft_ratio']:+.2f}%)"
-        if reason:
-            new_orders.append({
-                "signal_date": day, "exec_date": nxt, "sleeve": "sat_inst",
-                "code": c, "name": pos["name"], "side": "SELL", "sell_frac": 1.0,
-                "reason": reason,
-            })
-
-    inst_active = len(inst_slv["positions"]) + sum(1 for o in ledger["pending_orders"] if o["sleeve"] == "sat_inst" and o["side"] == "BUY")
-    inst_active -= sum(1 for o in new_orders if o["sleeve"] == "sat_inst" and o["side"] == "SELL")
-    inst_slots = max(0, inst_slv["max_positions"] - inst_active)
-    for r in scan["sat_inst"]:
-        if inst_slots <= 0:
-            break
-        c = r["code"]
-        if c in inst_slv["positions"] or _has_pending(ledger, "sat_inst", c, "BUY"):
-            continue
-        new_orders.append({
-            "signal_date": day, "exec_date": nxt, "sleeve": "sat_inst",
-            "code": c, "name": r["name"], "side": "BUY", "budget": sat_unit,
-            "reason": f"土洋同買5日({r['ft_5d']:+.2f}%)",
-        })
-        inst_slots -= 1
 
     ledger["pending_orders"].extend(new_orders)
     return new_orders

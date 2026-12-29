@@ -305,31 +305,27 @@ def test_split_adjustment(tmp_path, monkeypatch):
     assert pp.check_accounting_identity(ledger) == []
 
 
-def test_inst_ratio_matches_frontend_formula_and_sat_inst(tmp_path):
-    """驗證 load_inst_ratios 與 js/tabs/inst.js 公式 100% 一致（含彈性面額股 *、多日累計與排除 ETF），並測試 sat_inst 進出場。"""
+def test_inst_ratio_matches_frontend_formula_and_option_a_rules(tmp_path):
+    """驗證 load_inst_ratios 與 js/tabs/inst.js 同口徑、三軌 75/15/10 配置、無核心月間硬止損與 2% ADV 容量上限。"""
     x, feats, root = _make_synthetic_env(tmp_path, n_days=70, codes=["5536", "5388", "0050"])
-    # 建立 issued_shares.json：5536 彈性面額股採官方實際股數 124,000,000（非資本額÷10）
     with open(os.path.join(root, "issued_shares.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": x.last, "shares": {"5536": 124_000_000, "5388": 300_000_000}}, f)
 
     inst_dir = os.path.join(root, "institutional")
     os.makedirs(inst_dir, exist_ok=True)
-    win5 = x.days[-7:-2]   # 5 個連續交易日作為訊號窗口
+    win5 = x.days[-7:-2]
     d_sig = win5[-1]
     d_buy = x.days[-2]
     d_next = x.days[-1]
 
-    # inst index 由新到舊
     with open(os.path.join(inst_dir, "index.json"), "w", encoding="utf-8") as f:
         json.dump([{"date": d} for d in reversed(x.days[-10:])], f)
 
-    # 5 日內：5536 每天外資買 124,000 股、投信買 248,000 股 → 5 日外本比=0.50%、投本比=1.00%、土洋本比=1.50%
-    # 0050 即使有大量買超也應被排除
     for i, d in enumerate(win5):
-        px_5536 = 700.0 + i * 10.0   # 最新一日 d_sig 收盤 740.0
+        px_5536 = 700.0 + i * 10.0
         rows = [
             ["5536", "聖暉*", 1, px_5536, 124_000, 248_000, 0],
-            ["5388", "中磊", 0, 110.0, 600_000, -100_000, 0],   # 投信為負，不符土洋同買
+            ["5388", "中磊", 0, 110.0, 600_000, -100_000, 0],
             ["0050", "元大台灣50", 0, 190.0, 5_000_000, 5_000_000, 0],
         ]
         with open(os.path.join(inst_dir, f"{d}.json"), "w", encoding="utf-8") as f:
@@ -338,33 +334,43 @@ def test_inst_ratio_matches_frontend_formula_and_sat_inst(tmp_path):
     ratios = sp.load_inst_ratios(d_sig, windows=(1, 5), root=root)
     assert "0050" not in ratios
     r5 = ratios["5536"][5]
-    assert r5["close"] == 740.0                         # 採窗口最新一日收盤價（與 inst.js 一致）
+    assert r5["close"] == 740.0
     assert abs(r5["f_ratio"] - 0.50) < 1e-4
     assert abs(r5["t_ratio"] - 1.00) < 1e-4
     assert abs(r5["ft_ratio"] - 1.50) < 1e-4
     expected_amt_yi = (124_000 + 248_000) * 5 * 740.0 / 1e8
     assert abs(r5["ft_amt"] - expected_amt_yi) < 1e-2
 
-    # screen_sat_inst 只挑出土洋同買的 5536，排除單邊的 5388
+    # 觀察表仍能正確選出土洋同買 5536，但模擬倉已移除 sat_inst 子帳（採 75/15/10 三軌）
     picks = sp.screen_sat_inst(x, feats, ratios, d_sig, diag={})
     assert [p["code"] for p in picks] == ["5536"]
 
-    # 測試 sat_inst 進場 → 遇到土洋 5 日雙賣反轉自動掛賣出單
     ledger = pp.init_ledger(capital=2_000_000, lot_mode="odd", created_date=d_sig, path=None)
-    pp.step_day(ledger, x, feats, day=d_sig, force_core_entry=False, root=root)
-    assert any(o["sleeve"] == "sat_inst" and o["code"] == "5536" and o["side"] == "BUY" for o in ledger["pending_orders"])
+    assert list(ledger["sleeves"].keys()) == ["core", "sat_disp", "sat_chip"]
+    assert ledger["sleeves"]["core"]["initial_capital"] == 1_500_000.0
+    assert ledger["config"]["core_stop_loss"] is None
 
-    # 在 d_buy 補入反轉大賣的 institutional 檔（外 -2,000,000, 投 -2,000,000 → 5日雙負且合計 < -1.0%）
-    with open(os.path.join(inst_dir, f"{d_buy}.json"), "w", encoding="utf-8") as f:
-        json.dump({"date": d_buy, "stocks": {"rows": [["5536", "聖暉*", 1, 730.0, -2_000_000, -2_000_000, 0]]}}, f)
-    with open(os.path.join(inst_dir, f"{d_next}.json"), "w", encoding="utf-8") as f:
-        json.dump({"date": d_next, "stocks": {"rows": [["5536", "聖暉*", 1, 725.0, 0, 0, 0]]}}, f)
+    # 測試 2% ADV 容量上限：將 5388 均成交值設為 1,000,000 → 2% = 20,000，預算 50,000 最多只成交 <= 20,000
+    x.value.loc[:, "5388"] = 1_000_000.0
+    x.close.loc[d_sig, "5388"] = 100.0
+    x.close.loc[d_buy, "5388"] = 100.0
+    # 測試核心倉無月間硬止損：即使 d_next 大跌 -16%（非漲跌停模擬跌兩天各 -8.5%），非換股日也不應產生賣單
+    x.close.loc[d_next, "5388"] = 84.0
+    ledger["last_processed_date"] = d_sig
+    ledger["pending_orders"] = [
+        {"signal_date": d_sig, "exec_date": d_buy, "sleeve": "core", "code": "5388", "name": "中磊", "side": "BUY", "budget": 50_000}
+    ]
+    pp.mark_to_market(ledger, x, d_buy)
+    pp.execute_pending_orders(ledger, x, d_buy)
+    pos = ledger["sleeves"]["core"]["positions"]["5388"]
+    assert pos["cost_gross"] <= 20_000.0
+    assert pos["cost_gross"] > 19_000.0
+    ledger["last_processed_date"] = d_buy
 
-    pp.step_day(ledger, x, feats, day=d_buy, force_core_entry=False, root=root)
-    assert "5536" in ledger["sleeves"]["sat_inst"]["positions"]
-    assert any(o["sleeve"] == "sat_inst" and o["code"] == "5536" and o["side"] == "SELL" and "雙賣反轉" in o["reason"]
-               for o in ledger["pending_orders"])
-    pp.step_day(ledger, x, feats, day=d_next, force_core_entry=False, root=root)
-    assert "5536" not in ledger["sleeves"]["sat_inst"]["positions"]
-    assert len(ledger["sleeves"]["sat_inst"]["trades"]) == 1
+    # 非換股日跌 -16%：核心倉預設 core_stop_loss=None，不應掛出止損賣單
+    scan_dummy = {"regime": sp.compute_regime(x, d_next), "core": {"is_rebalance_day": False, "target": [], "ranked_top20": []},
+                  "sat_disp": [], "sat_chip": [], "sat_inst": []}
+    pp.mark_to_market(ledger, x, d_next)
+    orders = pp.generate_orders(ledger, x, feats, scan_dummy, d_next, force_core_entry=False, root=root)
+    assert not any(o["sleeve"] == "core" and o["side"] == "SELL" for o in orders)
     assert pp.check_accounting_identity(ledger) == []

@@ -777,7 +777,7 @@ def render_markdown_report(scan, portfolio_summary=None):
     else:
         lines.append("- 今日無符合條件之主力籌碼實驗標的。")
 
-    lines += ["", "### S3 土洋同買本比共振（EXPERIMENTAL｜5日外≥0.2% & 投≥0.2% & 合≥1.0%）", ""]
+    lines += ["", "### 附錄：當日土洋同買本比觀察表（僅供籌碼歸因，不列入自動下單）", ""]
     if scan["sat_inst"]:
         lines += [
             "| 代號 | 名稱 | 收盤 | 日均(億) | 5日土洋本比 | 外本比 | 投本比 | 5日土洋金額(億) | 近3/6月營收 | 主力20日 |",
@@ -790,7 +790,7 @@ def render_markdown_report(scan, portfolio_summary=None):
                 f"{_fmt(r['ft_amt_5d'], '+.2f')} | {_fmt(r['rev3'], '+.1f')}% / {_fmt(r['rev6'], '+.1f')}% | {_fmt(r['mf_20d'], '+.2f')}% |"
             )
     else:
-        lines.append("- 今日無符合條件之土洋同買實驗標的。")
+        lines.append("- 今日無符合 5 日土洋同買門檻之個股。")
 
     if portfolio_summary:
         lines += ["", "## 4. 模擬倉帳戶快照", "", portfolio_summary]
