@@ -62,7 +62,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
 | `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
-| `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁，其他日子用 `institutional/` 的投信買賣超累加；快取在 `price_cache/trust_hold/` |
+| `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁（`ZCL_HOSTS`，富邦 2026-12-30 停站後改永豐／元富），其他日子用 `institutional/` 的投信買賣超累加；**遇到人機驗證就停抓，不答題、不換站繞過、不調快**；快取在 `price_cache/trust_hold/` |
 | `buyback.py` | 庫藏股：網頁「庫藏股」分頁與歷史資料庫（只增不刪）。`active_on(日期)` 回傳當天已公告、還在買回期間的案件，回測／選股用 |
 | `screener.py` | 網頁「選股」分頁。條件定義只有一份（`CONDS` 的門檻清單＋`features()` 的數值），今天的清單和歷史成績共用；`--report` 印每個條件的成績。改 `CONDS` 會自動重算歷史樣本；只改 `features()` 的算法要自己跑 `--history` |
 | `revenue.py` | 每月營收（公開資訊觀測站）→ 選股的營收條件。固定從次月 10 日期限後的下一個交易日才換月；快取 `price_cache/revenue/`。`python revenue.py 2383` 印某檔 |

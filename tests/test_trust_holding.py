@@ -80,3 +80,39 @@ def test_fill_missing_refetches_only_the_gaps(monkeypatch):
     calls.clear()
     same, filled = t.fill_missing(out[[c for c in out.columns if c[1] != "9999"]], {"2330.TW": "2330", "5274.TWO": "5274"}, "", "", wait=0)
     assert calls == [] and not filled                                       # 沒缺就不連線
+
+
+class _Reply:
+    def __init__(self, status, text):
+        self.ok, self.text, self.content = status == 200, text, text.encode("utf-8")
+
+
+def _serve(monkeypatch, replies):
+    """replies: {網站: (狀態碼, 內容)}。回傳依序打過的網站。"""
+    hit = []
+
+    def get(url, **kw):
+        hit.append(url.split("/")[2])
+        return _Reply(*replies.get(hit[-1], (410, "")))
+
+    monkeypatch.setattr(t.requests, "get", get)
+    monkeypatch.setattr(t.time, "sleep", lambda s: None)
+    monkeypatch.setattr(t, "_zcl_current", 0)
+    monkeypatch.setattr(t, "blocked_by", "")
+    return hit
+
+
+def test_fetch_moves_to_next_host_when_one_is_dead(monkeypatch):
+    a, b = t.ZCL_HOSTS[:2]
+    hit = _serve(monkeypatch, {b: (200, "估計持股")})
+    assert t.fetch("2330", "2026-12-01", "2026-12-30") == []
+    assert t.fetch("2317", "2026-12-01", "2026-12-30") == []
+    assert hit == [a, b, b]
+
+
+def test_fetch_stops_at_captcha_without_trying_other_hosts(monkeypatch):
+    a = t.ZCL_HOSTS[0]
+    hit = _serve(monkeypatch, {a: (200, "<title>安全驗證</title>")})
+    assert t.fetch("2330", "2026-12-01", "2026-12-30") is None
+    assert t.fetch("2317", "2026-12-01", "2026-12-30") is None
+    assert hit == [a] and t.blocked_by == a

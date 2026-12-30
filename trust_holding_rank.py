@@ -21,7 +21,7 @@ trust_holding_rank.py — 全市場「投信持股比例」排行（由高到低
   出清天數 = 投信持股 ÷ 近 20 日均量
 
 資料
-  投信持股張數 = MoneyDJ 系券商頁（富邦 zcl）的「估計持股」。交易所不揭露投信持股，
+  投信持股張數 = MoneyDJ 系券商頁（zcl，永豐／元富）的「估計持股」。交易所不揭露投信持股，
                  這是券商估算值；估值明顯低於 ETF 實際持股者標 ⚠。
   發行股數     = 證交所 t187ap03_L／櫃買 mopsfin_t187ap03_O
   股價／量     = yfinance（還原權值）
@@ -47,7 +47,12 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(ROOT, "price_cache", "trust_hold")
 OUT_JSON = os.path.join(ROOT, "trust_holding.json")
 UA = {"User-Agent": "Mozilla/5.0"}
-ZCL = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zcl/zcl.djhtm"
+# 同一套嘉實 DJ 頁面掛在多家券商，富邦 2026-12-30 整站回 410。前面的站掛了才換下一個。
+# 網站要求人機驗證時整個停抓：不答題、也不換站繞過（concords.moneydj.com、djinfo.cathaysec 會要求，不列入）。
+ZCL_HOSTS = ("stockchannelnew.sinotrade.com.tw", "newjust.masterlink.com.tw", "fubon-ebrokerdj.fbs.com.tw")
+ZCL_PATH = "/z/zc/zcl/zcl.djhtm"
+_zcl_current = 0
+blocked_by = ""   # 要求人機驗證的站；一有值，這次執行就不再連
 RESCAN_DAYS = 7
 BUCKETS = [(15, 999, "≥15%"), (10, 15, "10~15%"), (5, 10, "5~10%"),
            (2, 5, "2~5%"), (0, 2, "<2%")]
@@ -94,15 +99,25 @@ def parse_rows(html):
 
 
 def fetch(code, start, end):
+    global _zcl_current, blocked_by
     for i in range(3):
+        if blocked_by:
+            return None
+        current = _zcl_current
+        host = ZCL_HOSTS[current]
         try:
-            r = requests.get(ZCL, params={"a": code, "c": start, "d": end},
+            r = requests.get(f"https://{host}{ZCL_PATH}", params={"a": code, "c": start, "d": end},
                              headers=UA, timeout=60)
             r.encoding = "cp950"
-            if r.ok and "估計持股" in r.text:
+            if r.ok and "估計持股" in r.text:       # 查無資料的代號也有這幾個字
                 return parse_rows(r.text)
+            if any("安全驗證".encode(e) in r.content for e in ("utf-8", "cp950")):
+                blocked_by = host
+                return None
         except requests.RequestException:
             pass
+        if _zcl_current == current:                  # 別的執行緒還沒換過才換
+            _zcl_current = (current + 1) % len(ZCL_HOSTS)
         time.sleep(2 * (i + 1))
     return None
 
@@ -170,7 +185,7 @@ def scan(folder, deadline):
     skipped, failed = [], []
 
     def one(code):
-        if deadline and time.time() > deadline:
+        if blocked_by or (deadline and time.time() > deadline):
             skipped.append(code)
             return
         rows = fetch(code, start, today.isoformat())
@@ -178,14 +193,17 @@ def scan(folder, deadline):
             failed.append(code)
         else:
             _write(os.path.join(folder, f"{code}.json"), rows)
-        time.sleep(0.15)
+        time.sleep(0.5)
 
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    # 2 緒、間隔 0.5 秒：掃太快會被要求人機驗證。排程一輪掃不完，下一輪接著抓
+    with ThreadPoolExecutor(max_workers=2) as ex:
         futs = [ex.submit(one, c) for c in todo]
         for i, fu in enumerate(as_completed(futs), 1):
             fu.result()
             if i % 200 == 0:
                 print(f"  籌碼 {i}/{len(todo)}", file=sys.stderr, flush=True)
+    if blocked_by:
+        print(f"{blocked_by} 要求人機驗證，本次停止重抓，沿用上一次完成的掃描", file=sys.stderr)
     if skipped or len(failed) > len(uni) * 0.01:
         print(f"掃描未完成：超時略過 {len(skipped)}、失敗 {len(failed)}，下一輪接著抓", file=sys.stderr)
         return False
