@@ -1,0 +1,38 @@
+{
+ "source": "ctbc",
+ "dataDate": "2026-12-30",
+ "netAsset": 202227489153,
+ "stockPct": 83.61,
+ "cashPct": 10.19,
+ "cashAmount": 20603852706,
+ "futuresMarginPct": 11.03,
+ "netReceivablePct": -4.0,
+ "futuresNotionalPct": 22.29,
+ "futures": [
+  {
+   "code": "TX",
+   "name": "臺股期貨",
+   "contracts": 5750,
+   "weight": 22.29,
+   "month": "202701"
+  }
+ ],
+ "hasFutures": true,
+ "options": [
+  {
+   "code": "TX1",
+   "name": "臺指選擇權第一週週三到期契約（買權）",
+   "contracts": -6600,
+   "weight": -4.36,
+   "month": "202701"
+  },
+  {
+   "code": "TXU",
+   "name": "臺指選擇權第一週週五到期契約（買權）",
+   "contracts": -15400,
+   "weight": -11.19,
+   "month": "202701"
+  }
+ ],
+ "optionsPct": -15.55
+}
