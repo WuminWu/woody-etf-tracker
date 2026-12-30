@@ -35,7 +35,7 @@ const renderStockTop = () => {
         + `<button type="button" class="watch-toggle${watched ? ' active' : ''}" data-watch-toggle="${stCode}" aria-pressed="${watched}" title="加入／移除本機自選股">${watched ? '★ 已自選' : '☆ 自選'}</button>`
         + (price ? ` <span class="st-price">${price.toLocaleString('zh-TW')} <b class="${instCls(chg)}">${chg == null ? '' : instSign(chg, chg.toFixed(2)) + '%'}</b></span>` : '');
     stockTop.innerHTML = `
-        <h2 class="inst-h3">投信目前持股與加減碼（張）</h2>
+        <h2 class="inst-h3">法人目前持股與加減碼（張）</h2>
         ${flStatusHtml(s)}
         <p class="st-conds"><button type="button" class="inst-tag" data-goflow="${stCode}">看期間明細與是哪些 ETF →</button></p>
         <dl class="sc-stats st-tiles">

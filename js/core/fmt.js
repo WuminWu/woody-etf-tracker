@@ -163,13 +163,32 @@ export const flSum = a => a.reduce((x, v) => x + (v || 0), 0);
 export const flSigned = v => instSign(v, instNum(v));
 export const flNum = v => `<td class="align-right ${instCls(v)}">${flSigned(v)}</td>`;
 
-export const flSpark = (now, flows) => {
+export const flSpark = (now, flows, tip = '') => {
     const hist = [now];
     for (let i = flows.length - 1; i > 0; i--) hist.unshift(hist[0] - flows[i]);
     const top = Math.max(...hist), bottom = Math.min(...hist), w = 90, h = 22;
     const range = Math.max(top - bottom, Math.abs(now) * .05, 1), mid = (top + bottom) / 2;
     const points = hist.map((v, i) => `${(i / (hist.length - 1) * (w - 2) + 1).toFixed(1)},${(h / 2 - (v - mid) / range * (h - 4)).toFixed(1)}`).join(' ');
-    return `<svg class="fl-spark ${instCls(hist.at(-1) - hist[0])}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${points}"/></svg>`;
+    return `<svg class="fl-spark ${instCls(hist.at(-1) - hist[0])}" width="${w}" height="${h}"${tip ? ` aria-label="${tip}"` : ' aria-hidden="true"'}>${tip ? `<title>${tip}</title>` : ''}<polyline points="${points}"/></svg>`;
+};
+
+const FL_STATUS_MAP = {
+    '1,1': '加碼中', '-1,-1': '減碼中', '1,-1': '轉為加碼', '-1,1': '轉為減碼',
+    '0,1': '加碼後停手', '0,-1': '減碼後停手', '1,0': '開始加碼', '-1,0': '開始減碼', '0,0': '沒有明顯動作',
+};
+
+const flCalcStatus = (flows, cap) => {
+    if (!flows.slice(-20).some(Boolean)) return ['沒有明顯動作', 0];
+    const eps = Math.max(10, (cap || 0) * 0.0002);
+    const s5 = flSum(flows.slice(-5)), s20 = flSum(flows.slice(-20));
+    const side = v => (v > eps ? 1 : v < -eps ? -1 : 0);
+    let streak = 0;
+    for (let i = flows.length - 1; i >= 0; i--) {
+        const v = flows[i];
+        if (!v || (streak && (v > 0) !== (streak > 0))) break;
+        streak += v > 0 ? 1 : -1;
+    }
+    return [FL_STATUS_MAP[`${side(s5)},${side(s20)}`], streak];
 };
 
 export const flStreak = (label, tone, streak) => {
@@ -197,29 +216,62 @@ export const flFundHtml = fund => {
 
 export const flStatusHtml = s => {
     const fl = s.fl;
-    if (!fl?.st) return '<p class="inst-note">沒有投信持股或買賣紀錄。</p>';
     const zero = Array(40).fill(0);
-    const a = fl.a || zero, pa = fl.pa || zero, t = s.t.slice(-40).map(v => v || 0);
-    const flows = { a, p: pa, g: t.map((v, i) => v - a[i] - pa[i]), t };
-    const [aNow, pNow, gNow] = fl.now;
-    const held = { a: aNow, p: pNow, g: gNow, t: gNow == null ? null : aNow + pNow + gNow };
-    const rows = [['a', '主動 ETF'], ['p', '被動 ETF'], ['g', '一般基金'], ['t', '投信合計']].map(([key, name]) => {
-        const x = flows[key], now = held[key], [label, streak] = fl.st[key];
+    const t = (s.t || zero).slice(-40).map(v => v || 0);
+    const f = (s.f || zero).slice(-40).map(v => v || 0);
+    const dl = (s.d || zero).slice(-40).map(v => v || 0);
+    const hasTrust = Boolean(fl?.st);
+    const hasOther = f.some(Boolean) || dl.some(Boolean);
+    if (!hasTrust && !hasOther) return '<p class="inst-note">沒有三大法人持股或買賣紀錄。</p>';
+
+    const renderRow = ({ name, now, approx = '', x, label, streak, rowCls = '', sparkTip = '' }) => {
         const tone = /^(加碼中|轉為加碼|開始加碼)$/.test(label) ? 'inst-pos' : /^(減碼中|轉為減碼|開始減碼)$/.test(label) ? 'inst-neg' : '';
-        const approx = key === 'g' || key === 't' ? '<span class="fl-approx">約</span> ' : '';
-        return `<tr${key === 't' ? ' class="inst-total-row"' : ''}><td>${name}</td>
+        return `<tr${rowCls ? ` class="${rowCls}"` : ''}><td>${name}</td>
             <td class="align-right">${now == null ? '—' : approx + instNum(now)}</td>
-            ${flNum(x.at(-1))}${flNum(flSum(x.slice(-5)))}${flNum(flSum(x.slice(-20)))}
-            <td class="align-right inst-hide-sm">${now == null ? '' : flSpark(now, x)}</td>
+            ${flNum(x.at(-1) || 0)}${flNum(flSum(x.slice(-5)))}${flNum(flSum(x.slice(-20)))}
+            <td class="align-right inst-hide-sm">${now == null && !sparkTip ? '' : flSpark(now ?? 0, x, sparkTip)}</td>
             <td class="align-right"><b class="${tone}">${label}</b>${Math.abs(streak) > 1 ? `<small>${flStreak(label, tone, streak)}</small>` : ''}</td></tr>`;
-    });
-    const fund = fl.fund, [byBroker, byFund] = fl.gx || [];
-    const how = [byBroker == null ? '' : `券商的投信總持股扣掉 ETF（${instNum(byBroker)}）`,
-        byFund == null ? '' : `公會月底前十大合計加上之後的買賣超（${instNum(byFund)}）`].filter(Boolean);
-    const note = `一般基金沒有每日持股${how.length ? `，持有是推估值：${how.join('、')}${how.length > 1 ? '，取高的' : ''}，都偏低` : '，這檔兩種推估都算不出來，只看得到買賣超'}。`
-        + (fund?.lots ? `公會 ${+fund.m.slice(4)} 月底有 ${fund.n} 檔基金把它列進前十大，合計 ${instNum(fund.lots)} 張，主要是 ${fund.top.map(([name, n]) => `${instEsc(name)} ${instNum(n)}`).join('、')}。` : '最新的公會月報沒有基金把它列進前十大。');
+    };
+
+    const rows = [];
+    if (hasTrust) {
+        const a = fl.a || zero, pa = fl.pa || zero;
+        const flows = { a, p: pa, g: t.map((v, i) => v - a[i] - pa[i]), t };
+        const [aNow, pNow, gNow] = fl.now;
+        const held = { a: aNow, p: pNow, g: gNow, t: gNow == null ? null : aNow + pNow + gNow };
+        for (const [key, name] of [['a', '主動 ETF'], ['p', '被動 ETF'], ['g', '一般基金'], ['t', '投信合計']]) {
+            const [label, streak] = fl.st[key];
+            rows.push(renderRow({
+                name, now: held[key], approx: key === 'g' || key === 't' ? '<span class="fl-approx">約</span> ' : '',
+                x: flows[key], label, streak, rowCls: key === 't' ? 'inst-total-row' : '',
+            }));
+        }
+    }
+
+    const cap = (s.sh || 0) / 1000;
+    const all = t.map((v, i) => v + (f[i] || 0) + (dl[i] || 0));
+    const instGroups = [
+        ['外資', f, hasTrust ? 'fl-inst-sep' : ''],
+        ['自營商', dl, ''],
+        ['三大法人合計', all, 'inst-total-row'],
+    ];
+    for (const [name, x, rowCls] of instGroups) {
+        const [label, streak] = flCalcStatus(x, cap);
+        rows.push(renderRow({ name, now: null, x, label, streak, rowCls, sparkTip: '近 2 個月累積買賣超走勢' }));
+    }
+
+    const notes = [];
+    if (hasTrust) {
+        const fund = fl.fund, [byBroker, byFund] = fl.gx || [];
+        const how = [byBroker == null ? '' : `券商的投信總持股扣掉 ETF（${instNum(byBroker)}）`,
+            byFund == null ? '' : `公會月底前十大合計加上之後的買賣超（${instNum(byFund)}）`].filter(Boolean);
+        notes.push(`一般基金沒有每日持股${how.length ? `，持有是推估值：${how.join('、')}${how.length > 1 ? '，取高的' : ''}，都偏低` : '，這檔兩種推估都算不出來，只看得到買賣超'}。`
+            + (fund?.lots ? `公會 ${+fund.m.slice(4)} 月底有 ${fund.n} 檔基金把它列進前十大，合計 ${instNum(fund.lots)} 張，主要是 ${fund.top.map(([name, n]) => `${instEsc(name)} ${instNum(n)}`).join('、')}。` : '最新的公會月報沒有基金把它列進前十大。'));
+    }
+    notes.push('外資、自營商與三大法人合計無每日持股數，2 個月走勢為累積買賣超曲線。');
+    const fund = fl?.fund;
     return `<div class="table-container"><table class="inst-table fl-now"><thead><tr><th scope="col">族群</th>${['持有', '今日', '5 日', '20 日', '2 個月走勢', '狀況']
         .map((h, i) => `<th scope="col" class="align-right${i === 4 ? ' inst-hide-sm' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
-        <p class="inst-note">${note}</p>
+        <p class="inst-note">${notes.join(' ')}</p>
         ${fund ? flFundHtml(fund) : ''}`;
 };

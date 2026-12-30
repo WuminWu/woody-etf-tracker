@@ -1445,6 +1445,7 @@ th[aria-sort="ascending"] .sort-icon::before { content: "\f0de"; }
 .fl-spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .fl-approx { color: var(--text-secondary); font-size: 0.72rem; }
 .fl-now small { display: block; color: var(--text-secondary); font-size: 0.72rem; }
+.fl-now tr.fl-inst-sep td { border-top: 1px solid rgba(148, 163, 184, 0.28); }
 .flow-card .inst-h3 small { margin-left: 0.5rem; color: var(--text-secondary); font-size: 0.76rem; font-weight: 400; }
 @media (max-width: 768px) {
     .fl-now .fl-approx { display: none; }

@@ -11,7 +11,7 @@ let searchInput, clearBtn, searchStatus, searchEmptyState, searchTable, searchBo
 let flowCard, flowBody, flowNow;
 let flCode = null, flData = null, flDays = 20;
 
-const FL_HEADS = ['期間', '收盤', '漲跌', '投信', '主動 ETF', '被動 ETF', '一般基金等', '外資'];
+const FL_HEADS = ['期間', '收盤', '漲跌', '投信', '主動 ETF', '被動 ETF', '一般基金等', '外資', '自營商'];
 const flTable = (heads, rows) => `<div class="table-container"><table class="inst-table"><thead><tr>${heads.map((h, i) => `<th scope="col" class="${i ? 'align-right' : ''}${h === '收盤' ? ' inst-hide-sm' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 const flEtf = c => `<button type="button" class="trust-code" data-goetf="${c}" title="看這檔 ETF 的持股">${c}</button><span class="bb-name">${instEsc(app.registry.find(e => e.code === c)?.shortName ?? '')}</span>`;
 
@@ -20,7 +20,7 @@ const renderFlow = () => {
     const n = flDays, d = days.slice(-n), label = { 10: '2 週', 20: '1 個月', 40: '2 個月' }[n];
     const zero = Array(40).fill(0);
     const a = (fl.a || zero).slice(-n), pa = (fl.pa || zero).slice(-n);
-    const t = s.t.slice(-n).map(v => v || 0), f = s.f.slice(-n).map(v => v || 0);
+    const t = s.t.slice(-n).map(v => v || 0), f = s.f.slice(-n).map(v => v || 0), dl = (s.d || zero).slice(-n).map(v => v || 0);
     const other = t.map((v, i) => v - a[i] - pa[i]);
     const filled = [];
     s.p.reduce((last, v) => { filled.push(v ?? last); return v ?? last; }, null);
@@ -28,18 +28,19 @@ const renderFlow = () => {
     const pct = (now, was) => now && was ? (now / was - 1) * 100 : null;
     const pctCell = v => `<td class="align-right ${instCls(v)}">${v == null ? '—' : instSign(v, v.toFixed(1)) + '%'}</td>`;
     const row = (name, idx) => `<tr><td>${name}</td><td class="align-right inst-hide-sm">${p[idx.at(-1)]?.toLocaleString('zh-TW') ?? '—'}</td>
-        ${pctCell(pct(p[idx.at(-1)], idx[0] ? p[idx[0] - 1] : base))}${[t, a, pa, other, f].map(x => flNum(flSum(idx.map(i => x[i])))).join('')}</tr>`;
+        ${pctCell(pct(p[idx.at(-1)], idx[0] ? p[idx[0] - 1] : base))}${[t, a, pa, other, f, dl].map(x => flNum(flSum(idx.map(i => x[i])))).join('')}</tr>`;
 
     const total = flSum(t), parts = [['主動 ETF', flSum(a)], ['被動 ETF', flSum(pa)], ['一般基金等', flSum(other)]].filter(x => x[1]);
     const bySize = sign => parts.filter(x => Math.sign(x[1]) === sign).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
     const side = v => `${v > 0 ? '買超' : '賣超'} <b class="${instCls(v)}">${instNum(Math.abs(v))}</b> 張`;
-    const amount = t.reduce((x, v, i) => x + v * (p[i] || 0), 0) / 1e5;
+    const amt = x => x.reduce((acc, v, i) => acc + v * (p[i] || 0), 0) / 1e5;
+    const amount = amt(t), fAmt = amt(f), dAmt = amt(dl);
     const main = bySize(Math.sign(total)), against = bySize(-Math.sign(total));
     let text = total ? `近 ${label}投信淨${side(total)}（約 ${Math.abs(amount).toFixed(1)} 億）` : `近 ${label}投信沒有淨買賣`;
     if (total && main.length) text += `，主要是${main[0][0]}（${flSigned(main[0][1])}）`;
     if (total && against.length) text += `；${against.map(([k, v]) => `${k}${k.endsWith('ETF') ? ' ' : ''}反向${side(v)}`).join('、')}`;
-    const fsum = flSum(f), chg = pct(p.at(-1), base), t5 = flSum(t.slice(-5));
-    text += `。外資同期${fsum ? side(fsum) : '沒有淨買賣'}${chg == null ? '' : `，股價 ${instSign(chg, chg.toFixed(1))}%`}。`;
+    const fsum = flSum(f), dsum = flSum(dl), chg = pct(p.at(-1), base), t5 = flSum(t.slice(-5));
+    text += `。外資同期${fsum ? side(fsum) : '沒有淨買賣'}、自營商${dsum ? side(dsum) : '沒有淨買賣'}${chg == null ? '' : `，股價 ${instSign(chg, chg.toFixed(1))}%`}。`;
     if (total && Math.sign(t5) === -Math.sign(total) && Math.abs(t5) >= Math.max(50, Math.abs(total) * .1)) text += `<strong>最近 5 天投信轉為${side(t5)}。</strong>`;
 
     const tile = (name, v, sub = '') => `<div><dt>${name}</dt><dd class="${instCls(v)}">${flSigned(v)}</dd><small>${sub}</small></div>`;
@@ -81,7 +82,7 @@ const renderFlow = () => {
     flowBody.innerHTML = `
         <p class="flow-summary">${text}</p>
         <dl class="sc-stats st-tiles">
-            ${tile('投信', total, `${instSign(amount, amount.toFixed(1))} 億`)}${tile('主動 ETF', flSum(a))}${tile('被動 ETF', flSum(pa))}${tile('一般基金等', flSum(other))}${tile('外資', fsum)}
+            ${tile('投信', total, `${instSign(amount, amount.toFixed(1))} 億`)}${tile('主動 ETF', flSum(a))}${tile('被動 ETF', flSum(pa))}${tile('一般基金等', flSum(other))}${tile('外資', fsum, `${instSign(fAmt, fAmt.toFixed(1))} 億`)}${tile('自營商', dsum, `${instSign(dAmt, dAmt.toFixed(1))} 億`)}
         </dl>
         ${sl ? `<div class="flow-alert"><strong>停損週訊號</strong>：近 5 天投信賣掉原持股 ${sl.sold}%，賣價比近 40 天買超日的均價低 15% 以上。
             歷史上類似情況，之後 20 個交易日再淨賣：一半不超過 <b>${instNum(sl.mid)}</b> 張、四分之三不超過 <b>${instNum(sl.high)}</b> 張（推估，只有一年樣本）。</div>` : ''}
