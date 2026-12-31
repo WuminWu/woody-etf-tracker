@@ -1,0 +1,10 @@
+{
+ "source": "schroders",
+ "dataDate": "2026-12-31",
+ "netAsset": 245291286,
+ "stockPct": 94.48,
+ "cashPct": 5.53,
+ "cashAmount": 13557536,
+ "futures": [],
+ "hasFutures": false
+}

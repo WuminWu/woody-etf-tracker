@@ -1,0 +1,11 @@
+{
+ "source": "fundassets",
+ "dataDate": "2026-12-31",
+ "netAsset": 6433323271,
+ "stockPct": 89.27,
+ "repoBondPct": 10.18,
+ "futures": [],
+ "hasFutures": false,
+ "cashPct": 0.55,
+ "cashEstimated": true
+}
