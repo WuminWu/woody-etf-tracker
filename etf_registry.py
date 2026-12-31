@@ -64,6 +64,16 @@ def pairs(field="name", group=None):
     return [(e["code"], e[field]) for e in load() if group is None or e["group"] == group]
 
 
+HOUSES = ("統一", "國泰", "野村", "復華", "群益", "台新", "安聯", "中信", "兆豐", "富邦", "凱基", "玉山",
+          "元大", "施羅德", "摩根", "第一金", "永豐", "聯博")
+
+
+def houses():
+    """{code: 投信}。同一家投信的多檔 ETF 常買同一批股票，算「幾家一起買」時只能算一家。
+    新投信要加進 HOUSES（tests/test_registry.py 會檢查）；認不出來的用代號本身，當成獨立一家。"""
+    return {e["code"]: next((h for h in HOUSES if h in e["fullName"]), e["code"]) for e in load()}
+
+
 def ipo_baseline():
     """{code: (掛牌日, 發行價)}，只含有填 ipo 的基金。"""
     return {e["code"]: tuple(e["ipo"]) for e in load() if e.get("ipo")}

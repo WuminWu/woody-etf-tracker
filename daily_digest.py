@@ -46,7 +46,8 @@ DIGESTS_FILE = "digests.json"   # 供網站「每日分析」分頁讀取（{dat
 from etf_registry import SITE_URL, site_link   # noqa: E402,F401  （SITE_URL 供看門狗等沿用）
 import etf_registry
 from market_utils import is_stock_code   # 排除期貨等非股票部位
-import redemption   # 賣超有多少可能是贖回造成的
+import digest_view   # 日報內容
+import tw_prices
 
 PROVENANCE = "報告來源: 854-Woody (狼群專用未經同意請勿轉傳，若數據有誤請通知我)"
 PREMIUM_ALERT = 1.0   # 市價與淨值差幾 % 以上要在日報提醒（meta.premium，見 etf_core 的淨值與折溢價）
@@ -82,39 +83,7 @@ GROUPS = {
     },
 }
 
-# 個股 → 產業對照（涵蓋主動式 ETF 常見持股；查不到歸「其他」）。新標的常出現時可補。
-SECTOR_MAP = {
-    # 半導體上游/晶圓/IC設計/IP
-    "2330": "半導體", "2303": "半導體", "2454": "IC設計", "2379": "IC設計",
-    "3034": "IC設計", "3443": "IC設計", "5274": "IC設計", "3035": "IC設計",
-    "8299": "IC設計", "6531": "IC設計", "4961": "IC設計", "3661": "IC設計",
-    "2344": "記憶體", "2408": "記憶體", "3006": "記憶體",
-    # 封測/測試介面
-    "3711": "封測", "6239": "封測", "6147": "封測", "3264": "封測",
-    "6515": "測試介面", "6223": "半導體設備", "3680": "半導體設備", "6271": "封測",
-    # PCB/載板/銅箔基板
-    "3037": "PCB載板", "2368": "PCB載板", "8046": "PCB載板", "3189": "PCB載板",
-    "6269": "PCB載板", "8358": "PCB載板", "2383": "PCB載板", "6274": "PCB載板",
-    "3044": "PCB載板", "6213": "PCB載板",
-    # 散熱/機殼/機構
-    "3017": "散熱", "3653": "散熱", "8210": "伺服器機構", "6669": "伺服器",
-    "2376": "伺服器", "2356": "伺服器", "3231": "伺服器", "2382": "伺服器",
-    # 被動元件/連接器
-    "2327": "被動元件", "2492": "連接器", "3023": "被動元件",
-    # 光通訊/矽光子
-    "4979": "光通訊", "3450": "光通訊", "3081": "光通訊",
-    # 設備/其他電子
-    "3008": "光學", "2308": "電源/散熱", "2059": "伺服器機構", "1560": "工具機",
-    "6488": "半導體設備", "5483": "半導體", "3105": "記憶體",
-    # 金融/傳產
-    "2882": "金融", "2891": "金融", "2412": "電信", "1101": "傳產",
-}
-
-
-def _sector(code):
-    return SECTOR_MAP.get(str(code).split()[0], "其他")
-
-
+from sectors import sector as _sector   # noqa: E402  產業對照表（週報也用）
 from notify import send_telegram, _split_message   # 單一來源（notify.py）
 
 
@@ -363,25 +332,25 @@ def build_digest(ref_date, group="tw", contrib_state=None):
     else:
         etf_data, updated, report_date = _gather_latest(etfs)
         report_date = report_date or ref_date
-    prev_snap = _filter_snapshot(find_prev_snapshot(report_date), etfs)
-    msg, cnt = render_digest(report_date, etf_data, updated, prev_snap,
-                             total_tracked=len(etfs),
-                             title_tmpl=g["title"], subhead_tmpl=g["subhead"],
-                             contributors=contributors, check_redemption=True)
+    view = digest_view.View(report_date, etf_data, updated, contributors, [c for c, _ in etfs], tw=group == "tw")
+    sub = g["subhead"].format(u=len(updated), t=len(etfs))
+    moved = sum(1 for c in contributors if sum(view.gross.get(c, (0, 0))) > 0)
+    if moved:
+        sub += f"\n（另計入 {moved} 檔海外 ETF 的台股部位）"
+    msg, cnt = digest_view.render(view, g["title"].format(md=digest_view.md(report_date)), sub, PROVENANCE), len(updated)
     return report_date, msg, cnt, contrib_used
 
 
 def render_digest(today_str, etf_data, updated, prev_snap,
                   total_tracked=None, title_tmpl="📊 {md} 主動 ETF 經理人都在買什麼",
-                  subhead_tmpl="（{u}/{t} 檔已更新持股）", contributors=(), check_redemption=False):
+                  subhead_tmpl="（{u}/{t} 檔已更新持股）", contributors=()):
     """
+    週報（weekly_digest）與 backfill_digests 的內容；每日日報在 digest_view.py。
     依各 ETF 的 holdings + meta 與前一日 snapshot 產生分析文字。
     etf_data: { code: {"holdings": [...], "meta": {...}} }
     updated:  有當日資料的 ETF 代號清單（含首日 ETF），計入 header 分母
     contributors: 額外貢獻者 ETF（如海外 ETF 的台股部位），計入個股統計但不計 header 分母
     prev_snap: 前一交易日 snapshot dict（已篩成同群組）或 None
-    check_redemption: 加上「賣超是不是贖回造成的」（只有日報開；需要 meta.prevTotalShares，
-                      週報與 backfill 的資料沒有或語意不同）
     回傳 (message, updated_count)。message 不含結尾網站連結（由發送端另加）。
     """
     first_day = []
@@ -393,7 +362,6 @@ def render_digest(today_str, etf_data, updated, prev_snap,
     total_buy, total_sell = 0.0, 0.0   # 全市場毛買超 / 毛賣超（賣為負）
     fund_flows = []   # (code, pct) ETF 當日規模(受益權單位)顯著變動 → 申購(+)/贖回(-)
     premiums = []     # (code, pct) 市價相對淨值的折溢價 ≥ PREMIUM_ALERT
-    sellers = []      # (code, 資料日, 賣超元, 買超元, 淨贖回元, 單位張數, 規模億)；有賣超且有前日單位數的 ETF
 
     for code in list(updated) + [c for c in contributors if c in etf_data]:
         holdings = etf_data.get(code, {}).get("holdings", [])
@@ -414,7 +382,6 @@ def render_digest(today_str, etf_data, updated, prev_snap,
             if prem is not None and abs(prem) >= PREMIUM_ALERT:
                 premiums.append((code, prem))
 
-        sold = bought = 0.0    # 本檔今日賣超／買超（正數）
         for h in holdings:
             ds = h.get("diffShares", 0)
             if ds == 0:
@@ -431,7 +398,6 @@ def render_digest(today_str, etf_data, updated, prev_snap,
             s["name"] = h["name"]; s["code"] = h["code"]
             if ds > 0:
                 s["add_amt"] += amt; s["add_etfs"].append(code); total_buy += amt
-                bought += amt
                 if wt_up:
                     s["add_wt_up"] += 1
                 if h.get("prevShares", 0) == 0:
@@ -439,19 +405,12 @@ def render_digest(today_str, etf_data, updated, prev_snap,
                     new_pos.append((h["code"], h["name"], code, amt))
             else:
                 s["red_amt"] += amt; s["red_etfs"].append(code); total_sell += amt
-                sold -= amt
                 if wt_dn:
                     s["red_wt_dn"] += 1
                 # 全數出清(0股) 或 砍到剩 ≤1000 股(≤1張)＝實質清倉；記剩餘股數以區分措辭
                 curr = h.get("shares", 0)
                 if curr <= 1000:
                     cleared.append((h["code"], h["name"], code, amt, curr))
-
-        ts, pts = meta.get("totalShares") or 0, meta.get("prevTotalShares") or 0
-        if check_redemption and sold > 0 and ts and pts:
-            mcap = meta.get("totalMarketCap") or 0
-            sellers.append((code, meta.get("dataDate"), sold, bought,
-                            redemption.redeem_amount(pts, ts, mcap), ts, mcap))
 
     for c, s in stock.items():
         s["net"] = s["add_amt"] + s["red_amt"]
@@ -512,11 +471,6 @@ def render_digest(today_str, etf_data, updated, prev_snap,
         lines.append(f"🧭 今日總結：{n_real} 檔合計買超 {yi(total_buy)}億、賣超 {yi(-total_sell)}億，"
                      f"淨{yi_signed(net_all)}億，{bias}。")
         lines.append(f"　廣度：{breadth_add} 檔被 ≥3 家同向加碼、{breadth_red} 檔被 ≥3 家同向減碼。")
-        if sellers:
-            sold_all = sum(r[2] for r in sellers)
-            explained = sum(redemption.explained(r[2], r[3], r[4]) for r in sellers)
-            lines.append(f"　🔎 贖回最多解釋賣超的 {explained / sold_all:.0%}（{yi(explained)}億），"
-                         f"至少 {yi(sold_all - explained)}億是經理人主動。")
         if fund_flows:
             ff = "、".join(f"{c}{'申購' if p > 0 else '贖回'}{abs(p):.0f}%" for c, p in
                           sorted(fund_flows, key=lambda x: -abs(x[1]))[:4])
@@ -589,12 +543,6 @@ def render_digest(today_str, etf_data, updated, prev_snap,
                 tail += f"／{'、'.join(sorted(new_set))} 新增"
             lines.append(f"{i}. {s['name']} {s['code']}（{red_codes} 減碼{tail}）淨 {yi_signed(s['net'])}億"
                          f"{_wt_note(s, 'red')}")
-        lines.append("")
-
-    # 大賣的 ETF：贖回 vs 主動。台股日報裡海外 ETF 只有台股部位，拿全基金贖回比會失真，不逐檔列
-    big = redemption.digest_lines([r for r in sellers if r[0] in updated])
-    if big:
-        lines.extend(big)
         lines.append("")
 
     # 2c. 經理人分歧（同時有加碼與減碼，至少一邊 ≥1、合計 ≥3 家）
@@ -742,6 +690,8 @@ def run_group(group, now):
     """
     g = GROUPS[group]
     today_str = now.strftime("%Y-%m-%d")
+    if g["use_today"]:
+        tw_prices.volumes_for(today_str)      # 先把成交量抓進快取；抓不到日報就不寫「占成交量」
     report_date, message, count, contrib_used = build_digest(today_str, group=group)
     threshold = g["threshold_std"] if now.hour < g["fallback_hour"] else g["threshold_fallback"]
 

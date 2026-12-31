@@ -384,7 +384,15 @@ export function initHoldings() {
                     let futNote = '';
                     if (aa.futures && aa.futures.length) {
                         const cd = (aa.delta && aa.delta.futuresContracts) || {};
-                        const list = aa.futures.map(f => {
+                        // 轉倉那幾天同一契約有兩個月份：合成一筆，口數變化才對得上（與 asset_allocation.merge_futures 相同）
+                        const byCode = {};
+                        aa.futures.forEach(f => (byCode[f.code] ??= []).push(f));
+                        const merged = Object.values(byCode).map(rows => rows.length === 1 ? rows[0] : {
+                            ...rows[0],
+                            contracts: rows.every(f => Number.isInteger(f.contracts)) ? rows.reduce((a, f) => a + f.contracts, 0) : null,
+                            weight: rows.every(f => f.weight != null) ? +rows.reduce((a, f) => a + f.weight, 0).toFixed(2) : null,
+                        });
+                        const list = merged.map(f => {
                             let lots = '';
                             if (Number.isInteger(f.contracts)) {
                                 const d = cd[f.code];

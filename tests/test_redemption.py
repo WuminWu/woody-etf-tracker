@@ -10,7 +10,6 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, ROOT)
 
 import redemption as rd   # noqa: E402
-import daily_digest as dd   # noqa: E402
 
 DAYS = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
 
@@ -60,24 +59,6 @@ def test_recent_needs_enough_history():
     days = snaps([1_000_000] * 5, [[hold("2330", 1000)]] * 5)
     assert rd.recent("A", "2026-12-21", 1, 0, 1_000_000, 100, DAYS[1:], days.__getitem__) is None
     assert rd.recent("A", "2027-02-01", 1, 0, 1_000_000, 100, DAYS, days.__getitem__) is None   # 基準太舊
-
-
-def _live(shares, prev, units, prev_units):
-    return {"A": {"meta": {"dataDate": "2026-12-21", "totalShares": units, "prevTotalShares": prev_units,
-                           "totalMarketCap": 100},
-                  "holdings": [{"code": "2330", "name": "台積電", "shares": shares, "prevShares": prev,
-                                "price": 1000, "diffShares": shares - prev,
-                                "diffAmount": (shares - prev) * 1000, "todayWeight": 5, "yestWeight": 6}]}}
-
-
-def test_digest_shows_split_only_when_asked(monkeypatch):
-    monkeypatch.setattr(rd, "recent", lambda *a, **k: None)
-    monkeypatch.setattr(dd, "_recent_snapshot_dirs", lambda *a, **k: [])
-    etf = _live(1_000_000, 2_000_000, 1_000_000, 1_000_000)   # 賣 10 億、單位沒變
-    msg, _ = dd.render_digest("2026-12-21", etf, ["A"], None, check_redemption=True)
-    assert "贖回最多解釋賣超的 0%（0.0億），至少 10.0億是經理人主動" in msg
-    assert "- A 今日賣 10.0億（贖回 0%）→ 經理人主動" in msg
-    assert "贖回" not in dd.render_digest("2026-12-21", etf, ["A"], None)[0]
 
 
 def test_ranking_sorts_by_net_redemption_and_marks_short_history():

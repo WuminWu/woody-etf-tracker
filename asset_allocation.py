@@ -163,6 +163,21 @@ def find_prev_alloc(holdings_dir, code, data_date):
     return parse_asset_allocation(prev[-1][1]) if prev else {}
 
 
+def merge_futures(futures):
+    """同一契約的不同月份合成一筆（口數、權重相加）；任何一筆缺口數或權重，合計就不給。順序照第一次出現。"""
+    out = {}
+    for f in futures or []:
+        m = out.setdefault(f.get("code"), None)
+        if m is None:
+            out[f.get("code")] = dict(f)
+            continue
+        for k, kind in (("contracts", int), ("weight", (int, float))):
+            ok = isinstance(m.get(k), kind) and isinstance(f.get(k), kind)
+            m[k] = round(m[k] + f[k], 2) if ok else None
+        m.pop("month", None)
+    return list(out.values())
+
+
 def attach_delta(alloc, prev_alloc):
     """在 alloc 內加入 'delta'（今日 − 前一日，百分點 pp）；就地修改並回傳 alloc。"""
     if not alloc or not prev_alloc:
@@ -173,19 +188,21 @@ def attach_delta(alloc, prev_alloc):
         a, b = alloc.get(k), prev_alloc.get(k)
         if isinstance(a, (int, float)) and isinstance(b, (int, float)):
             d[k] = round(a - b, 2)
-    prevf = {f.get("code"): f for f in (prev_alloc.get("futures") or [])}
+    # 口數與權重都用「同一契約各月份合計」比：轉倉那幾天同時有兩個月份，逐筆比會把轉倉當成加減碼
+    # （00406A 2026-12-16 實際 5,800 → 5,050 口，曾記成 +4,220）
+    now, was = ({f["code"]: f for f in merge_futures(x.get("futures")) if f.get("code")} for x in (alloc, prev_alloc))
     fd, cd = {}, {}
-    for f in (alloc.get("futures") or []):
-        p = prevf.get(f.get("code")) or {}
-        pw = p.get("weight")
-        if isinstance(f.get("weight"), (int, float)) and isinstance(pw, (int, float)):
-            fd[f["code"]] = round(f["weight"] - pw, 2)
+    for code in [*now, *(c for c in was if c not in now and "futures" in alloc)]:      # 後半：全部平倉的
+        f = now.get(code) or {"weight": 0, "contracts": 0}
+        p = was.get(code) or {}
+        if isinstance(f.get("weight"), (int, float)) and isinstance(p.get("weight"), (int, float)):
+            fd[code] = round(f["weight"] - p["weight"], 2)
         # 口數變化（口）：前一日沒有這檔期貨視為 0 口；前一日舊版面沒有口數欄則不算
         if isinstance(f.get("contracts"), int):
             if not p:
-                cd[f["code"]] = f["contracts"]
+                cd[code] = f["contracts"]
             elif isinstance(p.get("contracts"), int):
-                cd[f["code"]] = f["contracts"] - p["contracts"]
+                cd[code] = f["contracts"] - p["contracts"]
     if fd:
         d["futures"] = fd
     if cd:
@@ -308,7 +325,7 @@ def format_alloc_lines(alloc):
     sl = format_settled_line(alloc)
     if sl:
         lines.append(sl)
-    futs = alloc.get("futures") or []
+    futs = merge_futures(alloc.get("futures"))
     fdelta = delta.get("futures") or {}
     cdelta = delta.get("futuresContracts") or {}
     if futs:

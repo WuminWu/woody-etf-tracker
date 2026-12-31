@@ -1,7 +1,7 @@
 """
 redemption.py
 -------------
-「ETF 在賣股，是被贖回逼的嗎？」— 全市場日報（daily_digest）與單檔日報（etf_reports）共用；
+「ETF 在賣股，是被贖回逼的嗎？」— 全市場日報（digest_view）與單檔日報（etf_reports）共用；
 週報（weekly_digest）另用這裡的近兩個月淨贖回排行。
 
 做法：同一段期間比「股票淨賣出（賣 − 買）」和「淨贖回金額」（單位數減少 × 淨值）。
@@ -26,8 +26,7 @@ WINDOW = 5              # 近幾個交易日（含當日）
 MAX_SPAN_DAYS = 16      # 視窗基準日離當日超過幾個日曆天就不算（中間缺太多資料）
 LIKELY = 0.7            # 贖回可解釋 ≥ 7 成 → 可能是贖回
 PARTLY = 0.3
-DIGEST_MIN_SELL = 5e8   # 全市場日報只列單日賣超 ≥ 5 億的 ETF
-DIGEST_TOP = 5
+DIGEST_MIN_SELL = 5e8   # 全市場日報只檢查單日賣超 ≥ 5 億的 ETF
 RANK_MONTHS = 2         # 週報贖回排行看近幾個月
 RANK_MIN_PCT = 1.0      # 單位數淨減少 ≥ 幾 % 才上榜
 RANK_TOP = 10
@@ -127,23 +126,6 @@ def etf_line(sell, buy, redeem, window=None):
         s5 = share(*window)
         text += f"；近{WINDOW}日賣超 {window[0] / 1e8:.1f}億，贖回最多 {s5:.0%} → {verdict(s5)}"
     return text
-
-
-def digest_lines(rows, dates=None, read=None):
-    """全市場日報的區塊。rows: [(etf, 資料日, 當日賣超元, 當日買超元, 當日淨贖回元, 單位張數, 規模億)]。"""
-    big = sorted((r for r in rows if r[2] >= DIGEST_MIN_SELL), key=lambda r: (-r[2], r[0]))[:DIGEST_TOP]
-    if not big:
-        return []
-    lines = ["🔎 大賣的 ETF 是被贖回逼的嗎？（贖回 %＝最多能解釋幾成賣超）"]
-    for etf, day, sell, buy, redeem, units, mcap in big:
-        s = share(sell, buy, redeem)
-        text = f"- {etf} 今日賣 {sell / 1e8:.1f}億（贖回 {s:.0%}）"
-        window = recent(etf, day, sell, buy, units, mcap, dates, read) if day else None
-        if window:
-            s = share(*window)      # 有累計值就以累計下結論（較不受申贖與賣股的時間差影響）
-            text += f"｜近{WINDOW}日 {window[0] / 1e8:.1f}億（贖回 {s:.0%}）"
-        lines.append(f"{text}→ {verdict(s)}")
-    return lines
 
 
 def _months_before(day, months):

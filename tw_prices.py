@@ -120,3 +120,55 @@ def closes_for(date_str):
 
 def close(code, date_str):
     return closes_for(date_str).get(str(code).strip())
+
+
+# ---------------- 成交量（日報算「買賣超占成交量多少」用） ----------------
+VOL_DIR = os.path.join(CACHE_DIR, "volume")
+_VOL_MEMO = {}
+
+
+def _volume_table(tables, code_field, change_field):
+    """→ {代號: [成交股數, 是否除權息日]}。除權息日的漲跌欄是「X」（上市）或「除息／除權」（上櫃），漲跌幅沒有意義。"""
+    for t in tables or []:
+        f = [str(x).strip() for x in (t.get("fields") or [])]
+        if code_field in f and "成交股數" in f and change_field in f and t.get("data"):
+            ci, vi, xi = f.index(code_field), f.index("成交股數"), f.index(change_field)
+            return {str(r[ci]).strip(): [int(_num(r[vi]) or 0), "X" in str(r[xi]) or "除" in str(r[xi])]
+                    for r in t["data"]}
+    return {}
+
+
+def volumes_for(date_str, fetch=True):
+    """{代號: [成交股數, 是否除權息日]}；兩個市場都拿到才快取。fetch=False 只讀快取（測試、重算舊日報時不連網）。"""
+    if date_str in _VOL_MEMO:
+        return _VOL_MEMO[date_str]
+    path = os.path.join(VOL_DIR, f"{date_str}.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            _VOL_MEMO[date_str] = json.load(f)
+        return _VOL_MEMO[date_str]
+    if not fetch:
+        return {}
+    y, m, dd = date_str.split("-")
+    ymd, roc = date_str.replace("-", ""), f"{int(y) - 1911}/{m}/{dd}"
+    try:
+        d = _get_json(TWSE_URL.format(ymd=ymd))
+        twse = _volume_table(d.get("tables"), "證券代號", "漲跌(+/-)") if d.get("date") == ymd else {}
+        d = _get_json(TPEX_URL.format(roc=roc))
+        if d.get("date") != ymd:                    # 查過去的日子要用另一支（同 _fetch_tpex）
+            d = _get_json(TPEX_HIST_URL.format(roc=roc))
+            if (d.get("tables") or [{}])[0].get("date") != roc:
+                d = {}
+        tpex = _volume_table(d.get("tables"), "代號", "漲跌")
+    except Exception as e:
+        log.warning(f"{date_str} 成交量抓取失敗：{e}")
+        return {}
+    if not twse or not tpex:
+        return {}
+    os.makedirs(VOL_DIR, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({**twse, **tpex}, f)
+    os.replace(tmp, path)
+    _VOL_MEMO[date_str] = {**twse, **tpex}
+    return _VOL_MEMO[date_str]

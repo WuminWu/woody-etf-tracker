@@ -3,7 +3,7 @@
 > 給「接手這個專案的 AI／工程師」的入口文件，目標是 10 分鐘內知道：這是什麼、怎麼跑、怎麼改、哪裡會踩雷。
 > 細節不在這裡重複，直接指向 `交接文件.md`（完整規格，約 1,200 行）與 `更新紀錄.md`（由新到舊的改動史）。
 > `CLAUDE.md` 只是 `@AGENTS.md` 的轉接，兩者內容一致；改這份就好。
-> 最後驗證：2026-12-29（`python -m pytest -q tests` → 334 passed；追蹤 43 檔，台股 27、海外／混合 16）。
+> 最後驗證：2026-12-31（`python -m pytest -q tests` → 362 passed；追蹤 43 檔，台股 27、海外／混合 16）。
 
 ---
 
@@ -60,6 +60,8 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `tw_prices.py` | 證交所／櫃買官方收盤價（快取 `price_cache/`，不進 git） |
 | `market_utils.py` | 海外代號 → yfinance 後綴／幣別；沒對照的市場碼股價當 0 並發一次 Telegram（不會誤當美股查） |
 | `notify.py` / `send_queued_notifications.py` | Telegram 發送（節流、429 重試）；單檔通知先排隊、整輪結束依規模排序發 |
+| `digest_view.py` | ★每日日報的內容（台股、海外共用）：重點、買賣超明細、幾家投信一起買、近 5 日、產業。`daily_digest.py` 只管蒐集、存檔、發送；週報仍用 `daily_digest.render_digest` |
+| `sectors.py` | 個股 → 產業對照（日報、週報）；新標的常出現時補這裡 |
 | `daily_digest.py` `weekly_digest.py` `big_move_alert.py` `fund_flow_alert.py` | 日報／週報／快速建倉警示／折價與大量贖回警示 |
 | `institutional.py` | 三大法人（T86、融資融券、期貨）→ `institutional/` |
 | `trust_holding_rank.py` | 全市場投信持股比例排行＋回檔驗證 → `trust_holding.json`。每 7 天全市場重抓券商頁（`ZCL_HOSTS`，富邦 2026-12-30 停站後改永豐／元富），其他日子用 `institutional/` 的投信買賣超累加；**遇到人機驗證就停抓，不答題、不換站繞過、不調快**；快取在 `price_cache/trust_hold/` |
@@ -94,7 +96,7 @@ data_*.json ──export_snapshots.py──▶ snapshots/<日>.json（全 ETF �
 | `run_step.py` / `run_summary.py` | 每步逾時保護／整輪結果通報 |
 | `build_site.py` | 網站發布白名單 → `dist/`，並自動對 `style.css` 與 `js/main.js` 注入 content-hash 破快取（新增網頁會 fetch 的檔案要加進它的 `OPTIONAL`/`GLOBS`） |
 | `index.html` `js/` `style.css` | 前端（原生 ES Modules：`js/main.js`、`js/core/*`、`js/modals/*`、`js/tabs/*`，非首頁分頁按需動態 `import()`） |
-| `tests/` | pytest（334 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
+| `tests/` | pytest（362 項）＋ golden master（`golden_master.py`、`reference_snapshot.json`） |
 | `.claude/skills/` | 兩個專案內 skill：`etf-holder-flow`、`non-active-flow`（見 §6） |
 | `.github/workflows/` | 備援／監控 workflow（見 §4） |
 | `logs/` `price_cache/` `dist/` `.env` `google_sa.json` | **不進 git**（日誌、快取、建置產物、機密） |
@@ -251,6 +253,10 @@ python period_flow_report.py / active_flow_analysis.py              # 研究用�
 12. **跨日比股數一定要換算配股／分割**（`stock_splits.rebase()`）。股票股利很常見（信驊、京元電、元大金…），緯穎 9/2 是 ×2.9828；沒換算會被記成大加碼、估成本失真。倍數由 `sync_corp_actions.py` 自動同步；官方漏的直接加進 `stock_splits.json`（同步不會刪）。新寫任何「今天股數 − 前天股數」的程式都要套。
 
 13. **算 ETF 增減要用 `buyback.etf_changes()`**：`snapshots/` 只列還持有的股票，直接加總 `diffShares` 會漏掉整檔賣光的。
+
+14. **期貨口數要各月份合計再比**（`asset_allocation.merge_futures`）：結算前後同一契約有兩個月份，逐筆比會把轉倉當成加減碼（00406A 12/16 實際 −750 口，曾記成 +4,220）。
+
+15. **「幾家一起買」要算投信、不是算 ETF**（`etf_registry.houses()`）：同投信的多檔常買同一批。新投信要加進 `HOUSES`。
 
 ---
 
