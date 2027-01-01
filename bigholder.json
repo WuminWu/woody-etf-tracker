@@ -1,4 +1,4 @@
-{"date":"2026-12-31","cols":["date","code","name","mkt","kind","shares","diff","pct","prevPct","funds","unit","add","from","to","method","who","control","fix","src"],"rows":[
+{"date":"2027-01-01","cols":["date","code","name","mkt","kind","shares","diff","pct","prevPct","funds","unit","add","from","to","method","who","control","fix","src"],"rows":[
 ["2026-12-31","4538","大詠城",1,"down",3300000,-2400000,5.54,9.9,null,null,null,"2026-12-29","2026-12-29","信託",[["天雁投資股份有限公司受託信託財產專戶",3300000,5.54,-2400000]],null,1,"4538|20261231|3"],
 ["2026-12-31","4530","天意能創",1,"new",1815987,null,5.07,null,null,null,null,"2026-12-31","2026-12-31",null,[["力麒建設股份有限公司",1815987,5.07,null]],null,0,"5512|20261231|1"],
 ["2026-12-31","4538","大詠城",1,"na",5700000,null,9.9,null,null,null,null,"2026-12-25","2026-12-29","信託",[["天雁投資股份有限公司受託信託財產專戶",5700000,9.9,null]],null,0,"4538|20261231|1"],
